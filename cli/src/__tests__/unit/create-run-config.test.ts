@@ -197,7 +197,7 @@ describe('every run carries the ad session and UA for gravity_index', () => {
     }
   }
 
-  test('equal to the ad request, with no caller metadata (Codebuff, BYOK)', async () => {
+  test('equal to the ad request, with no caller metadata (Codebuff)', async () => {
     const ad = await adRequestIdentity()
     expect(ad.sessionId).toBeString()
     expect(run().extraCodebuffMetadata).toEqual({

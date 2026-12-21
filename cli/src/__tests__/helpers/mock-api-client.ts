@@ -15,7 +15,6 @@ export interface MockApiClientOverrides {
   loginStatus?: ReturnType<typeof mock>
   publish?: ReturnType<typeof mock>
   logout?: ReturnType<typeof mock>
-  feedback?: ReturnType<typeof mock>
   baseUrl?: string
   authToken?: string
 }
@@ -53,8 +52,6 @@ export const createMockApiClient = (
     mock(defaultOkResponse)) as CodebuffApiClient['loginStatus'],
   logout: (overrides.logout ??
     mock(defaultOkResponse)) as CodebuffApiClient['logout'],
-  feedback: (overrides.feedback ??
-    mock(defaultOkResponse)) as CodebuffApiClient['feedback'],
   baseUrl: overrides.baseUrl ?? 'https://test.codebuff.com',
   authToken: overrides.authToken,
 })

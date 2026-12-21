@@ -30,8 +30,6 @@ const KEYBOARD_ACTIVITY_THROTTLE_MS = 1000
 export type ChatKeyboardHandlers = {
   // Mode handlers
   onExitInputMode: () => void
-  onExitFeedbackMode: () => void
-  onClearFeedbackInput: () => void
 
   // Input handlers
   onClearInput: () => void
@@ -134,12 +132,6 @@ function dispatchAction(
       return true
     case 'exit-input-mode':
       handlers.onExitInputMode()
-      return true
-    case 'exit-feedback-mode':
-      handlers.onExitFeedbackMode()
-      return true
-    case 'clear-feedback-input':
-      handlers.onClearFeedbackInput()
       return true
     case 'clear-input':
       handlers.onClearInput()
@@ -309,9 +301,6 @@ function dispatchAction(
  * - History navigation
  * - Agent mode toggle
  * - Exit handling
- *
- * For feedback mode, the hook respects the feedbackMode state and routes
- * escape/ctrl-c appropriately.
  */
 export function useChatKeyboard({
   state,

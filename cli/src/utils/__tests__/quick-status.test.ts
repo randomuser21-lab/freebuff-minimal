@@ -26,7 +26,6 @@ const LINE = 'Looking into why the login test fails on CI'
 const send = (over: Partial<Parameters<typeof quickStatusPrompt>[0]> = {}) =>
   quickStatusPrompt({
     content: '  why does the login test fail on CI?  ',
-    byok: false,
     sponsored: false,
     wake: false,
     ...over,
@@ -78,8 +77,7 @@ describe('quickStatusPrompt', () => {
     expect(send()).toBe('why does the login test fail on CI?')
   })
 
-  test('own-key, sponsored, event and compact turns and empty sends never ask', () => {
-    expect(send({ byok: true })).toBeUndefined()
+  test('sponsored, event and compact turns and empty sends never ask', () => {
     expect(send({ sponsored: true })).toBeUndefined()
     expect(send({ wake: true })).toBeUndefined()
     expect(send({ content: CLOUD_COMPACT_PROMPT })).toBeUndefined()

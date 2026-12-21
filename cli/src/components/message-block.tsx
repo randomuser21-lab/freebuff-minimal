@@ -18,8 +18,6 @@ import { type MarkdownPalette } from '../utils/markdown-renderer'
 import { formatCwd } from '../utils/path-helpers'
 import { useQuickStatusLine } from '../utils/quick-status'
 
-import type { FeedbackCategory } from '@codebuff/common/constants/feedback'
-
 import type {
   ContentBlock,
   FileAttachment,
@@ -46,16 +44,9 @@ interface MessageBlockProps {
   availableWidth: number
   markdownPalette: MarkdownPalette
   onToggleCollapsed: (id: string) => void
-  onFeedback?: (messageId: string) => void
-  onCloseFeedback?: () => void
   validationErrors?: Array<{ id: string; message: string }>
   /** Runtime error to display in UI but NOT send to LLM */
   userError?: string
-  onOpenFeedback?: (options?: {
-    category?: FeedbackCategory
-    footerMessage?: string
-    errors?: Array<{ id: string; message: string }>
-  }) => void
   attachments?: ImageAttachment[]
   textAttachments?: TextAttachment[]
   fileAttachments?: FileAttachment[]
@@ -144,11 +135,8 @@ export const MessageBlock = memo(({
   availableWidth,
   markdownPalette,
   onToggleCollapsed,
-  onFeedback,
-  onCloseFeedback,
   validationErrors,
   userError,
-  onOpenFeedback,
   attachments,
   textAttachments,
   fileAttachments,
@@ -185,10 +173,7 @@ export const MessageBlock = memo(({
       availableWidth,
       markdownPalette,
       onToggleCollapsed,
-      onFeedback,
-      onCloseFeedback,
       validationErrors,
-      onOpenFeedback,
       metadata,
       isLastMessage,
     },
@@ -280,7 +265,6 @@ export const MessageBlock = memo(({
           <box style={{ paddingTop: 1, paddingBottom: 1 }}>
             <ValidationErrorPopover
               errors={validationErrors}
-              onOpenFeedback={onOpenFeedback}
               onClose={() => setShowValidationPopover(false)}
             />
           </box>
@@ -349,15 +333,12 @@ export const MessageBlock = memo(({
 
       {isAi && (
         <MessageFooter
-          messageId={messageId}
           blocks={blocks}
           content={content}
           isLoading={isLoading}
           isComplete={isComplete}
           completionTime={completionTime}
           timerStartTime={timerStartTime}
-          onFeedback={onFeedback}
-          onCloseFeedback={onCloseFeedback}
         />
       )}
     </box>

@@ -18,7 +18,6 @@ import {
 import { handleDealsCommand } from './deals'
 import { handleCopyConversationCommand } from './copy-conversation'
 import { handleExportConversationCommand } from './export-conversation'
-import { handleSetupImport } from './setup-import'
 import { handleHelpCommand } from './help'
 import { handleInitializationFlowLocally } from './init'
 import {
@@ -32,14 +31,12 @@ import {
   buildSkillPrompt,
 } from './prompt-builders'
 import { runBashCommand } from './router'
-import { handleByokCommand } from './byok'
 import { returnToFreebuffLanding } from '../hooks/use-freebuff-session'
 import { useThemeStore } from '../hooks/use-theme'
 import { LOGIN_WEBSITE_URL } from '../login/constants'
 import { startNewChat } from '../project-files'
 import { useChatStore } from '../state/chat-store'
 import { stopActiveRun } from '../utils/active-run'
-import { useFeedbackStore } from '../state/feedback-store'
 import { useLoginStore } from '../state/login-store'
 import { END_SESSION_MESSAGE } from '../utils/constants'
 import { showClipboardMessage } from '../utils/clipboard'
@@ -91,7 +88,6 @@ export type RouterParams = {
 }
 
 export type CommandResult = {
-  openFeedbackMode?: boolean
   openChatHistory?: boolean
   openReviewScreen?: boolean
   openQueuePanel?: boolean
@@ -200,7 +196,6 @@ const clearInput = (params: RouterParams) => {
 }
 
 export const COMMAND_REGISTRY: CommandDefinition[] = [
-  defineCommand({ name: 'import', handler: handleSetupImport }),
   // The sponsored-proposal channel's controls (COD-376).
   //
   // THE CARD ITSELF BINDS NO BARE KEYS while its menu is closed, so these are
@@ -324,23 +319,6 @@ export const COMMAND_REGISTRY: CommandDefinition[] = [
     aliases: ['export-chat'],
     handler: async (params, args) => {
       await handleExportConversationCommand(params, args)
-    },
-  }),
-  defineCommandWithArgs({
-    name: 'feedback',
-    aliases: ['bug', 'report'],
-    handler: (params, args) => {
-      const trimmedArgs = args.trim()
-
-      // If user provided feedback text directly, pre-populate the form
-      if (trimmedArgs) {
-        useFeedbackStore.getState().setFeedbackText(trimmedArgs)
-        useFeedbackStore.getState().setFeedbackCursor(trimmedArgs.length)
-      }
-
-      params.saveToHistory(params.inputValue.trim())
-      clearInput(params)
-      return { openFeedbackMode: true }
     },
   }),
   defineCommandWithArgs({
@@ -652,11 +630,6 @@ export const COMMAND_REGISTRY: CommandDefinition[] = [
       clearInput(params)
       return { openTodoPanel: true }
     },
-  }),
-  defineCommandWithArgs({
-    name: 'byok',
-    aliases: ['provider'],
-    handler: handleByokCommand,
   }),
   defineCommand({
     name: 'model',

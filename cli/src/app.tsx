@@ -17,7 +17,6 @@ import { useChatHistoryStore } from './state/chat-history-store'
 import { stopActiveRun } from './utils/active-run'
 import { useChatStore } from './state/chat-store'
 import type { TopBannerType } from './types/store'
-import { useByokSelectionStore } from './utils/byok'
 import { findGitRoot } from './utils/git'
 
 import type { MultilineInputHandle } from './components/multiline-input'
@@ -43,9 +42,6 @@ export const App = ({
   showProjectPicker,
   onProjectChange,
 }: AppProps) => {
-  const hasSelectedByokConnection = useByokSelectionStore(
-    (state) => state.selected !== undefined,
-  )
   const inputRef = useRef<MultilineInputHandle | null>(null)
   const {
     setInputFocused,
@@ -80,9 +76,7 @@ export const App = ({
   })
 
   // Get auth query for network status tracking
-  const authQuery = useAuthQuery({
-    enabled: !hasSelectedByokConnection,
-  })
+  const authQuery = useAuthQuery({ enabled: true })
 
   const {
     isAuthenticated,
@@ -92,7 +86,6 @@ export const App = ({
     logoutMutation,
   } = useAuthState({
     requireAuth,
-    skipAuth: hasSelectedByokConnection,
     inputRef,
     setInputFocused,
     resetChatStore,
@@ -221,7 +214,6 @@ export const App = ({
   if (
     requireAuth !== null &&
     isAuthenticated === false &&
-    !hasSelectedByokConnection &&
     authStatus === 'ok'
   ) {
     return (
@@ -281,14 +273,9 @@ interface AuthedSurfaceProps {
  * we have a token).
  */
 const AuthedSurface = (props: AuthedSurfaceProps) => {
-  const hasSelectedByokConnection = useByokSelectionStore(
-    (state) => state.selected !== undefined,
-  )
   // Before the session: its first request waits for the first catalog.
-  useFreebuffModelCatalog({ enabled: !hasSelectedByokConnection })
-  const { session, lastRefund, refundPending } = useFreebuffSession({
-    enabled: !hasSelectedByokConnection,
-  })
+  useFreebuffModelCatalog()
+  const { session, lastRefund, refundPending } = useFreebuffSession()
 
   return (
     <ChatRuntimeProvider

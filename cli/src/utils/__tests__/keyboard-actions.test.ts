@@ -68,40 +68,6 @@ describe('resolveChatKeyboardAction', () => {
     })
   })
 
-  describe('feedback mode', () => {
-    test('escape in feedback mode exits feedback', () => {
-      const state: ChatKeyboardState = {
-        ...defaultState,
-        feedbackMode: true,
-      }
-      expect(resolveChatKeyboardAction(escapeKey, state)).toEqual({
-        type: 'exit-feedback-mode',
-      })
-    })
-
-    test('ctrl-c in feedback mode with empty input exits feedback', () => {
-      const state: ChatKeyboardState = {
-        ...defaultState,
-        feedbackMode: true,
-        inputValue: '',
-      }
-      expect(resolveChatKeyboardAction(ctrlC, state)).toEqual({
-        type: 'exit-feedback-mode',
-      })
-    })
-
-    test('ctrl-c in feedback mode with text clears input', () => {
-      const state: ChatKeyboardState = {
-        ...defaultState,
-        feedbackMode: true,
-        inputValue: 'some feedback',
-      }
-      expect(resolveChatKeyboardAction(ctrlC, state)).toEqual({
-        type: 'clear-feedback-input',
-      })
-    })
-  })
-
   describe('escape with input text', () => {
     test('escape with text does NOT clear input (better UX)', () => {
       const state: ChatKeyboardState = {
@@ -669,16 +635,6 @@ describe('resolveChatKeyboardAction', () => {
       }
       expect(resolveChatKeyboardAction(ctrlT, state)).toEqual({
         type: 'toggle-all',
-      })
-    })
-
-    test('Ctrl+T blocked in feedback mode', () => {
-      const state: ChatKeyboardState = {
-        ...defaultState,
-        feedbackMode: true,
-      }
-      expect(resolveChatKeyboardAction(ctrlT, state)).toEqual({
-        type: 'none',
       })
     })
   })

@@ -95,8 +95,7 @@ export function createConnectionMonitor(
   // scheduled tick or an in-flight check captures the generation active when it started; if
   // the generation has since moved on, that tick/check is stale and must not schedule another
   // one or emit — otherwise it would revive a paused loop with nobody listening. That was the
-  // bug: a BYOK session that unsubscribed (its hook takes the early return for
-  // `hasSelectedByokConnection`) left this loop polling the Codebuff backend forever, since
+  // bug: an unsubscribed session left this loop polling the Codebuff backend forever, since
   // unsubscribing only removed the listener and never paused the timer.
   let generation = 0
   // The one network probe currently awaiting a response, shared by every check that wants a

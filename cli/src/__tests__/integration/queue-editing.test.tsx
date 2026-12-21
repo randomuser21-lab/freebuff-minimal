@@ -120,8 +120,6 @@ const mountChatQueue = async ({
             useQueuePanelStore.getState().openQueuePanel()
           }
           isCompactHeight={false}
-          feedbackMode={false}
-          handleExitFeedback={() => {}}
           handleSubmit={async () => {}}
           onPaste={() => {}}
           onInterruptStream={() => {}}

@@ -2,8 +2,6 @@ import { enableMapSet } from 'immer'
 import { create } from 'zustand'
 import { immer } from 'zustand/middleware/immer'
 
-import type { FeedbackCategory } from '@codebuff/common/constants/feedback'
-
 import type { MeasureRows } from '../ads/ad-engagement'
 import type { AdResponse } from '../hooks/use-gravity-ad'
 import type { ChatMessage } from '../types/chat'
@@ -53,15 +51,6 @@ export interface MessageBlockContext {
  */
 export interface MessageBlockCallbacks {
   onToggleCollapsed: (id: string) => void
-  onFeedback: (
-    messageId: string,
-    options?: {
-      category?: FeedbackCategory
-      footerMessage?: string
-      errors?: Array<{ id: string; message: string }>
-    },
-  ) => void
-  onCloseFeedback: () => void
   /** Record a click on an interspersed response ad. */
   onAdClick: (ad: AdResponse) => void
   /** Record an impression for an interspersed response ad. */
@@ -130,7 +119,6 @@ interface MessageBlockStoreActions {
 type MessageBlockStore = MessageBlockStoreState & MessageBlockStoreActions
 
 const noop = () => {}
-const noopFeedback: MessageBlockCallbacks['onFeedback'] = () => {}
 
 const initialContext: MessageBlockContext = {
   readOnly: false,
@@ -145,8 +133,6 @@ const initialContext: MessageBlockContext = {
 
 const initialCallbacks: MessageBlockCallbacks = {
   onToggleCollapsed: noop,
-  onFeedback: noopFeedback,
-  onCloseFeedback: noop,
   onAdClick: noop,
   onAdImpression: noop,
   onResponseAdsNeeded: noop,

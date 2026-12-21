@@ -37,36 +37,6 @@ afterEach(() => {
   }
 })
 
-describe('BYOK connection selection', () => {
-  test('persists only an opaque connection id and revision', () => {
-    testConfigDir = fs.mkdtempSync(
-      path.join(os.tmpdir(), 'freebuff-settings-test-'),
-    )
-    getConfigDirSpy = spyOn(auth, 'getConfigDir').mockReturnValue(testConfigDir)
-
-    saveSettings({ byokConnection: { id: 'connection-id', revision: 3 } })
-
-    expect(loadSettings().byokConnection).toEqual({
-      id: 'connection-id',
-      revision: 3,
-    })
-    expect(fs.readFileSync(getSettingsPath(), 'utf8')).not.toContain('apiKey')
-  })
-
-  test('drops malformed or stale selection shapes', () => {
-    testConfigDir = fs.mkdtempSync(
-      path.join(os.tmpdir(), 'freebuff-settings-test-'),
-    )
-    getConfigDirSpy = spyOn(auth, 'getConfigDir').mockReturnValue(testConfigDir)
-    fs.writeFileSync(
-      getSettingsPath(),
-      JSON.stringify({ byokConnection: { id: 'connection-id', revision: 0 } }),
-    )
-
-    expect(loadSettings().byokConnection).toBeUndefined()
-  })
-})
-
 describe('freebuff model preference', () => {
   test('referral-only GLM does not replace the remembered picker model', () => {
     testConfigDir = fs.mkdtempSync(

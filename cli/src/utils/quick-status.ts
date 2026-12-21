@@ -48,17 +48,15 @@ const notify = () => {
 
 /**
  * The words a send asks for its line with, or undefined when it asks for none.
- * Only a message the user sent to a Freebuff model asks: never an own-key
- * (BYOK) send, whose words are not ours to send to another model, nor a
+ * Only a message the user sent to a Freebuff model asks: never a
  * sponsored run, an event (wake) turn or `/compact`.
  */
 export function quickStatusPrompt(send: {
   content: string
-  byok: boolean
   sponsored: boolean
   wake: boolean
 }): string | undefined {
-  if (send.byok || send.sponsored || send.wake) return undefined
+  if (send.sponsored || send.wake) return undefined
   const prompt = send.content.trim()
   if (!prompt || isCloudCompactPrompt(send.content)) return undefined
   return prompt

@@ -1,9 +1,7 @@
 import { afterEach, expect, test } from 'bun:test'
 
-import { useByokSelectionStore } from '../../utils/byok'
 import {
   __resetAgentValidationCacheForTests,
-  shouldValidateAgentsRemotely,
   validateSelectedAgentDefinitions,
 } from '../use-agent-validation'
 
@@ -45,7 +43,6 @@ const userAgent = agent('my-agent', {
 })
 
 afterEach(() => {
-  useByokSelectionStore.getState().setSelected(undefined)
   globalThis.fetch = originalFetch
   __resetAgentValidationCacheForTests()
 })
@@ -129,24 +126,4 @@ test('a transport failure with user agents blocks and is not cached', async () =
     userAgentDefinitions: [userAgent],
   })
   expect(retried.success).toBe(true)
-})
-
-test('validates user agents locally while BYOK is selected', async () => {
-  useByokSelectionStore.getState().setSelected({
-    id: 'byok-connection',
-    revision: 1,
-    provider: 'openai-compatible',
-    model: 'gpt-oss:120b',
-  })
-  const calls: Call[] = []
-  globalThis.fetch = recordingFetch(calls)
-
-  const result = await validateSelectedAgentDefinitions(
-    [...bundled, userAgent],
-    { userAgentDefinitions: [userAgent] },
-  )
-
-  expect(shouldValidateAgentsRemotely()).toBe(false)
-  expect(result.success).toBe(true)
-  expect(calls).toEqual([])
 })

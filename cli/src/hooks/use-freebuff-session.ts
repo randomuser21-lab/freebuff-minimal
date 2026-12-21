@@ -574,7 +574,6 @@ export function useFreebuffSession({
     const { setSession, setFailure } = useFreebuffSessionStore.getState()
 
     if (!enabled) {
-      // BYOK never gates on a free session; leave the store empty.
       setSession(null)
       return
     }

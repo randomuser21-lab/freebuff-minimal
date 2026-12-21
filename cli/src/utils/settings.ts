@@ -9,10 +9,7 @@ import {
   isFreebuffModelId,
   migrateSupersededFreebuffModelPreference,
 } from '@codebuff/common/constants/freebuff-models'
-import {
-  isByokReasoningEffort,
-  isReasoningEffort,
-} from '@codebuff/common/constants/reasoning-effort'
+import { isReasoningEffort } from '@codebuff/common/constants/reasoning-effort'
 import {
   migrateSavedDefaultModel,
   type SavedModelStore,
@@ -21,10 +18,7 @@ import {
 import { getConfigDir } from './auth'
 import { logger } from './logger'
 
-import type {
-  ByokReasoningEffort,
-  ReasoningEffort,
-} from '@codebuff/common/constants/reasoning-effort'
+import type { ReasoningEffort } from '@codebuff/common/constants/reasoning-effort'
 
 /** The admin config's key rule (lowercase, digits, `-`), loosened only in
  *  length. A value that fails it cannot be a key the server minted. */
@@ -60,17 +54,6 @@ export interface Settings {
    *  because the load-time ladder check below only knows compiled models: a
    *  key would be dropped there. Checked against the row's ladder on read. */
   freebuffCatalogReasoningEfforts?: Record<string, ReasoningEffort>
-  /** The run-scoped BYOK connection selected in this CLI. Credentials remain
-   * in the OS keychain or an explicitly named environment variable. */
-  byokConnection?: {
-    id: string
-    revision: number
-    provider?: 'openrouter' | 'openai-compatible' | 'chatgpt'
-    model?: string
-  }
-  /** Reasoning effort for BYOK runs (`/byok effort`). Absent sends no
-   *  reasoning field, so the provider's own default applies. */
-  byokReasoningEffort?: ByokReasoningEffort
   /** @deprecated Use server-side fallbackToALaCarte setting instead */
   alwaysUseALaCarte?: boolean
   /** @deprecated Use server-side fallbackToALaCarte setting instead */
@@ -215,33 +198,6 @@ const validateSettings = (parsed: unknown): Settings => {
     if (Object.keys(efforts).length > 0) {
       settings.freebuffCatalogReasoningEfforts = efforts
     }
-  }
-
-  const byokConnection = obj.byokConnection as Record<string, unknown> | null
-  if (
-    byokConnection &&
-    typeof byokConnection === 'object' &&
-    typeof byokConnection.id === 'string' &&
-    typeof byokConnection.revision === 'number' &&
-    Number.isSafeInteger(byokConnection.revision) &&
-    byokConnection.revision > 0
-  ) {
-    settings.byokConnection = {
-      id: byokConnection.id,
-      revision: byokConnection.revision,
-      ...(byokConnection.provider === 'openrouter' ||
-      byokConnection.provider === 'openai-compatible' ||
-      byokConnection.provider === 'chatgpt'
-        ? { provider: byokConnection.provider }
-        : {}),
-      ...(typeof byokConnection.model === 'string' && byokConnection.model
-        ? { model: byokConnection.model }
-        : {}),
-    }
-  }
-
-  if (isByokReasoningEffort(obj.byokReasoningEffort)) {
-    settings.byokReasoningEffort = obj.byokReasoningEffort
   }
 
   // Validate alwaysUseALaCarte (legacy)

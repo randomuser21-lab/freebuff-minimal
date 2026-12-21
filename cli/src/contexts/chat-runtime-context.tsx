@@ -39,7 +39,6 @@ import {
   createWakeTurnLimiter,
   wakeLabel,
 } from '../utils/background-wake'
-import { useByokSelectionStore } from '../utils/byok'
 import { logger } from '../utils/logger'
 import { setTerminalStopsOnSignal } from '../utils/terminal-command-broker'
 import { getSystemMessage } from '../utils/message-history'
@@ -142,14 +141,10 @@ export const ChatRuntimeProvider = ({
   }, [askUserState, mainAgentTimer])
 
   const freebuffSession = useFreebuffSessionStore((state) => state.session)
-  const hasSelectedByokConnection = useByokSelectionStore(
-    (state) => state.selected !== undefined,
-  )
   const chatAdmission = useFreebuffChatStore((s) => s.admission)
   const nextModel = useFreebuffChatStore((s) => s.nextModel)
   const pickerOpen = useFreebuffChatStore((s) => s.pickerOpen)
   const freebuffSessionOver =
-    !hasSelectedByokConnection &&
     (!holdsLiveFreebuffSlot(freebuffSession) ||
       chatAdmission !== null ||
       pickerOpen ||
@@ -200,11 +195,7 @@ export const ChatRuntimeProvider = ({
             }) ?? Promise.resolve()
           )
         },
-        // No wakes on the user's own key: nothing unattended spends it.
-        session: () =>
-          useByokSelectionStore.getState().selected !== undefined
-            ? { key: null, ready: false }
-            : freebuffWakeSession(),
+        session: () => freebuffWakeSession(),
         takeTurn: takeWakeTurn,
       },
     },
@@ -278,8 +269,7 @@ export const ChatRuntimeProvider = ({
     streamStatus: queue.streamStatus,
   })
   useFreebuffChatAdmission(
-    !hasSelectedByokConnection &&
-      freebuffChatAdmissionMayStart({
+    freebuffChatAdmissionMayStart({
         turnRunning,
         queuedCount: queue.queuedMessages.length,
         queuePaused: queue.queuePaused,
@@ -347,8 +337,7 @@ export const ChatRuntimeProvider = ({
     streamMessageIdRef: queue.streamMessageIdRef,
     addToQueue: (content, attachments) => {
       queue.addToQueue(content, attachments)
-      if (!hasSelectedByokConnection && freebuffChatNeedsAdmission())
-        requestFreebuffChatAdmission()
+      if (freebuffChatNeedsAdmission()) requestFreebuffChatAdmission()
     },
     addToQueueFront: queue.addToQueueFront,
     editQueuedMessage: queue.editQueuedMessage,

@@ -22,12 +22,6 @@ import {
   getSelectedFreebuffModel,
 } from '../state/freebuff-model-store'
 import { getCodebuffClient } from '../utils/codebuff-client'
-import {
-  byokLoadFailureMessage,
-  isByokSetupOpen,
-  resolveByokConnection,
-  selectedByokConnection,
-} from '../utils/byok'
 import { AGENT_MODE_TO_COST_MODE } from '../utils/constants'
 import {
   isPromptPolicyRefusal,
@@ -169,16 +163,6 @@ const buildPromptWithContext = (
   return ''
 }
 
-type PinnedByokRunState = RunState & {
-  byokConnection?: { id: string; revision: number }
-}
-
-function pinnedByokConnection(
-  runState: RunState | null,
-): { id: string; revision: number } | undefined {
-  return (runState as PinnedByokRunState | null)?.byokConnection
-}
-
 /** `runState` with its idle clock started now (`AgentState.lastActivityAt`). */
 function stoppedNow(runState: RunState): RunState {
   const sessionState = runState.sessionState
@@ -193,14 +177,6 @@ function stoppedNow(runState: RunState): RunState {
       },
     },
   }
-}
-
-function pinByokConnection(
-  runState: RunState,
-  connection: { id: string; revision: number } | undefined,
-): RunState {
-  if (!connection) return runState
-  return { ...runState, byokConnection: connection } as PinnedByokRunState
 }
 
 export const useSendMessage = ({
@@ -349,8 +325,8 @@ export const useSendMessage = ({
       updateChainInProgress(true)
       setCanProcessQueue(false)
 
-      // A sponsored turn is paid by the sponsor's grant and never by the
-      // user's own source: no BYOK connection, and no Freebuff session.
+      // A sponsored turn is paid by the sponsor's grant, not by the user's
+      // Freebuff session.
       let sponsoredErrorText: string | null = null
       let sponsoredSettled = false
       const settleSponsored = (aborted: boolean) => {
@@ -359,19 +335,13 @@ export const useSendMessage = ({
         sponsored.onSettled({ errorText: sponsoredErrorText, aborted })
       }
 
-      // Snapshot the source before any await. A selected connection always
-      // runs directly and must never attempt Freebuff session admission.
-      const selectedByok = !sponsored ? selectedByokConnection() : undefined
-      const shouldUseByok = selectedByok !== undefined
-
       // Preserve the submitted text and attachments until send-time admission
       // (and any wallet/model-switch consent) finishes. The persistent runtime
       // holds the queue until this model has a live session.
-      if (!shouldUseByok && !sponsored && freebuffChatNeedsAdmission()) {
+      if (!sponsored && freebuffChatNeedsAdmission()) {
         // An event turn never starts a session and is never kept for one.
         if (!wake) {
-          // BYOK setup must never purchase a Freebuff session.
-          if (!isByokSetupOpen()) requestFreebuffChatAdmission()
+          requestFreebuffChatAdmission()
           requeueMessageAtFront?.({
             content,
             attachments: attachments ?? capturePendingAttachments(),
@@ -398,7 +368,6 @@ export const useSendMessage = ({
       const aiMessageId = generateAiMessageId()
       const quickStatusWords = quickStatusPrompt({
         content,
-        byok: shouldUseByok,
         sponsored: Boolean(sponsored),
         wake: Boolean(wake),
       })
@@ -422,7 +391,7 @@ export const useSendMessage = ({
       const funnelDetails = {
         run_id: runOwnerId,
         thread_id: cliFunnelKey(useChatStore.getState().chatSessionId),
-        model: shouldUseByok ? 'byok' : getSelectedFreebuffModel(),
+        model: getSelectedFreebuffModel(),
         harness: 'codebuff' as const,
         has_attachments:
           (attachments?.length ??
@@ -641,7 +610,7 @@ export const useSendMessage = ({
         // chats untitled: their prompts are not ours to send to our model.
         // A title that lands after the user has moved to another chat is
         // still saved with its own chat.
-        if (firstPrompt && !shouldUseByok) {
+        if (firstPrompt) {
           const messageId = userMessageId
           void titleChat({ chatDir: runChatDir, prompt: content }).then(
             (title) => {
@@ -740,12 +709,8 @@ export const useSendMessage = ({
 
       // Get SDK client
       let client: Awaited<ReturnType<typeof getCodebuffClient>>
-      let byok: Awaited<ReturnType<typeof resolveByokConnection>> | undefined
       try {
-        byok = selectedByok
-          ? await resolveByokConnection(selectedByok)
-          : undefined
-        client = await getClient({ ...(byok ? { byok } : {}) })
+        client = await getClient()
       } catch (error) {
         if (releaseIfStopped()) return
         logger.error(
@@ -755,9 +720,7 @@ export const useSendMessage = ({
         setMessages((prev) => [
           ...prev,
           createErrorChatMessage(
-            shouldUseByok
-              ? byokLoadFailureMessage(error)
-              : '⚠️ Unable to create the client. Please check your authentication and try again.',
+            '⚠️ Unable to create the client. Please check your authentication and try again.',
           ),
         ])
         finishPreflight()
@@ -788,7 +751,7 @@ export const useSendMessage = ({
 
       // The session can end during the awaits above. An event turn must not
       // be the request that finds out: nobody asked for it.
-      if (wake && !shouldUseByok && freebuffChatNeedsAdmission()) {
+      if (wake && freebuffChatNeedsAdmission()) {
         setMessages((prev) => prev.filter((msg) => msg.id !== wake.anchor.id))
         finishPreflight()
         return
@@ -885,30 +848,10 @@ export const useSendMessage = ({
         // like a deliberate user choice and would override an agent's own
         // declared reasoning (see applyFreebuffReasoningDefaults).
         const freebuffReasoningEffort = getSelectedFreebuffReasoningEffort()
-        const priorByok = pinnedByokConnection(previousRunStateRef.current)
-        if (
-          priorByok &&
-          (!selectedByok ||
-            priorByok.id !== selectedByok.id ||
-            priorByok.revision !== selectedByok.revision)
-        ) {
-          throw new Error(
-            'This chat is pinned to a different BYOK connection. Run `/byok select <name>` to start a new chat with that connection.',
-          )
-        }
-        const canResumePreviousRun = priorByok
-          ? Boolean(
-              selectedByok &&
-              priorByok.id === selectedByok.id &&
-              priorByok.revision === selectedByok.revision,
-            )
-          : !byok
         // Read once: a stale-handle retry below must resume from the same
         // state as the refused attempt, whose own snapshots may have landed
         // in the ref by then.
-        const previousRunStateForTurn = canResumePreviousRun
-          ? previousRunStateRef.current
-          : null
+        const previousRunStateForTurn = previousRunStateRef.current
         // A sponsored segment: the first one (`previous` null), or a step
         // driver fix of the SAME run, resumed from its own last state.
         const sponsoredRunConfig = (
@@ -951,8 +894,6 @@ export const useSendMessage = ({
               agent: resolvedAgent,
               prompt: effectivePrompt,
               content: messageContent,
-              // A persisted run has a non-secret source pin. Never resume its
-              // transcript after switching to Freebuff or another BYOK revision.
               previousRunState: previousRunStateForTurn,
               agentDefinitions,
               eventHandlerState,
@@ -963,11 +904,9 @@ export const useSendMessage = ({
               },
               observeChunk: (chunk) => runFunnel.chunk(chunk),
               signal: abortController.signal,
-              // BYOK never enters the Freebuff free-mode admission or budget path.
-              costMode: byok ? 'normal' : AGENT_MODE_TO_COST_MODE[agentMode],
-              ...(byok ? { byok } : {}),
+              costMode: AGENT_MODE_TO_COST_MODE[agentMode],
               extraCodebuffMetadata:
-                !byok && freebuffInstanceId
+                freebuffInstanceId
                   ? {
                       ...freebuffSessionMetadata(freebuffInstanceId),
                       ...(freebuffReasoningEffort
@@ -977,9 +916,8 @@ export const useSendMessage = ({
                     }
                   : undefined,
               onStateSnapshot: (snapshot) => {
-                const pinnedSnapshot = pinByokConnection(snapshot, selectedByok)
                 if (abortController.signal.aborted) return
-                latestRunStateSnapshot = pinnedSnapshot
+                latestRunStateSnapshot = snapshot
                 runSnapshotReceived = true
                 // Don't persist once the run is aborted or the user has switched
                 // chats: the store's messages then belong to a different
@@ -989,14 +927,14 @@ export const useSendMessage = ({
                 if (abortController.signal.aborted || !runChatIsCurrent()) {
                   return
                 }
-                previousRunStateRef.current = pinnedSnapshot
+                previousRunStateRef.current = snapshot
                 // Persist asynchronously and coalescing: the periodic snapshot
                 // fires ~every 5s at step boundaries, and a synchronous save of the
                 // (growing) transcript on the render/input thread is what stalls
                 // long sessions. The authoritative synchronous saves below still
                 // capture the final state.
                 scheduleCheckpointSave(
-                  pinnedSnapshot,
+                  snapshot,
                   useChatStore.getState().messages,
                   runChatDir,
                 )
@@ -1031,7 +969,6 @@ export const useSendMessage = ({
               },
               promptIsContinuation: wake ? true : undefined,
               onBackgroundCommandExit:
-                !shouldUseByok &&
                 onBackgroundWake &&
                 freebuffBackgroundWakes()
                   ? (exit) => {
@@ -1058,9 +995,7 @@ export const useSendMessage = ({
               },
             })
 
-        funnelDetails.model = shouldUseByok
-          ? 'byok'
-          : getSelectedFreebuffModel()
+        funnelDetails.model = getSelectedFreebuffModel()
         let runConfig = buildRunConfig()
 
         // Log a summary only: the full run config contains the entire
@@ -1080,9 +1015,6 @@ export const useSendMessage = ({
               agentDefinitionCount: agentDefinitions.length,
               costMode: runConfig.costMode,
               maxAgentSteps: runConfig.maxAgentSteps,
-              ...(byok
-                ? { byok: { provider: byok.provider, model: byok.model } }
-                : {}),
             },
           },
           '[send-message] Sending message with sdk run config',
@@ -1092,17 +1024,14 @@ export const useSendMessage = ({
         // NEVER for a sponsored turn: nothing the user types may steer the
         // sponsor's run, so with no mailbox open it waits in the queue.
         if (!sponsored) activateSteering(runOwnerId)
-        let runState = pinByokConnection(
-          await runWithFreebuffCatalogStaleRetry({
+        let runState = await runWithFreebuffCatalogStaleRetry({
             run: (attempt) => {
               if (attempt > 0) {
                 // The catalog was refetched: rebuild the root so the same
                 // row goes out under its new handle.
                 agentDefinitions = loadAgentDefinitions()
                 resolvedAgent = getAgentIdForMode()
-                funnelDetails.model = shouldUseByok
-                  ? 'byok'
-                  : getSelectedFreebuffModel()
+                funnelDetails.model = getSelectedFreebuffModel()
                 runConfig = buildRunConfig()
               }
               runFunnel.accept()
@@ -1110,13 +1039,10 @@ export const useSendMessage = ({
             },
             canRetry: () =>
               !sponsored &&
-              !byok &&
               !abortController.signal.aborted &&
               !hasReceivedContentRef.current &&
               runChatIsCurrent(),
-          }),
-          selectedByok,
-        )
+        })
         // Before the completion below can dispatch a wake.
         runReads.settle(
           !abortController.signal.aborted &&
@@ -1247,9 +1173,8 @@ export const useSendMessage = ({
           aiMessageId,
           wasAbortedByUser: abortController.signal.aborted,
           // A sponsored turn is not billed to the user's Freebuff session, so
-          // none of the session-gate errors that assume it was apply; they are
-          // read exactly as a BYOK turn's are.
-          isByokRun: shouldUseByok || Boolean(sponsored),
+          // none of the session-gate errors that assume it was apply.
+          isSponsoredRun: Boolean(sponsored),
           hasReceivedContent: hasReceivedContentRef.current,
           isWake: wake !== undefined,
           setStreamStatus,
@@ -1295,7 +1220,7 @@ export const useSendMessage = ({
             isQueuePausedRef,
             hasReceivedContent: hasReceivedContentRef.current,
             isWake: wake !== undefined,
-            isByokRun: shouldUseByok || Boolean(sponsored),
+            isSponsoredRun: Boolean(sponsored),
           })
           // Persist the last checkpoint plus the error banner so a restart
           // after a failed run still shows this turn. Settle async checkpoints

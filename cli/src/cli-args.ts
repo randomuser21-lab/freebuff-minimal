@@ -59,7 +59,7 @@ export function parseArgs({
       "Load this repository's .agents files and mcp.json without asking (for CI)",
     )
     .addArgument(
-      new Argument('[command]', 'Command to run: login, doctor, or /import to review your local setup').choices(['login', 'doctor', '/import']),
+      new Argument('[command]', 'Command to run: login or doctor').choices(['login', 'doctor']),
     )
     .helpOption('-h, --help', 'Show this help message')
 

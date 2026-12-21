@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
 
-import { useByokSelectionStore } from '../utils/byok'
 import {
   getConnectionStatusSnapshot,
   subscribeToConnectionStatus,
@@ -31,9 +30,6 @@ export { getNextInterval } from '../utils/connection-monitor'
 export const useConnectionStatus = (
   onReconnect?: (isInitialConnection: boolean) => void,
 ) => {
-  const hasSelectedByokConnection = useByokSelectionStore(
-    (state) => state.selected !== undefined,
-  )
   const [isConnected, setIsConnected] = useState(true)
   // null = never connected, false = was disconnected, true = was connected
   const previousConnectedRef = useRef<boolean | null>(null)
@@ -43,14 +39,6 @@ export const useConnectionStatus = (
   onReconnectRef.current = onReconnect
 
   useEffect(() => {
-    // A BYOK run talks directly to its selected provider. Do not probe the
-    // Codebuff backend just to paint a connection badge.
-    if (hasSelectedByokConnection) {
-      setIsConnected(true)
-      previousConnectedRef.current = true
-      return
-    }
-
     setIsConnected(getConnectionStatusSnapshot())
 
     const unsubscribe = subscribeToConnectionStatus((connected) => {
@@ -71,7 +59,7 @@ export const useConnectionStatus = (
     })
 
     return unsubscribe
-  }, [hasSelectedByokConnection])
+  }, [])
 
   return isConnected
 }

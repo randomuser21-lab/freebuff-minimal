@@ -1,4 +1,3 @@
-import { useByokSelectionStore } from '../../utils/byok'
 import { afterEach, beforeAll, expect, test } from 'bun:test'
 import { createTestRenderer } from '@opentui/core/testing'
 import { createRoot, flushSync } from '@opentui/react'
@@ -105,7 +104,6 @@ if (process.env.FREEBUFF_CHAT_CONTROLS_TEST !== '1') {
   /** `turnRunning` leaves pricing to the runtime's own gate, which waits on
    *  the turn. */
   async function mount(opts: { turnRunning?: boolean; height?: number } = {}) {
-    useByokSelectionStore.setState({ selected: undefined, setupOpen: false })
     const setup = await createTestRenderer({
       width: 90,
       height: opts.height ?? 25,

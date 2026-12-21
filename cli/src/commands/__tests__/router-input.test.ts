@@ -165,7 +165,6 @@ describe('router-utils', () => {
       'new',
       'init',
       'bash',
-      'feedback',
     ]
 
     for (const cmd of slashCommands) {

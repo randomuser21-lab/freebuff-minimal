@@ -36,7 +36,7 @@ export function freebuffAdmissionNotice(
         ? `Freebuff detected ${formatFreebuffHardBlockedPrivacySignals(session.ipPrivacySignals)} traffic. Disable VPN, proxy or Tor traffic and try again.`
         : session.countryCode === 'UNKNOWN'
           ? 'Freebuff could not verify your location. Check your VPN or proxy settings and try again.'
-          : `Freebuff is unavailable in ${session.countryCode}. Use /byok to use your own API key.`
+          : `Freebuff is unavailable in ${session.countryCode}.`
     case 'rate_limited':
       return session.freebucksShortfall
         ? `${

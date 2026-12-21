@@ -83,8 +83,6 @@ const createModeDividerMessage = (id: string, mode: string): ChatMessage => ({
 
 const defaultCallbacks = {
   onToggleCollapsed: () => {},
-  onFeedback: () => {},
-  onCloseFeedback: () => {},
   onAdClick: () => {},
   onAdImpression: () => {},
   onResponseAdsNeeded: () => {},
@@ -195,13 +193,9 @@ describe('MessageBlockStore', () => {
   describe('setCallbacks', () => {
     test('replaces entire callbacks object', () => {
       const mockToggle = () => {}
-      const mockFeedback = () => {}
-      const mockCloseFeedback = () => {}
 
       useMessageBlockStore.getState().setCallbacks({
         onToggleCollapsed: mockToggle,
-        onFeedback: mockFeedback,
-        onCloseFeedback: mockCloseFeedback,
         onAdClick: () => {},
         onAdImpression: () => {},
         onResponseAdsNeeded: () => {},
@@ -214,8 +208,6 @@ describe('MessageBlockStore', () => {
 
       const state = useMessageBlockStore.getState()
       expect(state.callbacks.onToggleCollapsed).toBe(mockToggle)
-      expect(state.callbacks.onFeedback).toBe(mockFeedback)
-      expect(state.callbacks.onCloseFeedback).toBe(mockCloseFeedback)
     })
 
     test('callbacks are independent from context', () => {
@@ -254,8 +246,6 @@ describe('MessageBlockStore', () => {
       const mockFn = () => console.log('test')
       useMessageBlockStore.getState().setCallbacks({
         onToggleCollapsed: mockFn,
-        onFeedback: mockFn,
-        onCloseFeedback: mockFn,
         onAdClick: mockFn,
         onAdImpression: mockFn,
         onResponseAdsNeeded: mockFn,
@@ -474,26 +464,6 @@ describe('callback invocation', () => {
     storedCallback('test-message-id')
 
     expect(toggleCalledWith).toBe('test-message-id')
-  })
-
-  test('onFeedback callback receives messageId and options', () => {
-    let feedbackMessageId: string | undefined
-    let feedbackOptions: object | undefined
-    const mockFeedback = (messageId: string, options?: object) => {
-      feedbackMessageId = messageId
-      feedbackOptions = options
-    }
-
-    useMessageBlockStore.getState().setCallbacks({
-      ...defaultCallbacks,
-      onFeedback: mockFeedback,
-    })
-
-    const storedCallback = useMessageBlockStore.getState().callbacks.onFeedback
-    storedCallback('msg-123', { category: 'app_bug' })
-
-    expect(feedbackMessageId).toBe('msg-123')
-    expect(feedbackOptions).toEqual({ category: 'app_bug' })
   })
 })
 
