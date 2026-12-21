@@ -277,8 +277,8 @@ export const StatusBar = ({
             // bar is the countdown; no separate numeric readout needed.
             width: `${clock.fraction * 100}%`,
             // A green tint keeps the countdown distinct from its gray track
-            // while preserving contrast for the status text in either theme.
-            backgroundColor: theme.name === 'light' ? '#c7e8b5' : '#28452a',
+            // while preserving contrast for the status text.
+            backgroundColor: '#28452a',
           }}
         />
       )}

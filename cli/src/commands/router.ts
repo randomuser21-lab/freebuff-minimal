@@ -10,7 +10,6 @@ import {
   type CommandResult,
 } from './command-registry'
 import { isSlashCommand, parseCommandInput } from './router-utils'
-import { buildSkillPrompt } from './prompt-builders'
 import { noteUserTurnForAdClickReturn } from '../ads/click-return'
 import { noteAdUserSend } from '../ads/ad-signals'
 import { useChatStore } from '../state/chat-store'

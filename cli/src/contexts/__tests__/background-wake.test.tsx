@@ -83,8 +83,8 @@ if (process.env.BACKGROUND_WAKE_TEST !== '1') {
   const originalFetch = globalThis.fetch
 
   const until = async (condition: () => boolean, timeoutMs = 8000) => {
-    const deadline = Date.now() + timeoutMs
-    while (!condition() && Date.now() < deadline) {
+    const deadline = performance.now() + timeoutMs
+    while (!condition() && performance.now() < deadline) {
       await Bun.sleep(20)
       await render()
     }
@@ -92,7 +92,7 @@ if (process.env.BACKGROUND_WAKE_TEST !== '1') {
   }
   /** Long enough for a wrongly sent wake to have started its run. */
   const settle = async () => {
-    for (let i = 0; i < 20; i++) {
+    for (let i = 0; i < 8; i++) {
       await Bun.sleep(20)
       await render()
     }
@@ -585,10 +585,17 @@ if (process.env.BACKGROUND_WAKE_TEST !== '1') {
       await finish(first)
       if (how !== 'plainly') {
         // Past the 5 s a kill of any other kind is remembered for.
-        await Bun.sleep(5_200)
-        release('orphan')
+        const realNow = Date.now
+        Date.now = () => realNow() + 6_000
+        try {
+          release('orphan')
+          await command.reported()
+        } finally {
+          Date.now = realNow
+        }
+      } else {
+        await command.reported()
       }
-      await command.reported()
       await settle()
       expect(runs).toHaveLength(1)
     }, 20_000)

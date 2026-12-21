@@ -88,7 +88,6 @@ const mountComposerWithHistory = async () => {
         inputFocused
         inputRef={inputRef}
         inputPlaceholder="Enter a coding task or / for commands"
-        lastEditDueToNav={lastEditDueToNav}
         hasSlashSuggestions={false}
         hasMentionSuggestions={false}
         hasSuggestionMenu={false}
@@ -99,7 +98,6 @@ const mountComposerWithHistory = async () => {
         agentSelectedIndex={0}
         theme={theme}
         terminalHeight={16}
-        separatorWidth={70}
         shouldCenterInputVertically={false}
         inputBoxTitle={undefined}
         isCompactHeight

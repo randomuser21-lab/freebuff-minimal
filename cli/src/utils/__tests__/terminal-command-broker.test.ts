@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'bun:test'
+import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { spawn, spawnSync } from 'child_process'
 import {
   closeSync,
@@ -56,9 +56,17 @@ const brokerChildFixture = path.join(
 const PROCESS_REAP_TIMEOUT_MS = 1_000
 const READY_TIMEOUT_MS = 5_000
 const FAST_STOP_TIMEOUT_MS = 4_000
-const STOP_GRACE_LIMIT_MS = 13_000
+const STOP_GRACE_TEST_MS = 1_500
+const STOP_GRACE_LIMIT_MS = 4_000
 // Allow both launches in the survivor test, or one launch, stop and reap.
 const START_READY_TEST_TIMEOUT_MS = 12_000
+
+beforeAll(() => {
+  process.env.CODEBUFF_BROKER_TEST_STOP_GRACE_MS = String(STOP_GRACE_TEST_MS)
+})
+afterAll(() => {
+  delete process.env.CODEBUFF_BROKER_TEST_STOP_GRACE_MS
+})
 
 function isProcessRunning(pid: number): boolean {
   if (process.platform === 'linux') {
@@ -772,7 +780,7 @@ describe('terminal command broker', () => {
     }
   })
 
-  // The 10 s grace is the behaviour under test.
+  // The stop grace is the behaviour under test.
   posixTest('a command that ignores TERM is killed after the grace period', async () => {
     const run = await startReady(
       `trap '' TERM; echo $$ > pid; touch ready; while :; do sleep 0.05; done`,
@@ -782,10 +790,10 @@ describe('terminal command broker', () => {
       const at = Date.now()
       // Repeats neither shorten nor extend it.
       process.kill(run.started.pid!, 'SIGTERM')
-      await Bun.sleep(300)
+      await Bun.sleep(100)
       process.kill(run.started.pid!, 'SIGTERM')
       expect(await run.outcome).toEqual({ exitCode: 143, error: undefined })
-      expect(Date.now() - at).toBeGreaterThan(9_000)
+      expect(Date.now() - at).toBeGreaterThan(STOP_GRACE_TEST_MS - 200)
       expect(Date.now() - at).toBeLessThan(STOP_GRACE_LIMIT_MS)
       expect(
         await waitFor(
@@ -796,12 +804,12 @@ describe('terminal command broker', () => {
     } finally {
       run.cleanup()
     }
-  }, 20_000)
+  }, 8_000)
 
   // A database or a draining server.
-  posixTest('a shutdown of 4 s is not cut short', async () => {
+  posixTest('a slow shutdown is not cut short', async () => {
     const run = await startReady(
-      `trap 'sleep 4; touch clean; exit 0' TERM; touch ready; while :; do sleep 0.05; done`,
+      `trap 'sleep 0.6; touch clean; exit 0' TERM; touch ready; while :; do sleep 0.05; done`,
     )
     try {
       process.kill(run.started.pid!, 'SIGTERM')
@@ -810,12 +818,12 @@ describe('terminal command broker', () => {
     } finally {
       run.cleanup()
     }
-  }, 15_000)
+  }, 8_000)
 
   posixTest('a group kill the shell ends by is one TERM, with time to finish', async () => {
     // The shell dies of the TERM; its child is still shutting down after it.
     const run = await startReady(
-      `bash -c 'trap "echo term >> terms" TERM; touch ready; i=0; while [ $i -lt 30 ]; do [ -f terms ] && i=$((i+1)); sleep 0.1; done; touch clean'; echo after`,
+      `bash -c 'trap "echo term >> terms" TERM; touch ready; i=0; while [ $i -lt 6 ]; do [ -f terms ] && i=$((i+1)); sleep 0.1; done; touch clean'; echo after`,
     )
     try {
       process.kill(-run.started.pid!, 'SIGTERM')
@@ -825,7 +833,7 @@ describe('terminal command broker', () => {
     } finally {
       run.cleanup()
     }
-  }, 15_000)
+  }, 8_000)
 
   // A shell that takes a moment to end by the group kill: the broker waits for
   // it before adding a TERM. Retried, since a loaded machine can overrun that
@@ -834,7 +842,7 @@ describe('terminal command broker', () => {
     'a shell ending shortly after a group kill still gets one TERM',
     async () => {
       const run = await startReady(
-        `trap 'sleep 0.06; exit 9' TERM; bash -c 'trap "echo term >> terms" TERM; touch ready; i=0; while [ $i -lt 10 ]; do [ -f terms ] && i=$((i+1)); sleep 0.1; done' & wait`,
+        `trap 'sleep 0.06; exit 9' TERM; bash -c 'trap "echo term >> terms" TERM; touch ready; i=0; while [ $i -lt 4 ]; do [ -f terms ] && i=$((i+1)); sleep 0.1; done' & wait`,
       )
       try {
         process.kill(-run.started.pid!, 'SIGTERM')
@@ -920,7 +928,7 @@ describe('terminal command broker', () => {
       }
     })
 
-  // The 10 s grace again, for a process only its pid reaches.
+  // The stop grace again, for a process only its pid reaches.
   posixTest('one in its own group that ignores TERM is killed at the deadline', async () => {
     const run = await startReady(
       `perl -e 'setpgrp(0, 0) or die $!; $SIG{TERM} = "IGNORE"; open my $pid, ">", "pid" or die $!; print $pid $$; close $pid; open my $ready, ">", "ready" or die $!; close $ready; sleep 60' "$PWD"; echo after`,
@@ -936,7 +944,7 @@ describe('terminal command broker', () => {
       process.kill(run.started.pid!, 'SIGTERM')
       const outcome = await withTimeout(run.outcome, STOP_GRACE_LIMIT_MS)
       expect(outcome.exitCode).toBe(143)
-      expect(Date.now() - at).toBeGreaterThan(9_000)
+      expect(Date.now() - at).toBeGreaterThan(STOP_GRACE_TEST_MS - 200)
       expect(Date.now() - at).toBeLessThan(STOP_GRACE_LIMIT_MS)
       expect(
         await waitFor(
@@ -948,7 +956,7 @@ describe('terminal command broker', () => {
     } finally {
       run.cleanup({ verifiedStopped })
     }
-  }, 20_000)
+  }, 8_000)
 
   // What only an outside stop may do: these two must keep ending as they did.
   posixTest('a process in its own group outlives a normal exit and an owner stop', async () => {

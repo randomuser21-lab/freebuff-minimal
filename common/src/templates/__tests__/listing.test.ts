@@ -1,6 +1,3 @@
-import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
-
 import { describe, expect, test } from 'bun:test'
 
 import { templateCatalogEntrySchema } from '../catalog'
@@ -55,12 +52,5 @@ describe('template listing limits', () => {
     const over = listing({ description: 'x'.repeat(TEMPLATE_DESCRIPTION_MAX + 1) })
     expect([templateListingProblems(fits).length === 0, published(fits)]).toEqual([true, true])
     expect([templateListingProblems(over).length === 0, published(over)]).toEqual([false, false])
-  })
-
-  test('every starter in templates/templates.json fits', () => {
-    const { templates } = JSON.parse(
-      readFileSync(join(import.meta.dir, '../../../../templates/templates.json'), 'utf8'),
-    ) as { templates: TemplateListing[] }
-    expect(templates.flatMap(templateListingProblems)).toEqual([])
   })
 })

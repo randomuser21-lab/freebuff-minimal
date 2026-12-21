@@ -61,7 +61,6 @@ export const UserContentWithCopyButton = memo(
 
     return (
       <UserTextWithInlineCopy
-        messageId={messageId}
         content={content}
         normalizedContent={normalizedContent}
         isStreamingMessage={isStreamingMessage}
@@ -74,7 +73,6 @@ export const UserContentWithCopyButton = memo(
 )
 
 interface UserTextWithInlineCopyProps {
-  messageId: string
   content: string
   normalizedContent: string
   isStreamingMessage: boolean
@@ -85,7 +83,6 @@ interface UserTextWithInlineCopyProps {
 
 const UserTextWithInlineCopy = memo(
   ({
-    messageId,
     content,
     normalizedContent,
     isStreamingMessage,

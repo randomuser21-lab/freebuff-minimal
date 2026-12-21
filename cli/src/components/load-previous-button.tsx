@@ -5,12 +5,11 @@ import { useTheme } from '../hooks/use-theme'
 import { BORDER_CHARS } from '../utils/ui-constants'
 
 interface LoadPreviousButtonProps {
-  hiddenCount: number
   onLoadMore: () => void
 }
 
 export const LoadPreviousButton = memo(
-  ({ hiddenCount, onLoadMore }: LoadPreviousButtonProps) => {
+  ({ onLoadMore }: LoadPreviousButtonProps) => {
     const theme = useTheme()
     const [isHovered, setIsHovered] = useState(false)
 

@@ -325,7 +325,7 @@ const SuggestFollowupsItem = ({
 export const SuggestFollowupsComponent = defineToolComponent({
   toolName: 'suggest_followups',
 
-  render(toolBlock, _theme, options): ToolRenderConfig {
+  render(toolBlock, _theme): ToolRenderConfig {
     const { input, toolCallId } = toolBlock
 
     // Extract followups from input

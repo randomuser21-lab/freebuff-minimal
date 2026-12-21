@@ -154,7 +154,7 @@ import type { FreebuffSessionResponse } from './types/freebuff-session'
 import type { User } from './utils/auth'
 import type { AgentMode } from './utils/constants'
 import type { FileTreeNode } from '@codebuff/common/util/file'
-import type { BoxRenderable, ScrollBoxRenderable } from '@opentui/core'
+import type { ScrollBoxRenderable } from '@opentui/core'
 import type { UseMutationResult } from '@tanstack/react-query'
 import type { SponsoredProposalContentBlock } from './types/chat'
 import type { Dispatch, SetStateAction } from 'react'
@@ -186,8 +186,6 @@ export const Chat = ({
   freebuffRefundPending?: boolean
 }) => {
   const [forceFileOnlyMentions, setForceFileOnlyMentions] = useState(false)
-  const headerRef = useRef<BoxRenderable | null>(null)
-  const [isHeaderVisible, setIsHeaderVisible] = useState(true)
   const [todoPanelOpen, setTodoPanelOpen] = useState(false)
   const adReportPrompt = useAdReportPrompt()
   const chatSessionId = useChatStore((state) => state.chatSessionId)
@@ -707,36 +705,6 @@ export const Chat = ({
       : AD_CARD_HEIGHT
   }, [ads, terminalWidth, dockPanel.arm])
 
-  const updateHeaderVisibility = useCallback(() => {
-    const header = headerRef.current
-    const viewport = scrollRef.current?.viewport
-    if (!header || !viewport) return
-
-    const headerTop = header.screenY
-    const headerBottom = headerTop + header.height
-    const viewportTop = viewport.screenY
-    const viewportBottom = viewportTop + viewport.height
-    const visible = headerTop < viewportBottom && headerBottom > viewportTop
-    setIsHeaderVisible((current) => (current === visible ? current : visible))
-  }, [scrollRef])
-
-  useEffect(() => {
-    const scrollbox = scrollRef.current
-    if (!scrollbox) return
-
-    const timeoutId = setTimeout(updateHeaderVisibility, 0)
-    scrollbox.verticalScrollBar.on('change', updateHeaderVisibility)
-    return () => {
-      clearTimeout(timeoutId)
-      scrollbox.verticalScrollBar.off('change', updateHeaderVisibility)
-    }
-  }, [scrollRef, updateHeaderVisibility])
-
-  useEffect(() => {
-    const timeoutId = setTimeout(updateHeaderVisibility, 0)
-    return () => clearTimeout(timeoutId)
-  }, [messages, terminalHeight, terminalWidth, updateHeaderVisibility])
-
   // Surface server capacity deferrals (free-mode tier shedding under peak
   // demand): the SDK's retry loop absorbs the 429s silently, so without this
   // the user just sees a longer unexplained "thinking". The stream-chunk
@@ -868,8 +836,11 @@ export const Chat = ({
     setForceFileOnlyMentions(true)
   }, [cursorPosition, inputValue, setInputValue])
 
-  const { saveToHistory, navigateUp, navigateDown, resetHistoryNavigation } =
-    useInputHistory(inputValue, setInputValue, { inputMode, setInputMode })
+  const { saveToHistory, navigateUp, navigateDown } = useInputHistory(
+    inputValue,
+    setInputValue,
+    { inputMode, setInputMode },
+  )
 
   // Use extracted streaming hook for connection, timer, queue, and exit handling
   const {
@@ -1954,10 +1925,7 @@ export const Chat = ({
       >
         <TopBanner gitRoot={gitRoot} onSwitchToGitRoot={onSwitchToGitRoot} />
 
-        <box
-          ref={headerRef as React.Ref<BoxRenderable>}
-          style={{ flexDirection: 'column' }}
-        >
+        <box style={{ flexDirection: 'column' }}>
           <FreebuffChatHeader
             projectRoot={getProjectRoot()}
             session={freebuffSession}
@@ -1967,10 +1935,7 @@ export const Chat = ({
         </box>
         <FreebuffActiveSessionSummary session={freebuffSession} />
         {hiddenMessageCount > 0 && (
-          <LoadPreviousButton
-            hiddenCount={hiddenMessageCount}
-            onLoadMore={handleLoadPreviousMessages}
-          />
+          <LoadPreviousButton onLoadMore={handleLoadPreviousMessages} />
         )}
         {visibleTopLevelMessages.map((message, idx) => (
           <MessageWithAgents
@@ -2117,7 +2082,6 @@ export const Chat = ({
               inputFocused={inputFocused}
               inputRef={inputRef}
               inputPlaceholder={inputPlaceholder}
-              lastEditDueToNav={lastEditDueToNav}
               hasSlashSuggestions={hasSlashSuggestions}
               hasMentionSuggestions={hasMentionSuggestions}
               hasSuggestionMenu={hasSuggestionMenu}
@@ -2130,7 +2094,6 @@ export const Chat = ({
               onMentionItemClick={handleMentionItemClick}
               theme={theme}
               terminalHeight={terminalHeight}
-              separatorWidth={separatorWidth}
               shouldCenterInputVertically={shouldCenterInputVertically}
               inputBoxTitle={inputBoxTitle}
               onQueuePreviewClick={openQueuePanel}

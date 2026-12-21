@@ -508,7 +508,6 @@ export function formatClientEnvironment(
 
 let inputs: ClientEnvironmentInputs | null = null
 let ancestry: ProcessAncestry = UNKNOWN_ANCESTRY
-let colorReply: TerminalColorReply = 'na'
 let systemZone: string | null = null
 let machine: MachineFacts | null | undefined = undefined
 let cached: string | null = null
@@ -565,12 +564,6 @@ export function startClientEnvironmentProbe(
   return probe
 }
 
-/** Record whether the terminal answered the startup colour query. */
-export function noteTerminalColorReply(answered: boolean): void {
-  colorReply = answered ? 'yes' : 'no'
-  cached = null
-}
-
 /** The descriptor for this process. Synchronous and never throws. */
 export function getClientEnvironmentDescriptor(): string {
   if (cached) return cached
@@ -579,7 +572,7 @@ export function getClientEnvironmentDescriptor(): string {
     cached = formatClientEnvironment(
       inputs,
       ancestry,
-      colorReply,
+      'na',
       systemZone,
       machine,
     )

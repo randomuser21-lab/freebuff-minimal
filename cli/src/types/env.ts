@@ -20,8 +20,7 @@ export type CliEnv = BaseEnv & {
   TERM?: string
   TMUX?: string
   STY?: string
-  // Per-terminal theme evidence used by terminal-color-detection.ts (BaseEnv
-  // already carries TERM_PROGRAM / TERM_BACKGROUND / COLORFGBG).
+  // Per-terminal info (BaseEnv already carries TERM_PROGRAM / TERM_BACKGROUND / COLORFGBG).
   TERM_PROGRAM_VERSION?: string
   XTERM_VERSION?: string
 
@@ -75,10 +74,6 @@ export type CliEnv = BaseEnv & {
   EDITOR?: string
   CODEBUFF_CLI_EDITOR?: string
   CODEBUFF_EDITOR?: string
-
-  // Theme preferences
-  OPEN_TUI_THEME?: string
-  OPENTUI_THEME?: string
 
   // Codebuff CLI-specific (set during binary build)
   CODEBUFF_IS_BINARY?: string

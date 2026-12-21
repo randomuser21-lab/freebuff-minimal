@@ -10,7 +10,7 @@ import type { ToolContentBlock } from '../../../types/chat'
 
 initializeThemeStore()
 
-const palette = createMarkdownPalette(chatThemes.light)
+const palette = createMarkdownPalette(chatThemes.dark)
 
 const render = (toolBlock: ToolContentBlock) =>
   renderToStaticMarkup(

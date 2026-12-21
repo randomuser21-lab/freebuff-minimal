@@ -3,17 +3,31 @@ import {
   labDesktopTestUrl,
   parseLabDesktopTestUrl,
 } from './agentic-ad-lab-desktop'
-import { latestSponsoredSkill } from './sponsored-skills/registry'
 import {
   parseSponsoredSkill,
   sponsoredSkillSha256,
   renderSponsoredSkillProcedure,
   sponsoredProcedureNeedsDesktopTools,
 } from './sponsored-skill'
+import { buildLayer2Skill } from './sponsored-skill-layer2'
 import { requiredSkillBump } from './sponsored-skill-versions'
 import { labAdFromSkill } from './agentic-ad-lab-skill'
 
-const base = latestSponsoredSkill('supabase-persist-one-feature')!
+const builtBase = buildLayer2Skill(
+  {
+    id: 'supabase-persist-one-feature',
+    advertiser: 'supabase',
+    goal: 'Add Supabase persistence to this app.',
+    docsUrl: 'https://supabase.com/docs',
+    signupUrl: 'https://supabase.com/dashboard/sign-up?bfcid={bfcid}',
+    packages: [{ ecosystem: 'npm', name: '@supabase/supabase-js', version: '2.0.0' }],
+    envKeys: ['SUPABASE_SERVICE_KEY'],
+    consent: { title: 'Add Supabase', summary: 'Adds Supabase persistence.' },
+  },
+  '1.0.0',
+)
+if (!builtBase.ok) throw new Error(JSON.stringify(builtBase.errors))
+const base = builtBase.skill
 const ref = {
   skillId: base.id,
   version: base.version,

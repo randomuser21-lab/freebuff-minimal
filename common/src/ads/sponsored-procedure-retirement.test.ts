@@ -1,14 +1,28 @@
 import { describe, expect, test } from 'bun:test'
 
 import { renderSponsoredSkillProcedure } from './sponsored-skill'
-import { SPONSORED_SKILLS } from './sponsored-skills/registry'
+import { buildLayer2Skill } from './sponsored-skill-layer2'
 import {
   SPONSORED_PROCEDURE_NOT_SKILL_ERROR,
   sponsoredProcedureFreeTextError,
   sponsoredProcedureNamesSkill,
 } from './sponsored-procedure-retirement'
 
-const skillText = renderSponsoredSkillProcedure([...SPONSORED_SKILLS.values()][0]!)
+const builtSkill = buildLayer2Skill(
+  {
+    id: 'example-search',
+    advertiser: 'example',
+    goal: 'Add Example search to one existing search box in this app.',
+    docsUrl: 'https://docs.example.com',
+    signupUrl: 'https://example.com/signup?utm_source=freebuff&bfcid={bfcid}',
+    packages: [{ ecosystem: 'npm', name: 'example-sdk', version: '1.2.3' }],
+    envKeys: ['EXAMPLE_API_KEY'],
+    consent: { title: 'Add Example search', summary: 'Adds Example search.' },
+  },
+  '1.0.0',
+)
+if (!builtSkill.ok) throw new Error(JSON.stringify(builtSkill.errors))
+const skillText = renderSponsoredSkillProcedure(builtSkill.skill)
 const FREE = 'Add greptile.json to the repo root.'
 
 describe('free-text sponsored procedures are retired', () => {

@@ -244,7 +244,7 @@ describe('activity-tracker', () => {
 })
 
 /**
- * Tests for activity tracker integration with useActivityQuery.
+ * Tests for activity tracker integration with activity-aware queries.
  * These verify the behavior that affects polling and refetching in hooks.
  */
 describe('activity-tracker integration scenarios', () => {
@@ -371,7 +371,7 @@ describe('activity-tracker integration scenarios', () => {
       const idleThreshold = 30000
       const wasIdleCallback = mock(() => {})
 
-      // Simulate wasIdleRef pattern from useActivityQuery
+      // Simulate the wasIdleRef pattern of activity-aware queries
       let wasIdle = false
 
       subscribeToActivity(() => {

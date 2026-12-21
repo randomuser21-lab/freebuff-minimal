@@ -65,12 +65,6 @@ describe('cli/utils/env', () => {
       expect(env.CODEBUFF_CLI_EDITOR).toBe('code')
     })
 
-    test('returns current process.env values for theme preferences', () => {
-      process.env.OPEN_TUI_THEME = 'dark'
-      const env = getCliEnv()
-      expect(env.OPEN_TUI_THEME).toBe('dark')
-    })
-
     test('returns current process.env values for binary build config', () => {
       process.env.CODEBUFF_IS_BINARY = 'true'
       process.env.CODEBUFF_CLI_VERSION = '1.0.0'

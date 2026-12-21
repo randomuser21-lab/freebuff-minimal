@@ -50,7 +50,6 @@ const mountComposerWithSlashMenu = async () => {
     const inputRef = React.useRef(null)
     const inputValue = useChatStore((s) => s.inputValue)
     const cursorPosition = useChatStore((s) => s.cursorPosition)
-    const lastEditDueToNav = useChatStore((s) => s.lastEditDueToNav)
     const setInputValue = useChatStore((s) => s.setInputValue)
     const slashSelectedIndex = useChatStore((s) => s.slashSelectedIndex)
     const setSlashSelectedIndex = useChatStore((s) => s.setSlashSelectedIndex)
@@ -81,7 +80,6 @@ const mountComposerWithSlashMenu = async () => {
         inputFocused
         inputRef={inputRef}
         inputPlaceholder="Enter a coding task or / for commands"
-        lastEditDueToNav={lastEditDueToNav}
         hasSlashSuggestions={menuOpen}
         hasMentionSuggestions={false}
         hasSuggestionMenu={menuOpen}
@@ -92,7 +90,6 @@ const mountComposerWithSlashMenu = async () => {
         agentSelectedIndex={0}
         theme={theme}
         terminalHeight={16}
-        separatorWidth={70}
         shouldCenterInputVertically={false}
         inputBoxTitle={undefined}
         isCompactHeight

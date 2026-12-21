@@ -1,5 +1,3 @@
-export type ThemeName = 'dark' | 'light'
-
 export type MarkdownHeadingLevel = 1 | 2 | 3 | 4 | 5 | 6
 
 // ThemeColor is always a resolved color string (never 'default' or undefined)
@@ -25,8 +23,6 @@ export interface MarkdownThemeOverrides {
  * This makes theming easier and more intuitive
  */
 export interface ChatTheme {
-  /** Theme identifier ('dark' or 'light') */
-  name: ThemeName
   // ============================================================================
   // CORE SEMANTIC COLORS
   // ============================================================================

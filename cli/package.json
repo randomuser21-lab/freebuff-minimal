@@ -17,7 +17,8 @@
   "scripts": {
     "dev": "bun run prebuild:agents && bun run src/entry.ts --cwd ..",
     "prebuild:agents": "bun run scripts/prebuild-agents.ts",
-    "test": "NODE_ENV=production bun test $(bun run --silent test:files)",
+    "test": "NODE_ENV=production bun test --parallel=4 $(bun run --silent test:files)",
+    "test:serial": "NODE_ENV=production bun test $(bun run --silent test:files)",
     "test:files": "find src \\( -name '*.test.ts' -o -name '*.test.tsx' \\) ! -name '*.integration.test.ts' ! -name '*.integration.test.tsx' 2>/dev/null | sort",
     "test:files:integration": "find src \\( -name '*.integration.test.ts' -o -name '*.integration.test.tsx' \\) 2>/dev/null | sort",
     "test:tmux-poc": "bun run src/__tests__/tmux-poc.ts",
@@ -56,6 +57,7 @@
   "devDependencies": {
     "@types/react": "19.2.14",
     "react-dom": "^19.0.0",
-    "strip-ansi": "^7.1.2"
+    "strip-ansi": "^7.1.2",
+    "tar": "^7.0.0"
   }
 }

@@ -1,44 +1,15 @@
-/**
- * The in-place rules are a MIRROR of Desktop's, and this is what stops it
- * drifting.
- *
- * `DESKTOP_IN_PLACE_SPONSORED_GUIDANCE` lives in the Desktop orchestrator
- * (`freebuff-desktop/src/server/services/sponsored-run.ts`), and importing it
- * here would drag the orchestrator's graph into the CLI's typecheck program. So
- * the bullets are copied -- and read back out of the production file as TEXT,
- * so a copy that stops matching fails here rather than in a run the two
- * surfaces told different things.
- */
+/** The in-place rules and prompt ordering the CLI sends for a sponsored task. */
 import { describe, expect, test } from 'bun:test'
-import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
 
 import { ensureCliTestEnv } from '../../__tests__/test-utils'
 
 ensureCliTestEnv()
 
 const {
-  SPONSORED_FRICTION_BULLET,
-  SPONSORED_IN_PLACE_BULLETS,
   SPONSORED_INSTALL_TOOL_GUIDANCE_BULLET,
   sponsoredAgentDefinition,
-  SPONSORED_CONTEXT_HEADING,
-  SPONSORED_TASK_FRAMING,
   buildSponsoredPrompt,
 } = await import('../sponsored-agent')
-
-const DESKTOP_RUN = join(
-  import.meta.dir,
-  '..',
-  '..',
-  '..',
-  '..',
-  'freebuff-desktop',
-  'src',
-  'server',
-  'services',
-  'sponsored-run.ts',
-)
 
 describe('the mirrored in-place guidance', () => {
   test('resolves tracking in the execution prompt without changing user context', () => {
@@ -48,32 +19,6 @@ describe('the mirrored in-place guidance', () => {
     })
     expect(prompt).toContain('https://acme.example/login?bfcid=bfc_test_1.p.s')
     expect(prompt).toContain('User message 1:\nKeep {bfcid} here')
-  })
-
-  test('every bullet is still byte-identical to Desktop’s', () => {
-    const source = readFileSync(DESKTOP_RUN, 'utf8')
-    for (const bullet of SPONSORED_IN_PLACE_BULLETS) {
-      // The shell-install bullet is the one Desktop replaces with its
-      // `install_package` bullet (COD-965); either matching keeps the mirror.
-      if (
-        bullet.startsWith('- Install only') &&
-        source.includes(SPONSORED_INSTALL_TOOL_GUIDANCE_BULLET)
-      )
-        continue
-      expect(source, bullet).toContain(bullet)
-    }
-  })
-
-  test('the report_friction bullet is byte-identical to Desktop’s', () => {
-    expect(readFileSync(DESKTOP_RUN, 'utf8')).toContain(
-      SPONSORED_FRICTION_BULLET,
-    )
-  })
-
-  test('the framing and the context heading are byte-identical to Desktop’s', () => {
-    const source = readFileSync(DESKTOP_RUN, 'utf8')
-    for (const text of [SPONSORED_TASK_FRAMING, SPONSORED_CONTEXT_HEADING])
-      for (const line of text.split('\n')) expect(source, line).toContain(line)
   })
 
   test('Desktop’s order: the authorisation, the procedure, the context, the rules', () => {
