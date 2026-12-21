@@ -406,7 +406,7 @@ function signalProcess(pid: number, signal: NodeJS.Signals): void {
 
 /**
  * Ask everything this broker started to stop and wait for it, at most
- * `STOP_GRACE_MS`. Resolves the command's own result, or null when it has none.
+ * `stopGraceMs`. Resolves the command's own result, or null when it has none.
  *
  * A program in a process group of its own (`timeout`, `setsid`) is reached by
  * descent instead. One that detached itself from its parents is not ours any
@@ -416,8 +416,9 @@ async function stopOwnProcesses(
   commandResult: Promise<BrokerProtocol>,
   parentDisconnected: Promise<void>,
   commandProcess: () => ChildProcess | undefined,
+  stopGraceMs: number,
 ): Promise<BrokerProtocol | null> {
-  const deadline = Date.now() + STOP_GRACE_MS
+  const deadline = Date.now() + stopGraceMs
   const sleep = (ms: number) =>
     new Promise<void>((resolve) => setTimeout(resolve, ms))
   const state: { message: BrokerProtocol | null; parentGone: boolean } = {
@@ -530,7 +531,10 @@ async function readRequest(): Promise<TerminalCommandSpawnRequest> {
 }
 
 /** Run inside the detached helper process. It never initializes OpenTUI. */
-export async function serveTerminalCommandBroker(): Promise<void> {
+export async function serveTerminalCommandBroker(
+  options: { stopGraceMs?: number } = {},
+): Promise<void> {
+  const stopGraceMs = options.stopGraceMs ?? STOP_GRACE_MS
   const stop: { signal?: StopSignal } = {}
   let commandProcess: ChildProcess | undefined
   const stopsOnSignal = process.argv.includes(STOPS_ON_SIGNAL_FLAG)
@@ -595,6 +599,7 @@ export async function serveTerminalCommandBroker(): Promise<void> {
       commandResult,
       parentDisconnected,
       () => commandProcess,
+      stopGraceMs,
     )
     message =
       result && (!result.ok || result.exitCode !== null)

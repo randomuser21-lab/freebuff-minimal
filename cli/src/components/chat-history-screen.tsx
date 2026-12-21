@@ -112,7 +112,7 @@ export const ChatHistoryScreen: React.FC<ChatHistoryScreenProps> = ({
           LAYOUT.MSGS_COL_WIDTH,
         )
         const prompt = padRight(
-          truncateText(chat.title ?? chat.lastPrompt, maxPromptWidth),
+          truncateText(chat.lastPrompt, maxPromptWidth),
           maxPromptWidth,
         )
 
@@ -122,10 +122,8 @@ export const ChatHistoryScreen: React.FC<ChatHistoryScreenProps> = ({
           // The full prompt is kept in secondary for search filtering
           label: `${time}${' '.repeat(LAYOUT.GAP_WIDTH)}${msgs}${' '.repeat(LAYOUT.GAP_WIDTH)}${prompt}`,
           icon: undefined,
-          // The title and the original prompt, for search
-          secondary: chat.title
-            ? `${chat.title}\n${chat.lastPrompt}`
-            : chat.lastPrompt,
+          // The original prompt, for search
+          secondary: chat.lastPrompt,
           hideSecondary: true, // Don't display secondary, only use for filtering
         }
       }),

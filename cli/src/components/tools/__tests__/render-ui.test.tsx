@@ -30,7 +30,7 @@ describe('RenderUIComponent', () => {
           variant: 'primary',
         },
       }),
-      chatThemes.light,
+      chatThemes.dark,
       {
         availableWidth: 80,
         indentationOffset: 0,
@@ -60,7 +60,7 @@ describe('RenderUIComponent', () => {
           },
         },
       }),
-      chatThemes.light,
+      chatThemes.dark,
       {
         availableWidth: 80,
         indentationOffset: 0,
@@ -79,7 +79,7 @@ describe('RenderUIComponent', () => {
           text: 'Volume',
         },
       }),
-      chatThemes.light,
+      chatThemes.dark,
       {
         availableWidth: 80,
         indentationOffset: 0,

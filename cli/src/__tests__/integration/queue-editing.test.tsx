@@ -102,7 +102,6 @@ const mountChatQueue = async ({
           inputFocused
           inputRef={inputRef}
           inputPlaceholder={inputPlaceholder}
-          lastEditDueToNav={false}
           hasSlashSuggestions={false}
           hasMentionSuggestions={false}
           hasSuggestionMenu={false}
@@ -113,7 +112,6 @@ const mountChatQueue = async ({
           agentSelectedIndex={0}
           theme={theme}
           terminalHeight={14}
-          separatorWidth={70}
           shouldCenterInputVertically={false}
           inputBoxTitle={inputBoxTitle}
           onQueuePreviewClick={() =>

@@ -7,19 +7,12 @@ interface DiffViewerProps {
 }
 
 const DIFF_LINE_COLORS = {
-  dark: {
-    added: '#7ACC35',
-    removed: '#BF6C69',
-  },
-  light: {
-    added: '#4A9E1C',
-    removed: '#C53030',
-  },
+  added: '#7ACC35',
+  removed: '#BF6C69',
 }
 
 const lineColor = (
   line: string,
-  themeName: 'dark' | 'light',
   mutedColor: string,
 ): { fg: string; attrs?: number } => {
   if (line.startsWith('@@')) {
@@ -37,10 +30,10 @@ const lineColor = (
     return { fg: mutedColor }
   }
   if (line.startsWith('+')) {
-    return { fg: DIFF_LINE_COLORS[themeName].added }
+    return { fg: DIFF_LINE_COLORS.added }
   }
   if (line.startsWith('-')) {
-    return { fg: DIFF_LINE_COLORS[themeName].removed }
+    return { fg: DIFF_LINE_COLORS.removed }
   }
   if (line.startsWith('\\')) {
     return { fg: mutedColor }
@@ -61,7 +54,7 @@ export const DiffViewer = ({ diffText }: DiffViewerProps) => {
         .filter((rawLine) => !rawLine.startsWith('@@'))
         .map((rawLine, idx) => {
           const line = rawLine.length === 0 ? ' ' : rawLine
-          const { fg, attrs } = lineColor(line, theme.name, theme.muted)
+          const { fg, attrs } = lineColor(line, theme.muted)
           const resolvedFg = fg || theme.foreground
           return (
             <text key={`diff-line-${idx}`} style={{ wrapMode: 'none' }}>

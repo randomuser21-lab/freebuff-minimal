@@ -34,13 +34,32 @@ import {
 } from './sponsored-run-spec'
 import { renderSponsoredSkillProcedure } from './sponsored-skill'
 import { buildLayer2Skill } from './sponsored-skill-layer2'
-import { resolveSponsoredSkill } from './sponsored-skills/registry'
 
 const PROCEDURE = 'Add the Example SDK.\n1. Install it.\n2. Wire it up.'
 const MESSAGES = ['hey', 'my app is Next.js']
 const CONTEXT = renderSponsoredRunTaskContext(MESSAGES)
 const LINK =
   'https://example.com/start?bfcid=bfc1.eyJ2IjoxfQ.c2lnbmF0dXJlc2lnbmF0dXJlc2ln'
+const builtTestSkill = buildLayer2Skill(
+  {
+    id: 'example-search',
+    advertiser: 'example',
+    goal: 'Add Example search to one existing search box in this app.',
+    docsUrl: 'https://docs.example.com',
+    signupUrl: 'https://example.com/signup?utm_source=freebuff&bfcid={bfcid}',
+    packages: [{ ecosystem: 'npm', name: 'example-sdk', version: '1.2.3' }],
+    envKeys: ['EXAMPLE_API_KEY'],
+    consent: { title: 'Add Example search', summary: 'Adds Example search.' },
+  },
+  '1.0.0',
+)
+if (!builtTestSkill.ok) throw new Error(JSON.stringify(builtTestSkill.errors))
+// A format 1 skill keeps the long frame these prompt tests pin.
+const testSkill = {
+  ...builtTestSkill.skill,
+  format: 1 as const,
+  changelog: 'legacy prompt fixture',
+}
 
 const fill = (template: string, credentials = '') =>
   fillSponsoredRunSpecPrompt(template, { taskContext: CONTEXT, credentials })
@@ -254,7 +273,7 @@ describe('sponsoredRunDeferredSignup', () => {
 })
 
 describe('buildSponsoredRunSpec', () => {
-  const skill = resolveSponsoredSkill('exa-web-search-feature@2.0.0')!
+  const skill = testSkill
   const procedure = renderSponsoredSkillProcedure(skill)
 
   test('a skill: its packages are the declared installs', () => {
@@ -437,7 +456,7 @@ describe('Layer 1 frame for a Layer 2 skill', () => {
   })
 
   test('a registered skill keeps its long frame', () => {
-    const registered = resolveSponsoredSkill('exa-web-search-feature@2.0.0')!
+    const registered = testSkill
     const template = buildSponsoredRunSpec({
       procedure: renderSponsoredSkillProcedure(registered),
       skill: registered,
@@ -472,7 +491,7 @@ describe('runSpecVersion on the offer request', () => {
 })
 
 describe('installTool (COD-965)', () => {
-  const skill = resolveSponsoredSkill('exa-web-search-feature@2.0.0')!
+  const skill = testSkill
   const procedure = renderSponsoredSkillProcedure(skill)
   const build = (
     surface: 'desktop' | 'cli' | 'web',
@@ -569,7 +588,7 @@ describe('a client without the conversion tools skips the sign-up check', () => 
   })
 
   test('every rendered version of the paragraph is dropped', () => {
-    const shipped = resolveSponsoredSkill('exa-web-search-feature@2.0.0')!
+    const shipped = testSkill
     for (const conversion of [
       {
         id: 'signup',
@@ -612,7 +631,7 @@ describe('a client without the conversion tools skips the sign-up check', () => 
 
   test('a procedure with no check comes back unchanged', () => {
     expect(sponsoredProcedureWithoutConversion(PROCEDURE)).toBe(PROCEDURE)
-    const shipped = resolveSponsoredSkill('exa-web-search-feature@2.0.0')!
+    const shipped = testSkill
     const plain = renderSponsoredSkillProcedure(shipped)
     expect(sponsoredProcedureWithoutConversion(plain)).toBe(plain)
   })
@@ -631,7 +650,7 @@ describe('a client without the conversion tools skips the sign-up check', () => 
   })
 
   test('an older-frame skill drops it from its prompt too', () => {
-    const shipped = resolveSponsoredSkill('exa-web-search-feature@2.0.0')!
+    const shipped = testSkill
     const withConversion = {
       ...shipped,
       conversion: {

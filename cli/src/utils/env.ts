@@ -27,7 +27,7 @@ export const getCliEnv = (): CliEnv => ({
   TERM: process.env.TERM,
   TMUX: process.env.TMUX,
   STY: process.env.STY,
-  // Per-terminal theme fallbacks (terminal-color-detection.ts)
+  // Per-terminal info
   TERM_PROGRAM_VERSION: process.env.TERM_PROGRAM_VERSION,
   XTERM_VERSION: process.env.XTERM_VERSION,
 
@@ -75,10 +75,6 @@ export const getCliEnv = (): CliEnv => ({
   EDITOR: process.env.EDITOR,
   CODEBUFF_CLI_EDITOR: process.env.CODEBUFF_CLI_EDITOR,
   CODEBUFF_EDITOR: process.env.CODEBUFF_EDITOR,
-
-  // Theme preferences
-  OPEN_TUI_THEME: process.env.OPEN_TUI_THEME,
-  OPENTUI_THEME: process.env.OPENTUI_THEME,
 
   // Binary build configuration
   CODEBUFF_IS_BINARY: process.env.CODEBUFF_IS_BINARY,

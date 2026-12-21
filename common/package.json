@@ -14,7 +14,8 @@
   },
   "scripts": {
     "typecheck": "tsc --noEmit --incremental --tsBuildInfoFile ../node_modules/.cache/tsbuildinfo/common.tsbuildinfo -p .",
-    "test": "bun test $(bun run --silent test:files)",
+    "test": "bun test --parallel=4 $(bun run --silent test:files)",
+    "test:serial": "bun test $(bun run --silent test:files)",
     "test:files": "find src -name '*.test.ts' ! -name '*.integration.test.ts' 2>/dev/null | sort"
   },
   "sideEffects": false,

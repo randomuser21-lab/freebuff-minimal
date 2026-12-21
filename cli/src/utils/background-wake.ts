@@ -370,7 +370,7 @@ function directStops(killer: string): number[] {
  * stopped is not news; the same exit code with no such kill (an OOM kill) is.
  */
 export function createKillTracker(
-  now: () => number = Date.now,
+  now: () => number = () => Date.now(),
   epoch: () => number = getChatEpoch,
 ) {
   let kills: Array<{ command: string; startedAt: number; endedAt?: number }> =

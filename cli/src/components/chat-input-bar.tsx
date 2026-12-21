@@ -44,7 +44,6 @@ interface ChatInputBarProps {
   inputFocused: boolean
   inputRef: React.MutableRefObject<MultilineInputHandle | null>
   inputPlaceholder: string
-  lastEditDueToNav: boolean
 
   // Suggestion menus
   hasSlashSuggestions: boolean
@@ -61,7 +60,6 @@ interface ChatInputBarProps {
   // Layout
   theme: Theme
   terminalHeight: number
-  separatorWidth: number
   shouldCenterInputVertically: boolean
   inputBoxTitle: string | undefined
   onQueuePreviewClick?: () => void
@@ -80,7 +78,6 @@ export const ChatInputBar = ({
   inputFocused,
   inputRef,
   inputPlaceholder,
-  lastEditDueToNav,
   hasSlashSuggestions,
   hasMentionSuggestions,
   hasSuggestionMenu,
@@ -93,7 +90,6 @@ export const ChatInputBar = ({
   onMentionItemClick,
   theme,
   terminalHeight,
-  separatorWidth,
   shouldCenterInputVertically,
   inputBoxTitle,
   onQueuePreviewClick,

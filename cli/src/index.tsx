@@ -84,18 +84,8 @@ import { startTerminalWatchdog } from './utils/terminal-watchdog'
 import { installTerminalProtocolController } from './utils/terminal-protocol-controller'
 import { initializeSkillRegistry } from './utils/skill-registry'
 import { installSplitMouseReportGuard } from './utils/split-mouse-report-guard'
-import {
-  detectBgColorEvidence,
-  detectTerminalTheme,
-  themeFromBgColor,
-} from './utils/terminal-color-detection'
-import {
-  noteTerminalColorReply,
-  startClientEnvironmentProbe,
-} from './utils/client-environment'
-import { applyOscDetectedTheme } from './utils/theme-system'
+import { startClientEnvironmentProbe } from './utils/client-environment'
 
-import type { CliEnv } from './types/env'
 import type { FileTreeNode } from '@codebuff/common/util/file'
 
 // Configure TanStack Query's focusManager for terminal environments
@@ -123,19 +113,6 @@ function createQueryClient(): QueryClient {
       },
     },
   })
-}
-
-/**
- * Theme answer for a terminal that cannot answer an OSC query (non-TTY stdin
- * or the Windows console): the same env then per-terminal fallback evidence
- * the query path fell back to, resolved without writing a query or touching
- * stdin.
- */
-function detectOscEvidenceTheme(
-  env: CliEnv = getCliEnv(),
-): 'dark' | 'light' | null {
-  const rgb = detectBgColorEvidence(env, false)
-  return rgb ? themeFromBgColor(rgb) : null
 }
 
 async function main(): Promise<void> {
@@ -285,7 +262,7 @@ async function main(): Promise<void> {
     process.exit(exitCode)
   }
 
-  // `freebuff doctor`: before OSC detection, sign-in or analytics, so it still runs when those
+  // `freebuff doctor`: before sign-in or analytics, so it still runs when those
   // are what is broken (doctor/index.ts).
   if (isDoctorInvocation(process.argv)) {
     process.exit(
@@ -298,59 +275,6 @@ async function main(): Promise<void> {
         launcherVersion: getCliEnv().CODEBUFF_LAUNCHER_VERSION?.slice(0, 32) ?? null,
       }),
     )
-  }
-
-  // Start OSC theme detection in the background, BEFORE OpenTUI starts.
-  //
-  // Render must not wait on it: the probe deadline is GLOBAL_OSC_TIMEOUT_MS
-  // (2s) and terminals that swallow OSC queries (misconfigured tmux, some
-  // SSH muxes) used to burn all of it before anything painted. The first
-  // frame instead uses the synchronous evidence (COLORFGBG / TERM_BACKGROUND
-  // / per-terminal fallbacks) and the answer is applied when it lands, via
-  // the same live re-theme path the theme file watchers and SIGUSR2 use —
-  // the theme resolver reads the OSC slot first once it is set, so the
-  // settled theme is the one the old await-first startup produced whenever
-  // the terminal answered the query.
-  //
-  // The strict ordering against createCliRenderer() (which puts stdin in raw
-  // mode and attaches its parser) is what keeps the reply out of the key
-  // event stream: STARTING detection ahead of the renderer attaches the OSC
-  // data listener first, so the reply is consumed as the probe answer rather
-  // than arriving as stray keystrokes at the focused input.
-  //
-  // No OSC support means no query at all: a non-TTY stdin or the Windows
-  // console cannot answer one, and sending it anyway writes the escape
-  // sequence to the tty ('CON' on win32) and toggles stdin raw mode for a
-  // reply that cannot come. That branch resolves the same env/fallback
-  // evidence the query path fell back to, without touching stdin.
-  const oscQuerySupported =
-    process.stdin.isTTY === true && process.platform !== 'win32'
-  const oscThemePromise: Promise<'dark' | 'light' | null> = oscQuerySupported
-    ? detectTerminalTheme()
-    : Promise.resolve(detectOscEvidenceTheme())
-  // Deferred: the settle handler flips the theme live once the theme code is
-  // up (initializeApp → initializeThemeStore installs the resolver and
-  // updater), but a settle attached here would fire between direnv and the
-  // store init — it would record a result the initial detectSystemTheme()
-  // then re-reads through the same detector order, so the settled theme is
-  // unchanged; attaching at the first settle point just keeps the OSC reply
-  // from driving a reactive update against a half-initialized store.
-  // "Settled" means the probe RESOLVED — answer, failure or its own timeout —
-  // not merely that this handler was attached. The returned promise is the
-  // only settle marker: nothing may take stdin while the probe's data
-  // listener can still be live (see the await before createCliRenderer).
-  let oscSettlePromise: Promise<void> | null = null
-  const settleOscDetection = (): Promise<void> => {
-    oscSettlePromise ??= oscThemePromise
-      .then((oscTheme) => {
-        // A terminal that was never queried cannot have answered.
-        noteTerminalColorReply(oscQuerySupported && oscTheme !== null)
-        applyOscDetectedTheme(oscTheme)
-      })
-      .catch(() => {
-        // Silently ignore OSC detection failures
-      })
-    return oscSettlePromise
   }
 
   // Transcripts, run state and prompt history live under the config dir;
@@ -383,10 +307,6 @@ async function main(): Promise<void> {
     cwd,
     trustAgents,
   } = parseArgs()
-
-  // The agent registry/build may repaint before the renderer (non-TTY, trust
-  // prompts), so the OSC settle attaches before anything else can output.
-  void settleOscDetection()
 
   const isLoginCommand = command === 'login'
 
@@ -649,21 +569,6 @@ async function main(): Promise<void> {
       .catch(() => {})
   }, 0)
 
-  // Settle gates for the background probe/read, placed AFTER the work they
-  // overlap (trust gates, agent registry, renderer library staging) instead
-  // of ahead of it. Waiting is free when that work already covered the probe
-  // (the common case: an already-resolved promise) and bounded by the
-  // probe's own GLOBAL_OSC_TIMEOUT_MS otherwise — the same bound the awaited
-  // startup had.
-  //   - The OSC probe MUST be finished here, before createCliRenderer puts
-  //     stdin in raw mode and attaches its key parser. Otherwise a late OSC
-  //     reply is read as keystrokes, and the probe's cleanup then restores
-  //     the pre-probe raw mode and pauses stdin underneath the renderer.
-  //   - The reply is consumed exclusively through oscDetectedTheme; a settle
-  //     that lands before initializeThemeStore is picked up by its initial
-  //     detectSystemTheme(), which is the same detector order as before.
-  //   - The token's sync readers listed above all fire after this point.
-  await settleOscDetection()
   // React effects (and with them every token consumer) run post-paint, so
   // the keychain overlap already covers real sessions; this await only fires
   // when startup could not get ahead of the keychain read.

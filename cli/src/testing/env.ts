@@ -34,8 +34,6 @@ export const createTestCliEnv = (overrides: Partial<CliEnv> = {}): CliEnv => ({
   EDITOR: undefined,
   CODEBUFF_CLI_EDITOR: undefined,
   CODEBUFF_EDITOR: undefined,
-  OPEN_TUI_THEME: undefined,
-  OPENTUI_THEME: undefined,
   CODEBUFF_IS_BINARY: undefined,
   CODEBUFF_CLI_VERSION: undefined,
   CODEBUFF_CLI_TARGET: undefined,

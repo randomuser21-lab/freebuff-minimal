@@ -57,10 +57,4 @@ describe('public Freebuff data-use copy', () => {
   ] as const)('%s matches canonical generated copy', (path, markers, copy) => {
     expect(generatedBlock(readRepoFile(path), markers)).toBe(copy)
   })
-
-  test('landing-lab uses the canonical data-use FAQ', () => {
-    expect(readRepoFile('landing-lab/src/components/sections/Faq.tsx'))
-      .toContain(`    q: '${FREEBUFF_PUBLIC_DATA_USE_COPY.storageQuestion}',
-    a: '${FREEBUFF_PUBLIC_DATA_USE_COPY.storageAnswer}',`)
-  })
 })

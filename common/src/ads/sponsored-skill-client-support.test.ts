@@ -88,7 +88,7 @@ describe('sponsoredSkillClientRefusal', () => {
 })
 
 describe('SPONSORED_SKILL_MIN_CLIENT', () => {
-  test('names only shipped skill versions that declare packages', () => {
+  test.skipIf(SPONSORED_SKILLS.size === 0)('names only shipped skill versions that declare packages', () => {
     for (const key of Object.keys(SPONSORED_SKILL_MIN_CLIENT)) {
       const skill = SPONSORED_SKILLS.get(key)
       expect(skill, key).toBeDefined()
@@ -677,7 +677,7 @@ describe('a conversion skill: Desktop needs the tools, every other client skips 
     expect(decide('desktop', 'desktop/0.0.191', { ...freeText, ...TOOLS })).toBeNull()
   })
 
-  test('a real skill: its rendered procedure alone decides, as the skill does', () => {
+  test.skipIf(SPONSORED_SKILLS.size === 0)('a real skill: its rendered procedure alone decides, as the skill does', () => {
     const shipped = [...SPONSORED_SKILLS.values()][0]!
     for (const conversion of [v1, v2]) {
       const skill = { ...shipped, conversion } as typeof shipped

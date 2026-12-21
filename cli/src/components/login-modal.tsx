@@ -235,8 +235,8 @@ export const LoginModal = ({
   const loginUrlWrapped = loginUrlLines.length > 1
 
   // Use custom hook for sheen animation
-  const blockColor = getLogoBlockColor(theme.name)
-  const accentColor = getLogoAccentColor(theme.name)
+  const blockColor = getLogoBlockColor()
+  const accentColor = getLogoAccentColor()
   const { applySheenToChar } = useSheenAnimation({
     logoColor: theme.foreground,
     accentColor,

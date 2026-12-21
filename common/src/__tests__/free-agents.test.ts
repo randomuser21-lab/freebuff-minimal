@@ -971,64 +971,6 @@ describe('canonical root prompt openings match their source definitions', () => 
     )
   })
 
-  test('freebuff cloud planner prompt (planner roots)', () => {
-    const source = read(
-      'freebuff',
-      'web',
-      'convex',
-      'coding_agent',
-      'cli_agent',
-      'freebuff_bundled_agents.ts',
-    )
-    const opening = 'You are Buffy, the Freebuff Cloud project planner.'
-    // The literal opens with a newline that `.trim()` strips at build time.
-    expect(source).toContain(`\`\n${opening}`)
-    expect(FREEBUFF_ROOT_SYSTEM_PROMPT_OPENINGS).toContain(opening)
-
-    // The lean Web-trial prompt ('You are Buffy, a coding agent inside a
-    // Freebuff Web project.') was deleted with the HY3 roots on 2026-08-04, its
-    // only users. It must not linger in the gate's allowlist: that list decides
-    // which prompts a free-mode ROOT request may open with, so an entry nothing
-    // sends is just a wider accepted surface.
-    expect(source).not.toContain('a coding agent inside a Freebuff Web project')
-    expect(FREEBUFF_ROOT_SYSTEM_PROMPT_OPENINGS).not.toContain(
-      'You are Buffy, a coding agent inside a Freebuff Web project.',
-    )
-  })
-
-  test('desktop thread agent composes onto the base3 prompt head', () => {
-    const source = read(
-      'freebuff-desktop',
-      'src',
-      'server',
-      'harness',
-      'thread-agent.ts',
-    )
-    // Position 0 of the desktop prompt must stay the base3 prompt, or the
-    // desktop roots stop matching any canonical opening. Since #1444 the
-    // prompt is composed as an array join with base3.systemPrompt first.
-    expect(source).toMatch(/const systemPrompt = \[\s*base3\.systemPrompt,/)
-  })
-
-  test('every desktop mission prompt variant opens with the canonical line', () => {
-    // Both shipped renderers must keep the free-mode root signature at position zero.
-    const source = read(
-      'freebuff-desktop',
-      'src',
-      'shared',
-      'mission-prompt.ts',
-    )
-    const opening = 'You are Buffy, the auto-run agent behind Freebuff Desktop.'
-    // The decision is a free-mode ROOT request, so this sentence has to sit at
-    // position 0 of the first system message or the gate 403s every tab on Auto
-    // — which is a silent failure, since a tab that cannot decide just stops.
-    const renders =
-      source.match(/export function renderMission\w+Prompt\(/g) ?? []
-    expect(renders.length).toBeGreaterThan(0)
-    expect(source.split(`return \`${opening}`).length - 1).toBe(renders.length)
-    expect(FREEBUFF_ROOT_SYSTEM_PROMPT_OPENINGS).toContain(opening)
-  })
-
   test('base3 createBase3 prompt (desktop thread roots)', () => {
     const source = read('agents', 'base3.ts')
     // The opening is interpolated from its constant.

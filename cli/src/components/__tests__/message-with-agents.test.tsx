@@ -13,7 +13,7 @@ import type { MarkdownPalette } from '../../utils/markdown-renderer'
 
 initializeThemeStore()
 
-const theme = chatThemes.light
+const theme = chatThemes.dark
 const basePalette: MarkdownPalette = createMarkdownPalette(theme)
 
 // -----------------------------------------------------------------------------

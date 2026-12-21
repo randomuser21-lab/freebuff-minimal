@@ -31,19 +31,10 @@ export function FreebuffChatFooter({ projectRoot }: { projectRoot: string }) {
       ? getEffectiveFreebuffReasoningEffort(model.id)
       : null
   const prompt = useChatStore((s) => getFirstUserPrompt(s.messages))
-  // Only while the message it names still opens the chat.
-  const title = useChatStore((s) =>
-    s.chatTitle &&
-    s.messages.find((m) => m.variant === 'user')?.id === s.chatTitle.messageId
-      ? s.chatTitle.title
-      : null,
-  )
-  // The prompt stands in until the model's title arrives, or if it never does.
   const name =
-    title ??
-    (prompt === '(empty chat)'
+    prompt === '(empty chat)'
       ? 'New chat'
-      : truncateToSingleLinePreview(prompt, 40))
+      : truncateToSingleLinePreview(prompt, 40)
   return (
     <box style={{ flexDirection: 'column', flexShrink: 0 }}>
       <box style={{ flexDirection: 'column', paddingLeft: 1 }}>

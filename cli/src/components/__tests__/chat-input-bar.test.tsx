@@ -35,7 +35,6 @@ const mountInput = async (
         inputFocused
         inputRef={inputRef}
         inputPlaceholder="composer"
-        lastEditDueToNav={false}
         hasSlashSuggestions={false}
         hasMentionSuggestions={false}
         hasSuggestionMenu={false}
@@ -46,7 +45,6 @@ const mountInput = async (
         agentSelectedIndex={0}
         theme={theme}
         terminalHeight={12}
-        separatorWidth={70}
         shouldCenterInputVertically={false}
         inputBoxTitle=" ▸ queued task   click to expand "
         onQueuePreviewClick={onQueuePreviewClick}

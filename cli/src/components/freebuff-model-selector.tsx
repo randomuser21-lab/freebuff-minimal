@@ -1427,15 +1427,11 @@ export const FreebuffModelSelector: React.FC<FreebuffModelSelectorProps> = ({
     ),
   )
 
-  const renderModelButton = (
-    model: FreebuffModelOption,
-    options: { recommended?: boolean } = {},
-  ) => {
+  const renderModelButton = (model: FreebuffModelOption) => {
     // Single visual state: the focused row IS the highlight. The user's
     // saved/committed pick is not shown separately — it just sets where
     // focus lands when the picker opens. Pressing Enter on the focused
     // row commits it.
-    const { recommended = false } = options
     const isHovered = hoveredId === model.id
     const isFocused = focusedId === model.id
     const canJoin = isJoinable(model.id)
@@ -1689,9 +1685,7 @@ export const FreebuffModelSelector: React.FC<FreebuffModelSelectorProps> = ({
           )}
         </text>
       )}
-      {section.models.map((m) =>
-        renderModelButton(m, { recommended: m.id === recommendedModel.id }),
-      )}
+      {section.models.map((m) => renderModelButton(m))}
     </box>
   ))
 
@@ -1797,8 +1791,7 @@ export const FreebuffModelSelector: React.FC<FreebuffModelSelectorProps> = ({
           flexShrink: 0,
         }}
       >
-        {showStandaloneRecommended &&
-          renderModelButton(recommendedModel, { recommended: true })}
+        {showStandaloneRecommended && renderModelButton(recommendedModel)}
         {sectionsContent}
         {/* On the meter this line REPLACES the session windows below it. Two
             meters for one account is the arrangement that lies outright: the
