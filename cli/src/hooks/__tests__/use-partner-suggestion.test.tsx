@@ -4,7 +4,7 @@ import { createRoot, flushSync } from '@opentui/react'
 import React, { useState } from 'react'
 import {
   usePartnerSuggestion,
-  PARTNER_REVIEW_ITEM_ID,
+  PARTNER_SLASH_ITEM_ID,
 } from '../use-partner-suggestion'
 import {
   useChatKeyboard,
@@ -28,9 +28,9 @@ afterEach(() => {
   useChatStore.getState().reset()
 })
 const commands = [
-  { id: 'plan', label: 'plan', description: 'Plan work' },
-  { id: 'review', label: 'review', description: 'Review work' },
+  { id: 'help', label: 'help', description: 'Help' },
   { id: 'queue', label: 'queue', description: 'Queued work' },
+  { id: 'todo', label: 'todo', description: 'Todo work' },
 ]
 const fill: AdResponse = {
   title: 'Greptile review',
@@ -129,15 +129,15 @@ test('arrows traverse the filled ad, Enter activates it, and Tab never inserts i
     resolve(fill)
     await settle()
     expect(currentItems.map((i) => i.id)).toEqual([
-      'plan',
-      'review',
-      PARTNER_REVIEW_ITEM_ID,
+      'help',
       'queue',
+      PARTNER_SLASH_ITEM_ID,
+      'todo',
     ])
-    expect(selectedId).toBe('queue') // late arrival preserves the chosen command
+    expect(selectedId).toBe('todo') // late arrival preserves the chosen command
     await setup.mockInput.pressArrow('up')
     await settle()
-    expect(selectedId).toBe(PARTNER_REVIEW_ITEM_ID)
+    expect(selectedId).toBe(PARTNER_SLASH_ITEM_ID)
     expect(setup.captureCharFrame()).toContain('› Greptile review')
     await setup.mockInput.pressTab()
     await setup.mockInput.pressEnter()
@@ -148,25 +148,25 @@ test('arrows traverse the filled ad, Enter activates it, and Tab never inserts i
     expect(records.some((r) => r.click?.count === 1)).toBe(true)
     await setup.mockInput.pressArrow('up')
     await settle()
-    expect(selectedId).toBe('review')
-    await setup.mockInput.pressArrow('down')
-    await settle()
-    await setup.mockInput.pressArrow('down')
-    await settle()
     expect(selectedId).toBe('queue')
+    await setup.mockInput.pressArrow('down')
+    await settle()
+    await setup.mockInput.pressArrow('down')
+    await settle()
+    expect(selectedId).toBe('todo')
     await setup.mockInput.pressEnter()
-    expect(executed).toEqual(['queue'])
+    expect(executed).toEqual(['todo'])
     flushSync(() => root.render(<Harness enabled={false} />))
     await settle()
-    expect(currentItems.map((i) => i.id)).toEqual(['plan', 'review', 'queue'])
-    expect(selectedId).toBe('queue')
+    expect(currentItems.map((i) => i.id)).toEqual(['help', 'queue', 'todo'])
+    expect(selectedId).toBe('todo')
   } finally {
     flushSync(() => root.unmount())
     setup.renderer.destroy()
   }
 })
 
-test('no fill creates no menu position; an offscreen review never fetches', async () => {
+test('no fill creates no menu position; an offscreen queue never fetches', async () => {
   let calls = 0
   const fetchAd = async () => {
     calls++
@@ -241,21 +241,21 @@ test('disabled while a fill is in flight: the late fill is not drawn, and reopen
     await settle()
     answers.shift()!(fill)
     await settle()
-    expect(ids()).toContain(PARTNER_REVIEW_ITEM_ID)
+    expect(ids()).toContain(PARTNER_SLASH_ITEM_ID)
     // a network ad appears: the row goes, and its state is forgotten
     flushSync(() => setEnabled(false))
     await settle()
-    expect(ids()).not.toContain(PARTNER_REVIEW_ITEM_ID)
+    expect(ids()).not.toContain(PARTNER_SLASH_ITEM_ID)
     // reopened: nothing stale is re-inserted before the (held) answer returns
     flushSync(() => setEnabled(true))
     await setup.renderOnce()
-    expect(ids()).not.toContain(PARTNER_REVIEW_ITEM_ID)
+    expect(ids()).not.toContain(PARTNER_SLASH_ITEM_ID)
     // closed again while that request is still out: its late answer is dropped
     flushSync(() => setEnabled(false))
     await settle()
     answers.shift()!({ ...fill, impUrl: 'late' })
     await settle()
-    expect(ids()).not.toContain(PARTNER_REVIEW_ITEM_ID)
+    expect(ids()).not.toContain(PARTNER_SLASH_ITEM_ID)
   } finally {
     flushSync(() => root.unmount())
     setup.renderer.destroy()

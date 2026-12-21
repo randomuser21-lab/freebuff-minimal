@@ -19,7 +19,6 @@ test.each([120, 42])('help lays out readable shortcut groups at %s columns', asy
       expect(headings).toContain('Conversation')
     }
     expect(frame).toContain('History (empty input)')
-    expect(frame).toContain('Export chat')
   } finally {
     flushSync(() => root.unmount())
     setup.renderer.destroy()

@@ -850,10 +850,8 @@ describe('wave 2: pure derivations', () => {
     ).toBe('/x/pnpm/freebuff')
   })
 
-  test('freebuffAgentModeOf speaks Desktop’s build/plan vocabulary', () => {
+  test('freebuffAgentModeOf always reports build', () => {
     expect(freebuffAgentModeOf('default')).toBe('build')
-    expect(freebuffAgentModeOf('plan')).toBe('plan')
-    expect(freebuffAgentModeOf('review')).toBe('build')
     expect(freebuffAgentModeOf(undefined)).toBe('build')
   })
 
