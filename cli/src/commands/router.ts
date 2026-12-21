@@ -10,11 +10,7 @@ import {
   type CommandResult,
 } from './command-registry'
 import { isSlashCommand, parseCommandInput } from './router-utils'
-import {
-  buildInterviewPrompt,
-  buildPlanPrompt,
-  buildReviewPrompt,
-} from './prompt-builders'
+import { buildSkillPrompt } from './prompt-builders'
 import { noteUserTurnForAdClickReturn } from '../ads/click-return'
 import { noteAdUserSend } from '../ads/ad-signals'
 import { useChatStore } from '../state/chat-store'
@@ -323,38 +319,6 @@ export async function routeUserPrompt(
     return
   }
 
-  // Handle plan mode input
-  if (inputMode === 'plan') {
-    if (!trimmed) return
-    saveToHistory(trimmed)
-    setInputValue({ text: '', cursorPosition: 0, lastEditDueToNav: false })
-    setInputMode('default')
-    setInputFocused(true)
-    inputRef.current?.focus()
-
-    sendMessage({ content: buildPlanPrompt(trimmed), agentMode })
-    setTimeout(() => {
-      scrollToLatest()
-    }, 0)
-    return
-  }
-
-  // Handle interview mode input
-  if (inputMode === 'interview') {
-    if (!trimmed) return
-    saveToHistory(trimmed)
-    setInputValue({ text: '', cursorPosition: 0, lastEditDueToNav: false })
-    setInputMode('default')
-    setInputFocused(true)
-    inputRef.current?.focus()
-
-    sendMessage({ content: buildInterviewPrompt(trimmed), agentMode })
-    setTimeout(() => {
-      scrollToLatest()
-    }, 0)
-    return
-  }
-
   // Handle skill mode input: the user picked a skill (bare /skill:<name>)
   // and is now adding instructions. Empty input runs the skill without any.
   if (inputMode === 'skill') {
@@ -384,22 +348,6 @@ export async function routeUserPrompt(
       saveToHistory(trimmed)
     }
     dispatchSkillPrompt(params, skill, trimmed)
-    return
-  }
-
-  // Handle review mode input
-  if (inputMode === 'review') {
-    if (!trimmed) return
-    saveToHistory(trimmed)
-    setInputValue({ text: '', cursorPosition: 0, lastEditDueToNav: false })
-    setInputMode('default')
-    setInputFocused(true)
-    inputRef.current?.focus()
-
-    sendMessage({ content: buildReviewPrompt('custom', trimmed), agentMode })
-    setTimeout(() => {
-      scrollToLatest()
-    }, 0)
     return
   }
 

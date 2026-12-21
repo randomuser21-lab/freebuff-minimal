@@ -86,20 +86,20 @@ describe('PartnerAdLineView', () => {
 
 describe('selectable partner menu row', () => {
   const items = [
-    { id: 'plan', label: 'plan', description: 'Plan before making changes' },
-    { id: 'review', label: 'review', description: 'Review code changes' },
-    { id: 'partner:review', label: '', description: '',
-      render: (selected: boolean, width: number) => <PartnerAdLineView ad={AD} width={width} selected={selected} /> },
+    { id: 'help', label: 'help', description: 'Show shortcuts' },
     { id: 'queue', label: 'queue', description: 'Manage queued messages' },
+    { id: 'partner:slash', label: '', description: '',
+      render: (selected: boolean, width: number) => <PartnerAdLineView ad={AD} width={width} selected={selected} /> },
+    { id: 'todo', label: 'todo', description: 'View the checklist' },
   ]
-  test('the ad occupies the position between review and queue and shows its selection', async () => {
+  test('the ad occupies the position between queue and todo and shows its selection', async () => {
     const frame = await renderFrame(<SuggestionMenu items={items} selectedIndex={2} maxVisible={5} />, 80, 6)
     const lines = frame.split('\n').map((line) => line.trim())
-    const review = lines.findIndex((line) => line.startsWith('/review'))
-    expect(lines[review + 1]).toStartWith('› Review PR with Greptile')
-    expect(lines[review + 2]).toStartWith('/queue')
+    const queue = lines.findIndex((line) => line.startsWith('/queue'))
+    expect(lines[queue + 1]).toStartWith('› Review PR with Greptile')
+    expect(lines[queue + 2]).toStartWith('/todo')
     const next = await renderFrame(<SuggestionMenu items={items} selectedIndex={3} maxVisible={1} />, 80, 2)
-    expect(next).toContain('/queue')
+    expect(next).toContain('/todo')
     expect(next).not.toContain('Greptile')
     const adOnly = await renderFrame(<SuggestionMenu items={items} selectedIndex={2} maxVisible={1} />, 80, 2)
     expect(adOnly).toContain('› Review PR with Greptile')

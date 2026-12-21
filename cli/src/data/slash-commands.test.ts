@@ -5,20 +5,20 @@ import { getSlashCommandsWithSkills } from './slash-commands'
 describe('getSlashCommandsWithSkills', () => {
   test('keeps user-only skills in the composer for additional context', () => {
     const commands = getSlashCommandsWithSkills({
-      interview: {
-        name: 'interview',
-        description: 'Ask questions before implementing',
-        content: 'Interview instructions',
+      deploy: {
+        name: 'deploy',
+        description: 'Deploy the project',
+        content: 'Deploy instructions',
         disableModelInvocation: true,
-        filePath: '/skills/interview/SKILL.md',
+        filePath: '/skills/deploy/SKILL.md',
       },
     })
 
     expect(
-      commands.find((command) => command.id === 'skill:interview'),
+      commands.find((command) => command.id === 'skill:deploy'),
     ).toMatchObject({
-      label: 'skill:interview',
-      insertText: '/skill:interview ',
+      label: 'skill:deploy',
+      insertText: '/skill:deploy ',
     })
   })
 })

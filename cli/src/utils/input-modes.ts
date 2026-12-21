@@ -7,9 +7,6 @@ export type InputMode =
   | 'default'
   | 'bash'
   | 'homeDir'
-  | 'plan'
-  | 'review'
-  | 'interview'
   | 'skill'
   | 'help'
 
@@ -65,14 +62,6 @@ export const INPUT_MODE_CONFIGS: Record<InputMode, InputModeConfig> = {
     widthAdjustment: 0,
     disableSlashSuggestions: false,
   },
-  interview: {
-    icon: null,
-    label: 'Interview',
-    color: 'info',
-    placeholder: 'describe a feature/bug or other request to be fleshed out...',
-    widthAdjustment: 12,
-    disableSlashSuggestions: true,
-  },
   skill: {
     icon: null,
     // Label is replaced with the pending skill's name at render time
@@ -81,22 +70,6 @@ export const INPUT_MODE_CONFIGS: Record<InputMode, InputModeConfig> = {
     color: 'info',
     placeholder: 'add instructions for this skill, or press Enter to run it as-is...',
     widthAdjustment: 8,
-    disableSlashSuggestions: true,
-  },
-  plan: {
-    icon: null,
-    label: 'Plan',
-    color: 'info',
-    placeholder: 'describe what you want to plan...',
-    widthAdjustment: 7,
-    disableSlashSuggestions: true,
-  },
-  review: {
-    icon: null,
-    label: 'Review',
-    color: 'info',
-    placeholder: 'describe what to review...',
-    widthAdjustment: 9,
     disableSlashSuggestions: true,
   },
   help: {

@@ -34,25 +34,25 @@ describe('router-utils', () => {
     test('extracts command from slashed input', () => {
       expect(parseCommand('/help')).toBe('help')
       expect(parseCommand('/logout')).toBe('logout')
-      expect(parseCommand('/usage')).toBe('usage')
+      expect(parseCommand('/exit')).toBe('exit')
     })
 
     test('returns empty string for unslashed input (not a slash command)', () => {
       expect(parseCommand('help')).toBe('')
       expect(parseCommand('logout')).toBe('')
-      expect(parseCommand('usage')).toBe('')
+      expect(parseCommand('exit')).toBe('')
       expect(parseCommand('login to my database')).toBe('')
     })
 
     test('extracts first word as command when there are arguments', () => {
       expect(parseCommand('/help me')).toBe('help')
-      expect(parseCommand('/usage stats')).toBe('usage')
+      expect(parseCommand('/exit now')).toBe('exit')
     })
 
     test('converts command to lowercase', () => {
       expect(parseCommand('/HELP')).toBe('help')
       expect(parseCommand('/LOGOUT')).toBe('logout')
-      expect(parseCommand('/UsAgE')).toBe('usage')
+      expect(parseCommand('/ExIt')).toBe('exit')
     })
 
     test('handles empty string', () => {
@@ -202,17 +202,9 @@ describe('command-registry', () => {
       const login = findCommand('login')
       expect(login).toBeDefined()
       expect(login?.name).toBe('login')
-
-      const dashboard = findCommand('dashboard')
-      expect(dashboard).toBeDefined()
-      expect(dashboard?.name).toBe('dashboard')
     })
 
     test('finds command by alias', () => {
-      const usage = findCommand('usage')
-      expect(usage).toBeDefined()
-      expect(usage?.name).toBe('dashboard')
-
       const quit = findCommand('quit')
       expect(quit).toBeDefined()
       expect(quit?.name).toBe('exit')
@@ -225,11 +217,16 @@ describe('command-registry', () => {
     test('returns undefined for unknown command', () => {
       expect(findCommand('unknown')).toBeUndefined()
       expect(findCommand('notacommand')).toBeUndefined()
+      expect(findCommand('dashboard')).toBeUndefined()
+      expect(findCommand('usage')).toBeUndefined()
+      expect(findCommand('diagnostics')).toBeUndefined()
+      expect(findCommand('theme:toggle')).toBeUndefined()
+      expect(findCommand('export')).toBeUndefined()
     })
 
     test('is case insensitive', () => {
       expect(findCommand('LOGIN')?.name).toBe('login')
-      expect(findCommand('UsAgE')?.name).toBe('dashboard')
+      expect(findCommand('SIGNOUT')?.name).toBe('logout')
     })
   })
 

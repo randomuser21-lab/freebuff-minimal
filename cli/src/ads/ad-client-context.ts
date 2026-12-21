@@ -971,11 +971,11 @@ function countUserTurns(): number {
 /**
  * `agent.mode` in Desktop's vocabulary (`build` / `plan`). The CLI is locked
  * to `LITE`, which is a billing mode rather than anything the user chose, so
- * sending it made the field a constant on every CLI row. The CLI's one
- * planning mode is the composer's `/plan`; every turn otherwise builds.
+ * sending it made the field a constant on every CLI row. The CLI has no
+ * planning mode, so every turn builds.
  */
-export function freebuffAgentModeOf(inputMode: string | undefined): string {
-  return inputMode === 'plan' ? 'plan' : 'build'
+export function freebuffAgentModeOf(_inputMode: string | undefined): string {
+  return 'build'
 }
 
 function liveAgent(): AdContextAgent {

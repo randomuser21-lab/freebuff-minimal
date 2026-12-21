@@ -34,7 +34,6 @@ const SECTIONS = [
       ['Ctrl+C', 'Clear / stop / quit'],
       ['Ctrl+T', 'Expand / collapse agents'],
       ['/copy', 'Copy chat'],
-      ['/export', 'Export chat'],
       ['Drag', 'Select and copy text'],
     ],
   },

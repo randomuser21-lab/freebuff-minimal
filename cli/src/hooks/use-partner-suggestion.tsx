@@ -14,7 +14,7 @@ import {
 } from '../components/suggestion-menu'
 import type { AdResponse } from './use-gravity-ad'
 
-export const PARTNER_REVIEW_ITEM_ID = 'partner:review'
+export const PARTNER_SLASH_ITEM_ID = 'partner:slash'
 
 /** A filled ad is a real menu position. No fill leaves the command list unchanged. */
 export function usePartnerSuggestion({
@@ -38,11 +38,11 @@ export function usePartnerSuggestion({
   const ad = expired ? null : fill
   const activate = useRef<(() => void) | null>(null)
   const menuItems = useMemo(() => {
-    const reviewIndex = items.findIndex((item) => item.id === 'review')
-    if (!enabled || !ad || reviewIndex < 0) return items
+    const anchorIndex = items.findIndex((item) => item.id === 'queue')
+    if (!enabled || !ad || anchorIndex < 0) return items
     const result = [...items]
-    result.splice(reviewIndex + 1, 0, {
-      id: PARTNER_REVIEW_ITEM_ID,
+    result.splice(anchorIndex + 1, 0, {
+      id: PARTNER_SLASH_ITEM_ID,
       label: '',
       description: '',
       activate: () => activate.current?.(),
@@ -63,11 +63,11 @@ export function usePartnerSuggestion({
     selectedIndex,
     maxVisible,
   )
-  const reviewVisible = menuItems
+  const anchorVisible = menuItems
     .slice(start, start + visibleCount)
-    .some((item) => item.id === 'review')
+    .some((item) => item.id === 'queue')
   useEffect(() => {
-    if (!enabled || !reviewVisible) return
+    if (!enabled || !anchorVisible) return
     let cancelled = false
     void fetchAd(CLI_PARTNER_PLACEMENT_IDS.slashReview)
       .then((fill) => {
@@ -77,7 +77,7 @@ export function usePartnerSuggestion({
     return () => {
       cancelled = true
     }
-  }, [enabled, reviewVisible, fetchAd])
+  }, [enabled, anchorVisible, fetchAd])
 
   // Disabled (an ad-network ad on screen, a form, the menu closed): forget
   // the fill, so reopening never re-inserts a stale row. A late answer is

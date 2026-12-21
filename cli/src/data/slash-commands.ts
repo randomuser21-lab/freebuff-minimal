@@ -25,12 +25,6 @@ export const SLASH_COMMANDS: SlashCommand[] = [
     aliases: ['h', '?'],
     implicitCommand: true,
   },
-  {
-    id: 'diagnostics',
-    label: 'diagnostics',
-    description: 'Show local CLI resource usage and terminal tool process IDs',
-    aliases: ['diag', 'processes'],
-  },
   // {
   //   id: 'undo',
   //   label: 'undo',
@@ -41,21 +35,6 @@ export const SLASH_COMMANDS: SlashCommand[] = [
   //   label: 'redo',
   //   description: 'Redo the most recent undone change',
   // },
-  {
-    id: 'interview',
-    label: 'interview',
-    description: 'AI asks a series of questions to flesh out request into a spec',
-  },
-  {
-    id: 'plan',
-    label: 'plan',
-    description: 'Create a plan for how to implement a request',
-  },
-  {
-    id: 'review',
-    label: 'review',
-    description: 'Review code changes',
-  },
   {
     id: 'compact',
     label: 'compact',
@@ -93,21 +72,10 @@ export const SLASH_COMMANDS: SlashCommand[] = [
     aliases: ['copy-chat'],
   },
   {
-    id: 'export',
-    label: 'export',
-    description: 'Write the full conversation to a file (.md, or .json for raw messages)',
-    aliases: ['export-chat'],
-  },
-  {
     id: 'bash',
     label: 'bash',
     description: 'Enter bash mode ("!" at beginning enters bash mode)',
     aliases: ['!'],
-  },
-  {
-    id: 'theme:toggle',
-    label: 'theme:toggle',
-    description: 'Toggle between light and dark mode',
   },
   {
     id: 'model',
@@ -129,12 +97,6 @@ export const SLASH_COMMANDS: SlashCommand[] = [
     id: 'end-session',
     label: 'end-session',
     description: 'End your current session',
-  },
-  {
-    id: 'dashboard',
-    label: 'dashboard',
-    description: 'Open your usage, streak and account dashboard in the browser',
-    aliases: ['usage', 'stats', 'streak'],
   },
   {
     id: 'logout',
