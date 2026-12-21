@@ -173,7 +173,7 @@ describe('command factory pattern', () => {
     })
 
     test('expected commands ignore args', () => {
-      const expectedNoArgs = ['login', 'logout', 'exit', 'init']
+      const expectedNoArgs = ['login', 'logout', 'exit', 'dashboard', 'init']
       for (const name of expectedNoArgs) {
         const cmd = COMMAND_REGISTRY.find((c) => c.name === name)
         expect(cmd, `Command ${name} should exist`).toBeDefined()
@@ -184,7 +184,7 @@ describe('command factory pattern', () => {
     })
 
     test('expected commands accept args', () => {
-      const expectedWithArgs = ['bash', 'new']
+      const expectedWithArgs = ['bash', 'new', 'plan']
       for (const name of expectedWithArgs) {
         const cmd = COMMAND_REGISTRY.find((c) => c.name === name)
         expect(cmd, `Command ${name} should exist`).toBeDefined()

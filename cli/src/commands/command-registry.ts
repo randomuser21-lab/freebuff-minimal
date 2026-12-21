@@ -4,6 +4,7 @@ import {
   openFreebuffReasoningPicker,
 } from '../state/freebuff-chat-store'
 import { getFreebuffModelDirectory } from '../state/freebuff-catalog-store'
+import { safeOpen } from '../utils/open-url'
 
 import {
   handleProposalAccept,
@@ -16,11 +17,23 @@ import {
 } from './ads'
 import { handleDealsCommand } from './deals'
 import { handleCopyConversationCommand } from './copy-conversation'
+import { handleExportConversationCommand } from './export-conversation'
 import { handleHelpCommand } from './help'
 import { handleInitializationFlowLocally } from './init'
-import { buildSkillPrompt } from './prompt-builders'
+import {
+  collectProcessDiagnostics,
+  formatProcessDiagnostics,
+} from './process-diagnostics'
+import {
+  buildInterviewPrompt,
+  buildPlanPrompt,
+  buildReviewPromptFromArgs,
+  buildSkillPrompt,
+} from './prompt-builders'
 import { runBashCommand } from './router'
 import { returnToFreebuffLanding } from '../hooks/use-freebuff-session'
+import { useThemeStore } from '../hooks/use-theme'
+import { LOGIN_WEBSITE_URL } from '../login/constants'
 import { startNewChat } from '../project-files'
 import { useChatStore } from '../state/chat-store'
 import { stopActiveRun } from '../utils/active-run'
@@ -38,7 +51,7 @@ import { getSkillByName } from '../utils/skill-registry'
 
 import type { MultilineInputHandle } from '../components/multiline-input'
 import type { InputValue, PendingAttachment } from '../types/store'
-import { CLOUD_COMPACT_PROMPT } from '@codebuff/common/util/compact'
+import { CLOUD_COMPACT_PROMPT } from '@codebuff/common/desktop-cloud/compact'
 
 import type { ChatMessage } from '../types/chat'
 import type { SendMessageFn } from '../types/contracts/send-message'
@@ -76,6 +89,7 @@ export type RouterParams = {
 
 export type CommandResult = {
   openChatHistory?: boolean
+  openReviewScreen?: boolean
   openQueuePanel?: boolean
   openTodoPanel?: boolean
 } | void
@@ -284,10 +298,27 @@ export const COMMAND_REGISTRY: CommandDefinition[] = [
     },
   }),
   defineCommand({
+    name: 'diagnostics',
+    aliases: ['diag', 'processes'],
+    handler: (params) => {
+      const diagnostics = formatProcessDiagnostics(collectProcessDiagnostics())
+      params.setMessages((prev) => [...prev, getSystemMessage(diagnostics)])
+      params.saveToHistory(params.inputValue.trim())
+      clearInput(params)
+    },
+  }),
+  defineCommand({
     name: 'copy',
     aliases: ['copy-chat'],
     handler: async (params) => {
       await handleCopyConversationCommand(params)
+    },
+  }),
+  defineCommandWithArgs({
+    name: 'export',
+    aliases: ['export-chat'],
+    handler: async (params, args) => {
+      await handleExportConversationCommand(params, args)
     },
   }),
   defineCommandWithArgs({
@@ -453,12 +484,107 @@ export const COMMAND_REGISTRY: CommandDefinition[] = [
     },
   }),
   defineCommand({
+    name: 'dashboard',
+    // `usage` is an alias so "how much have I used?" lands on the account hub.
+    aliases: ['usage', 'stats', 'streak'],
+    handler: (params) => {
+      const url = `${LOGIN_WEBSITE_URL}/account`
+      params.setMessages((prev) => [
+        ...prev,
+        getUserMessage(params.inputValue.trim()),
+        getSystemMessage(
+          `Opening your dashboard: ${url}\n\nStreak, activity, tokens, sessions and settings for your account — across the CLI, Desktop and web.`,
+        ),
+      ])
+      // Best-effort: `safeOpen` skips headless Linux and a locked-down WSL
+      // rather than risking the process, so the URL above is printed first and
+      // stays useful when nothing opens.
+      void safeOpen(url)
+      params.saveToHistory(params.inputValue.trim())
+      clearInput(params)
+    },
+  }),
+  defineCommand({
     name: 'history',
     aliases: ['chats'],
     handler: (params) => {
       params.saveToHistory(params.inputValue.trim())
       clearInput(params)
       return { openChatHistory: true }
+    },
+  }),
+  defineCommandWithArgs({
+    name: 'interview',
+    handler: (params, args) => {
+      const trimmedArgs = args.trim()
+
+      params.saveToHistory(params.inputValue.trim())
+      clearInput(params)
+
+      // If user provided text directly, send it immediately
+      if (trimmedArgs) {
+        params.sendMessage({
+          content: buildInterviewPrompt(trimmedArgs),
+          agentMode: params.agentMode,
+        })
+        setTimeout(() => {
+          params.scrollToLatest()
+        }, 0)
+        return
+      }
+
+      // Otherwise enter interview mode
+      useChatStore.getState().setInputMode('interview')
+    },
+  }),
+  defineCommandWithArgs({
+    name: 'plan',
+    handler: (params, args) => {
+      // /plan runs on the selected model. No gate.
+      const trimmedArgs = args.trim()
+
+      params.saveToHistory(params.inputValue.trim())
+      clearInput(params)
+
+      // If user provided plan text directly, send it immediately
+      if (trimmedArgs) {
+        params.sendMessage({
+          content: buildPlanPrompt(trimmedArgs),
+          agentMode: params.agentMode,
+        })
+        setTimeout(() => {
+          params.scrollToLatest()
+        }, 0)
+        return
+      }
+
+      // Otherwise enter plan mode
+      useChatStore.getState().setInputMode('plan')
+    },
+  }),
+  defineCommandWithArgs({
+    name: 'review',
+    handler: (params, args) => {
+      // /review runs on the selected model. No gate.
+      const trimmedArgs = args.trim()
+
+      params.saveToHistory(params.inputValue.trim())
+      clearInput(params)
+
+      // If user provided review text directly, send it immediately without showing the screen
+      if (trimmedArgs) {
+        params.sendMessage({
+          content: buildReviewPromptFromArgs(trimmedArgs),
+          agentMode: params.agentMode,
+        })
+        setTimeout(() => {
+          params.scrollToLatest()
+        }, 0)
+        return
+      }
+
+      // Otherwise open the selection UI
+      return { openReviewScreen: true }
     },
   }),
   defineCommand({
@@ -480,6 +606,20 @@ export const COMMAND_REGISTRY: CommandDefinition[] = [
       params.setInputFocused(true)
       params.inputRef.current?.focus()
       return undefined
+    },
+  }),
+  defineCommand({
+    name: 'theme:toggle',
+    handler: (params) => {
+      const { theme, setThemeName } = useThemeStore.getState()
+      const newTheme = theme.name === 'dark' ? 'light' : 'dark'
+      setThemeName(newTheme)
+      params.setMessages((prev) => [
+        ...prev,
+        getUserMessage(params.inputValue.trim()),
+        getSystemMessage(`Switched to ${newTheme} theme.`),
+      ])
+      clearInput(params)
     },
   }),
   defineCommand({

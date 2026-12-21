@@ -6,7 +6,7 @@ import {
 import {
   compactOutcome,
   isCloudCompactPrompt,
-} from '@codebuff/common/util/compact'
+} from '@codebuff/common/desktop-cloud/compact'
 import { capturePendingAttachments } from '../utils/pending-attachments'
 import { getSystemMessage } from '../utils/message-history'
 import { randomUUID } from 'node:crypto'
@@ -45,6 +45,13 @@ import {
   registerActiveRun,
 } from '../utils/active-run'
 import { seenExitsFor, trackRunKills } from '../utils/background-wake'
+import { readChatTitle, titleChat } from '../utils/chat-title'
+import {
+  forgetQuickStatus,
+  lastReplyText,
+  quickStatusPrompt,
+  requestQuickStatus,
+} from '../utils/quick-status'
 import {
   clearLiveChatStateProvider,
   loadMostRecentChatState,
@@ -232,6 +239,13 @@ export const useSendMessage = ({
         setMessages(messages)
         if (loadedState.chatId) {
           setCurrentChatId(loadedState.chatId)
+          const first = messages.find((m) => m.variant === 'user')
+          const title = readChatTitle(resolveCurrentChatDir())
+          if (first && title) {
+            useChatStore
+              .getState()
+              .setChatTitle({ messageId: first.id, title })
+          }
         }
       }
     }
@@ -349,7 +363,26 @@ export const useSendMessage = ({
       })
       setIsRetrying(false)
 
+      // The reply's id now, so its quick status line is asked for at the
+      // press, as on Desktop, and can land while the send is still prepared.
       const aiMessageId = generateAiMessageId()
+      const quickStatusWords = quickStatusPrompt({
+        content,
+        sponsored: Boolean(sponsored),
+        wake: Boolean(wake),
+      })
+      if (quickStatusWords) {
+        void requestQuickStatus({
+          messageId: aiMessageId,
+          prompt: quickStatusWords,
+          model: getSelectedFreebuffModel(),
+          previous: lastReplyText(useChatStore.getState().messages),
+          readReply: () =>
+            useChatStore
+              .getState()
+              .messages.find((message) => message.id === aiMessageId),
+        })
+      }
 
       // Own cancellation before the first await. Previously an interrupt or
       // context switch during attachment processing, validation, or client
@@ -432,6 +465,7 @@ export const useSendMessage = ({
       const releaseRunOwnership = () => {
         clearLiveChatStateProvider(runOwnerId)
         clearActiveRun(runOwnerId)
+        forgetQuickStatus(aiMessageId)
       }
 
       registerActiveRun(runOwnerId, (reason) => {
@@ -543,6 +577,9 @@ export const useSendMessage = ({
         bashContextForPrompt = undefined
         finalContent = content
       } else {
+        const firstPrompt = !useChatStore
+          .getState()
+          .messages.some((m) => m.variant === 'user')
         try {
           const prepared = await prepareUserMessage({
             content,
@@ -568,6 +605,20 @@ export const useSendMessage = ({
           ])
           finishPreflight()
           return
+        }
+        // Named by the model, as on Desktop, which also leaves own-key
+        // chats untitled: their prompts are not ours to send to our model.
+        // A title that lands after the user has moved to another chat is
+        // still saved with its own chat.
+        if (firstPrompt) {
+          const messageId = userMessageId
+          void titleChat({ chatDir: runChatDir, prompt: content }).then(
+            (title) => {
+              if (title) {
+                useChatStore.getState().setChatTitle({ messageId, title })
+              }
+            },
+          )
         }
       }
 
