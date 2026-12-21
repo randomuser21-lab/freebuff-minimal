@@ -63,7 +63,6 @@ import { adReports } from './ads/ad-reports'
 import { FreebuffActiveSessionSummary } from './components/freebuff-active-session-summary'
 import { LoadPreviousButton } from './components/load-previous-button'
 import { QueuePanel } from './components/queue-panel'
-import { ReviewScreen } from './components/review-screen'
 import { MessageWithAgents } from './components/message-with-agents'
 import { PendingBashMessage } from './components/pending-bash-message'
 import { StatusBar } from './components/status-bar'
@@ -102,7 +101,6 @@ import { getProjectRoot, tryGetProjectRoot } from './project-files'
 import { useChatHistoryStore } from './state/chat-history-store'
 import { useChatStore } from './state/chat-store'
 import { useQueuePanelStore } from './state/queue-panel-store'
-import { useReviewStore } from './state/review-store'
 import { useMessageBlockStore } from './state/message-block-store'
 import { reportActivity } from './utils/activity-tracker'
 import { getChatEpoch, stopActiveRun } from './utils/active-run'
@@ -1137,13 +1135,6 @@ export const Chat = ({
   // so the MultilineInput gets the drawable width between the borders.
   const inputWidth = Math.max(1, separatorWidth - 2)
 
-  const { reviewMode, closeReviewScreen } = useReviewStore(
-    useShallow((state) => ({
-      reviewMode: state.reviewMode,
-      closeReviewScreen: state.closeReviewScreen,
-    })),
-  )
-
   const { queuePanelOpen, openQueuePanel, closeQueuePanel } =
     useQueuePanelStore(
       useShallow((state) => ({
@@ -1161,8 +1152,7 @@ export const Chat = ({
     enabled:
       showInlineAds && !networkAdOnScreen && slashContext.active &&
       !getInputModeConfig(inputMode).disableSlashSuggestions &&
-      !reviewMode && !queuePanelOpen &&
-      askUserState === null,
+      !queuePanelOpen && askUserState === null,
   })
 
   useEffect(() => {
@@ -1174,14 +1164,14 @@ export const Chat = ({
     }
   }, [slashSuggestionItems.length, slashSelectedIndex, setSlashSelectedIndex])
 
-  // Review and ask_user take the composer's place too. Leaving the panel
-  // flagged open behind them would keep chat's keyboard disabled with nothing
-  // rendered to handle keys, so hand the surface back for real.
+  // ask_user takes the composer's place too. Leaving the panel flagged open
+  // behind it would keep chat's keyboard disabled with nothing rendered to
+  // handle keys, so hand the surface back for real.
   useEffect(() => {
-    if (queuePanelOpen && (reviewMode || askUserState !== null)) {
+    if (queuePanelOpen && askUserState !== null) {
       closeQueuePanel()
     }
-  }, [queuePanelOpen, reviewMode, askUserState, closeQueuePanel])
+  }, [queuePanelOpen, askUserState, closeQueuePanel])
 
   // The panel store outlives this component and a Freebuff session can end on
   // its own, unmounting chat mid-edit. Without this, the next session would
@@ -1192,7 +1182,6 @@ export const Chat = ({
   // view. Close it rather than leave its global keyboard listener active.
   useEffect(() => {
     if (
-      reviewMode ||
       askUserState !== null ||
       queuePanelOpen ||
       freebuffControlsOpen ||
@@ -1201,7 +1190,6 @@ export const Chat = ({
       setTodoPanelOpen(false)
     }
   }, [
-    reviewMode,
     askUserState,
     queuePanelOpen,
     freebuffControlsOpen,
@@ -1214,10 +1202,6 @@ export const Chat = ({
 
       if (result.openChatHistory) {
         useChatHistoryStore.getState().openChatHistory()
-      }
-
-      if (result.openReviewScreen) {
-        useReviewStore.getState().openReviewScreen()
       }
 
       if (result.openQueuePanel) {
@@ -1296,36 +1280,7 @@ export const Chat = ({
       reportActivity()
     }
   }, [inputValue])
-  const handleReviewOptionSelect = useCallback(
-    (reviewText: string) => {
-      closeReviewScreen()
-      setInputFocused(true)
-      // Submit the review request
-      onSubmitPrompt(reviewText, agentMode)
-        .then((result) => handleCommandResult(result))
-        .catch((error) => {
-          logger.error({ error }, '[review] Failed to submit review prompt')
-          showClipboardMessage('Failed to send review request', {
-            durationMs: 3000,
-          })
-        })
-    },
-    [
-      closeReviewScreen,
-      setInputFocused,
-      onSubmitPrompt,
-      agentMode,
-      handleCommandResult,
-    ],
-  )
-
-  const handleCloseReviewScreen = useCallback(() => {
-    closeReviewScreen()
-    setInputFocused(true)
-  }, [closeReviewScreen, setInputFocused])
-
-  // The panel took the composer's place, so give the keyboard back to it the
-  // same way the review screen does.
+  // The panel took the composer's place, so give the keyboard back to it.
   const handleCloseQueuePanel = useCallback(() => {
     closeQueuePanel()
     setInputFocused(true)
@@ -1337,12 +1292,6 @@ export const Chat = ({
     setInputFocused(true)
     inputRef.current?.focus()
   }, [setInputFocused, inputRef])
-
-  const handleReviewCustom = useCallback(() => {
-    closeReviewScreen()
-    setInputMode('review')
-    setInputFocused(true)
-  }, [closeReviewScreen, setInputMode, setInputFocused])
 
   // Ensure bracketed paste events target the active chat input
   useEffect(() => {
@@ -1707,7 +1656,6 @@ export const Chat = ({
       adReportPrompt !== null ||
       askUserState !== null ||
       sponsoredAccountAsking ||
-      reviewMode ||
       queuePanelOpen ||
       todoPanelOpen ||
       sponsoredProposalMenuOpen ||
@@ -1786,8 +1734,8 @@ export const Chat = ({
    *
    * Every exclusion here is a moment the user is in the middle of something
    * the row would be interrupting rather than offering: a menu is open over
-   * this slot, a form or a review screen owns the keyboard, or the input is
-   * not a draft at all. `showInlineAds` is the same gate the rotating card
+   * this slot, a form owns the keyboard, or the input is not a draft at all.
+   * `showInlineAds` is the same gate the rotating card
    * above it reads, so a session with ads off never asks for this slot. An
    * ad-network ad on screen (dock or end-of-answer card) holds it back too:
    * one of our own rows never shares the screen with one.
@@ -1796,7 +1744,6 @@ export const Chat = ({
     showInlineAds &&
     !networkAdOnScreen &&
     !hasSuggestionMenu &&
-    !reviewMode &&
     askUserState === null
   // One row at a time: the server answers with at most one composer partner
   // fill, on the PR or the LAUNCH slot, for the settled draft.
@@ -1840,7 +1787,6 @@ export const Chat = ({
     !hasSuggestionMenu &&
     !isStreaming &&
     !isWaitingForResponse &&
-    !reviewMode &&
     askUserState === null
 
   // Fire a one-time impression so we can measure onboarding-prompt usage
@@ -1904,7 +1850,6 @@ export const Chat = ({
     adReportPrompt !== null ||
     askUserState !== null ||
     sponsoredAccountAsking ||
-    reviewMode ||
     queuePanelOpen ||
     todoPanelOpen ||
     sponsoredProposalMenuOpen ||
@@ -2050,7 +1995,7 @@ export const Chat = ({
           backgroundColor: 'transparent',
         }}
       >
-        {showOnboardingPrompts && !reviewMode && !freebuffControlsOpen && (
+        {showOnboardingPrompts && !freebuffControlsOpen && (
           <SuggestedPrompts
             onSelect={handleSelectSuggestedPrompt}
             maxItems={isCompactHeight ? 2 : undefined}
@@ -2147,17 +2092,6 @@ export const Chat = ({
           <AdReportPrompt prompt={adReportPrompt} />
         ) : freebuffControlsOpen && !askUserState ? (
           <FreebuffChatControls />
-        ) : reviewMode ? (
-          // Review and ask_user take precedence over the session-ended banner:
-          // during the grace window the agent may still be asking to run tools
-          // or asking the user a question, and those approvals/answers must be
-          // reachable for the run to finish — otherwise the agent hangs
-          // waiting for input that can never be given.
-          <ReviewScreen
-            onSelectOption={handleReviewOptionSelect}
-            onCustom={handleReviewCustom}
-            onCancel={handleCloseReviewScreen}
-          />
         ) : queuePanelOpen && !askUserState ? (
           <QueuePanel
             queuedMessages={queuedMessages}
