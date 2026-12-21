@@ -38,11 +38,7 @@ const RERENDER_THRESHOLDS = {
    * Props that should NEVER appear in changedProps after memoization fixes.
    * If these appear, it means callbacks are not properly memoized.
    */
-  forbiddenChangedProps: [
-    'onOpenFeedback',
-    'onToggleCollapsed',
-    'onCloseFeedback',
-  ],
+  forbiddenChangedProps: ['onToggleCollapsed'],
 
   /**
    * Maximum times streamingAgents should appear in changedProps.

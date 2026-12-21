@@ -445,7 +445,7 @@ describe('use-input-history - isNavigating flag behavior', () => {
       expect(nav.state.inputMode).toBe('default')
     })
 
-    test('exiting feedback mode explicitly resets history navigation', () => {
+    test('resetHistoryNavigation clears the recalled history state', () => {
       const nav = createMockHistoryNavigator(['entry 1', 'entry 2'])
 
       nav.navigateUp()

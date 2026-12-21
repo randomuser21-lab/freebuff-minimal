@@ -8,14 +8,13 @@ import {
   deviceOperationMs,
   deviceRequest,
 } from './device-execution'
-import { NEXT_PREPARE_MS } from '../sites/next-prepare'
 
 const scope = { workspaceId: 'workspace-1', runId: 'run-1', mode: 'build' as const }
 const tool = (name: string) => deviceRequest.parse({ method: 'tool', scope, name })
 
 test('a Next.js preparation on the computer gets its own 15 minutes, and a minute to answer', () => {
   expect(deviceOperationMs(tool('sites_prepare_next'))).toBe(DEVICE_NEXT_PREPARE_MS)
-  expect(DEVICE_NEXT_PREPARE_MS).toBe(NEXT_PREPARE_MS + 60_000)
+  expect(DEVICE_NEXT_PREPARE_MS).toBe(16 * 60 * 1000)
 })
 
 test('every other operation keeps its deadline', () => {

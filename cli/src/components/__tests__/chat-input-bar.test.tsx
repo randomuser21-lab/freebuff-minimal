@@ -51,8 +51,6 @@ const mountInput = async (
         inputBoxTitle=" ▸ queued task   click to expand "
         onQueuePreviewClick={onQueuePreviewClick}
         isCompactHeight={options.compact ?? false}
-        feedbackMode={false}
-        handleExitFeedback={() => {}}
         handleSubmit={async () => {}}
         onPaste={() => {}}
         onInterruptStream={() => {}}

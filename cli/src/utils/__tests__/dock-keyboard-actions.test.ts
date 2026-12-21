@@ -89,13 +89,6 @@ describe('sponsor dock keyboard routing (COD-457)', () => {
     })
   })
 
-  test('the feedback takeover still wins outright', () => {
-    const feedback = { ...expandableOpen, feedbackMode: true }
-    expect(resolveChatKeyboardAction(escapeKey, feedback)).toEqual({
-      type: 'exit-feedback-mode',
-    })
-  })
-
   test('a modified Ctrl+O is not the chord', () => {
     for (const modifier of ['meta', 'option', 'shift'] as const) {
       const key = createKey({ name: 'o', ctrl: true, [modifier]: true })

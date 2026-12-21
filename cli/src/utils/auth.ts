@@ -58,7 +58,7 @@ export const getCredentialsPath = (): string => {
 
 /** Owner read/write only: the file holds the bearer token for every API call. */
 const CREDENTIALS_FILE_MODE = 0o600
-/** Owner-only config dir, matching sdk/src/byok.ts and sponsored-run.ts. */
+/** Owner-only config dir, matching sponsored-run.ts. */
 const CONFIG_DIR_MODE = 0o700
 
 /**

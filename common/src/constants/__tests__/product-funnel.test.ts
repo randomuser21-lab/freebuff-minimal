@@ -16,7 +16,6 @@ import {
   FRIEND_JOINED_LIFECYCLE_VIA,
 } from '../product-funnel'
 import { shouldTrackAnalyticsEvent } from '../../util/analytics-sampling'
-import { sitePublishReasonToken } from '../../sites/publish-events'
 
 const payload = {
   product: 'cli' as const,
@@ -203,10 +202,10 @@ test('feature promo events carry bounded promo fields; free text and out-of-rang
 })
 
 // The schema is strict: a reason it refuses drops the whole publish event, so it
-// takes every token the Sites code can send (`sitePublishReasonToken`, up to 64).
-test('publish reason fields take every Sites reason token, up to its 64 characters', () => {
+// takes reason tokens up to 64 characters.
+test('publish reason fields take reason tokens up to 64 characters', () => {
   const failed = { ...payload, funnel_stage: 'publish' as const, funnel_state: 'failed' as const }
-  const longest = sitePublishReasonToken('sites', 'x'.repeat(100))!
+  const longest = 'x'.repeat(64)
   expect(longest).toHaveLength(64)
   for (const field of ['failure_reason', 'first_failure_reason']) {
     expect(productFunnelEventSchema.safeParse({ ...failed, [field]: longest }).success).toBe(true)

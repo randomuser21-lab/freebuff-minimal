@@ -1,4 +1,4 @@
-import { afterEach, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
+import { beforeAll, describe, expect, test } from 'bun:test'
 import { FREEBUFF_DEEPSEEK_V4_FLASH_MODEL_ID } from '@codebuff/common/constants/freebuff-model-ids'
 import { createTestRenderer } from '@opentui/core/testing'
 import { createRoot, flushSync } from '@opentui/react'
@@ -7,7 +7,6 @@ import React from 'react'
 import { StatusBar } from '../status-bar'
 import { initializeThemeStore } from '../../hooks/use-theme'
 import { useChatStore } from '../../state/chat-store'
-import { useByokSelectionStore } from '../../utils/byok'
 import { getStatusIndicatorState } from '../../utils/status-indicator-state'
 
 import type { FreebuffSessionResponse } from '../../types/freebuff-session'
@@ -16,13 +15,6 @@ import type { RunState } from '@codebuff/sdk'
 beforeAll(() => {
   initializeThemeStore()
 })
-
-let previousByok: ReturnType<typeof useByokSelectionStore.getState>['selected']
-beforeEach(() => {
-  previousByok = useByokSelectionStore.getState().selected
-  useByokSelectionStore.setState({ selected: undefined })
-})
-afterEach(() => useByokSelectionStore.setState({ selected: previousByok }))
 
 describe('StatusBar', () => {
   test('renders working for the streaming phase', async () => {

@@ -14,10 +14,8 @@ import { getRgPath } from '../native/ripgrep'
 import { getProjectRoot } from '../project-files'
 
 import type { ClientToolCall } from '@codebuff/common/tools/list'
-import type { ResolvedByokConnection } from '@codebuff/sdk'
 
 let clientInstance: CodebuffClient | null = null
-let byokClientIdentity: string | null = null
 
 /**
  * Recursively removes undefined values from an object to ensure clean JSON serialization.
@@ -54,19 +52,13 @@ function cliVersionHeaders(): Record<string, string> {
  */
 export function resetCodebuffClient(): void {
   clientInstance = null
-  byokClientIdentity = null
 }
 
-export async function getCodebuffClient(
-  options: { byok?: ResolvedByokConnection } = {},
-): Promise<CodebuffClient | null> {
-  const byokIdentity = options.byok
-    ? `${options.byok.id}:${options.byok.revision}`
-    : null
-  if (!clientInstance || byokClientIdentity !== byokIdentity) {
+export async function getCodebuffClient(): Promise<CodebuffClient | null> {
+  if (!clientInstance) {
     const { token: apiKey } = getAuthTokenDetails()
 
-    if (!apiKey && !options.byok) {
+    if (!apiKey) {
       logger.warn(
         {},
         `No authentication token found. Please run the login flow or set ${API_KEY_ENV_VAR}.`,
@@ -92,10 +84,9 @@ export async function getCodebuffClient(
       const agentDefinitions = loadAgentDefinitions()
       clientInstance = new CodebuffClient({
         ...(apiKey ? { apiKey } : {}),
-        ...(options.byok ? { byok: options.byok } : {}),
         // This build's version on every completions request (observe-only),
         // and in catalog mode the fetch id and device signature
-        // (docs/freebuff-model-catalog.md). BYOK requests never consult it.
+        // (docs/freebuff-model-catalog.md).
         ...(apiKey
           ? {
               requestHeaders: async (request) => ({
@@ -106,8 +97,7 @@ export async function getCodebuffClient(
           : {}),
         // Each model step resends the whole conversation (p50 ~420 KB, p90
         // ~1.5 MB on 2026-12-10), and the backend waited for it to arrive:
-        // 178 ms at the median for 100 KB-1 MB plain, 6 ms gzipped. BYOK
-        // requests go to the user's provider and stay plain.
+        // 178 ms at the median for 100 KB-1 MB plain, 6 ms gzipped.
         compressRequestBodies: true,
         cwd: projectRoot,
         // Keeps the model's skill list identical to the one the registry shows
@@ -138,7 +128,6 @@ export async function getCodebuffClient(
           },
         },
       })
-      byokClientIdentity = byokIdentity
     } catch (error) {
       logger.error(error, 'Failed to initialize CodebuffClient')
       return null

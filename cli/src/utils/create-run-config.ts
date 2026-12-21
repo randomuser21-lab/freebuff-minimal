@@ -20,7 +20,6 @@ import type {
   ConversationSummary,
   FileFilter,
   MessageContent,
-  ResolvedByokConnection,
   RunState,
 } from '@codebuff/sdk'
 
@@ -34,8 +33,6 @@ export type CreateRunConfigParams = {
   eventHandlerState: EventHandlerState
   signal: AbortSignal
   costMode?: 'free' | 'lite' | 'normal' | 'max' | 'experimental' | 'ask'
-  /** Runtime-only direct inference credential. Never persist this object. */
-  byok?: ResolvedByokConnection
   extraCodebuffMetadata?: Record<string, string>
   /** Periodic in-flight RunState checkpoints (see RunOptions.onStateSnapshot). */
   onStateSnapshot?: (runState: RunState) => void
@@ -124,7 +121,6 @@ export const createRunConfig = (params: CreateRunConfigParams) => {
     agentDefinitions,
     eventHandlerState,
     costMode,
-    byok,
     extraCodebuffMetadata,
     onStateSnapshot,
     onCompactionSummary,
@@ -176,7 +172,6 @@ export const createRunConfig = (params: CreateRunConfigParams) => {
     handleToolInput,
     signal: params.signal,
     costMode,
-    byok,
     // Every run, sponsored or not: the gravity_index handler reads these
     // (see gravityIndexRunMetadata). The caller's own keys win.
     extraCodebuffMetadata: {

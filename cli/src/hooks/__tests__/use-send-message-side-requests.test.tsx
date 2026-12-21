@@ -17,7 +17,6 @@ import { useFreebuffSessionStore } from '../../state/freebuff-session-store'
 import { stopActiveRun } from '../../utils/active-run'
 import { AI_MESSAGE_ID_PREFIX } from '../../utils/ai-message-id'
 import * as auth from '../../utils/auth'
-import { useByokSelectionStore } from '../../utils/byok'
 import { QUICK_STATUS_PATH, quickStatusLine } from '../../utils/quick-status'
 import { setChatDirOverrideForTesting } from '../../utils/run-state-storage'
 
@@ -25,9 +24,8 @@ import type { RunState } from '@codebuff/sdk'
 import type { SendMessageFn } from '../../types/contracts/send-message'
 
 // The requests a send makes beside its run: the chat's title and the reply's
-// quick status line. An own-key chat's prompts go to the user's provider, so
-// neither may ever send its words to ours. This re-runs itself in its own
-// process, as freebuff-chat-controls.test.tsx does.
+// quick status line. This re-runs itself in its own process, as
+// freebuff-chat-controls.test.tsx does.
 const TITLE_PATH = '/api/v1/freebuff/title'
 const LINE = 'Planning a small game to build'
 
@@ -121,8 +119,8 @@ if (process.env.SEND_MESSAGE_SIDE_REQUESTS_TEST !== '1') {
       settled = true
     })
     try {
-      // The send either reaches the model or stops at the own-key client;
-      // the title decision is made before both.
+      // The send either reaches the model or stops before it; the title
+      // decision is made before both.
       const deadline = Date.now() + 4_000
       while (!settled && pendingRuns.length === 0 && Date.now() < deadline) {
         await new Promise((resolve) => setTimeout(resolve, 10))
@@ -191,7 +189,6 @@ if (process.env.SEND_MESSAGE_SIDE_REQUESTS_TEST !== '1') {
       expiresAt: new Date(Date.now() + 3_600_000).toISOString(),
       remainingMs: 3_600_000,
     } as any)
-    useByokSelectionStore.setState({ selected: undefined, setupOpen: false })
   })
 
   afterEach(() => {
@@ -199,12 +196,10 @@ if (process.env.SEND_MESSAGE_SIDE_REQUESTS_TEST !== '1') {
     stopActiveRun('process-exit')
     setChatDirOverrideForTesting(undefined)
     setProjectRoot(originalProjectRoot)
-    useByokSelectionStore.setState({ selected: undefined, setupOpen: false })
     fs.rmSync(testRoot, { recursive: true, force: true })
   })
 
   test('a Freebuff chat asks for its title on the first send', async () => {
-    // The control: without it, a broken request would pass the own-key test.
     expect((await firstSend()).paths).toContain(TITLE_PATH)
   })
 
@@ -219,12 +214,5 @@ if (process.env.SEND_MESSAGE_SIDE_REQUESTS_TEST !== '1') {
     expect(sent.lineAfter).toBeNull()
     // Never part of what is saved or resumed.
     expect(JSON.stringify(useChatStore.getState().messages)).not.toContain(LINE)
-  })
-
-  test('an own-key chat never sends its first message to the title or quick status model', async () => {
-    useByokSelectionStore.setState({
-      selected: { id: 'conn-1', revision: 1, provider: 'openrouter' },
-    })
-    expect((await firstSend()).paths).toEqual([])
   })
 }

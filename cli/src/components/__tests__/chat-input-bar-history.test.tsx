@@ -103,8 +103,6 @@ const mountComposerWithHistory = async () => {
         shouldCenterInputVertically={false}
         inputBoxTitle={undefined}
         isCompactHeight
-        feedbackMode={false}
-        handleExitFeedback={() => {}}
         handleSubmit={async () => {}}
         onPaste={() => {}}
         onInterruptStream={() => {}}

@@ -11,7 +11,6 @@ import { useFreebuffSessionProgress } from '../hooks/use-freebuff-session-progre
 import { useTheme } from '../hooks/use-theme'
 import { useChatStore } from '../state/chat-store'
 import { useFreebuffModelDirectory } from '../state/freebuff-catalog-store'
-import { useByokSelectionStore } from '../utils/byok'
 import { freebucksOf } from '../utils/freebucks'
 import { formatElapsedTime } from '../utils/format-elapsed-time'
 import { formatContextUsage } from '../utils/format-token-count'
@@ -76,7 +75,6 @@ export const StatusBar = ({
   freebuffSession,
 }: StatusBarProps) => {
   const theme = useTheme()
-  const byok = useByokSelectionStore((state) => state.selected)
   const [elapsedSeconds, setElapsedSeconds] = useState(0)
 
   // Show timer when actively working (streaming or waiting for response) or paused (ask_user)
@@ -158,14 +156,7 @@ export const StatusBar = ({
         return <span fg={theme.secondary}>Press Ctrl-C again to exit</span>
 
       case 'clipboard':
-        // Use green color for feedback success messages
-        const isFeedbackSuccess =
-          statusIndicatorState.message.includes('Feedback sent')
-        return (
-          <span fg={isFeedbackSuccess ? theme.success : theme.primary}>
-            {statusIndicatorState.message}
-          </span>
-        )
+        return <span fg={theme.primary}>{statusIndicatorState.message}</span>
 
       case 'reconnected':
         return <span fg={theme.success}>Reconnected</span>
@@ -211,13 +202,6 @@ export const StatusBar = ({
         return null
 
       case 'idle':
-        if (byok?.provider && byok.model) {
-          const provider =
-            byok.provider === 'openrouter'
-              ? 'OpenRouter'
-              : 'OpenAI-compatible'
-          return <span fg={theme.secondary}>{`BYOK · ${provider} · ${byok.model}`}</span>
-        }
         if (sessionProgress !== null) {
           const isUrgent =
             clock !== null && clock.remainingMs < FREEBUFF_COUNTDOWN_VISIBLE_MS

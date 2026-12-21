@@ -1,6 +1,7 @@
 import { z } from 'zod/v4'
 import { FILE_UPLOAD_BASE64_MAX, validFileUploadData } from './file-upload'
-import { BACKGROUND_TASK_ID } from './hosted-tasks'
+
+const BACKGROUND_TASK_ID = /^[a-zA-Z0-9_.:-]{1,128}$/
 
 const id = z.string().regex(/^[a-zA-Z0-9_-]{1,120}$/)
 const scope = { projectId: id, threadId: id }

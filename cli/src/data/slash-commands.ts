@@ -18,7 +18,6 @@ export interface SlashCommand {
 }
 
 export const SLASH_COMMANDS: SlashCommand[] = [
-  { id: 'import', label: 'import', description: 'Review and import your Claude Code, Codex, or Cursor settings' },
   {
     id: 'help',
     label: 'help',
@@ -100,11 +99,6 @@ export const SLASH_COMMANDS: SlashCommand[] = [
     aliases: ['export-chat'],
   },
   {
-    id: 'feedback',
-    label: 'feedback',
-    description: 'Share general feedback about Freebuff',
-  },
-  {
     id: 'bash',
     label: 'bash',
     description: 'Enter bash mode ("!" at beginning enters bash mode)',
@@ -114,12 +108,6 @@ export const SLASH_COMMANDS: SlashCommand[] = [
     id: 'theme:toggle',
     label: 'theme:toggle',
     description: 'Toggle between light and dark mode',
-  },
-  {
-    id: 'byok',
-    label: 'byok',
-    description: 'Manage direct OpenRouter or OpenAI-compatible inference',
-    aliases: ['provider'],
   },
   {
     id: 'model',

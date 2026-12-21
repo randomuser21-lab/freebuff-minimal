@@ -8,7 +8,6 @@ import {
   getUserAgentDefinitions,
   loadAgentDefinitions,
 } from '../utils/local-agent-registry'
-import { hasSelectedByokConnection } from '../utils/byok'
 import { logger } from '../utils/logger'
 
 import type { AgentDefinition } from '@codebuff/sdk'
@@ -22,10 +21,6 @@ export type ValidationCheckResult = {
   success: boolean
   errors: ValidationError[]
 }
-
-/** BYOK runs validate local agent definitions without sending them to Freebuff. */
-export const shouldValidateAgentsRemotely = (): boolean =>
-  !hasSelectedByokConnection()
 
 type AgentValidationResult = Awaited<ReturnType<typeof validateAgents>>
 
@@ -99,9 +94,7 @@ export const validateSelectedAgentDefinitions = async (
 ): Promise<AgentValidationResult> => {
   const userAgentDefinitions =
     options?.userAgentDefinitions ?? getUserAgentDefinitions()
-  const remote =
-    userAgentDefinitions.length > 0 &&
-    shouldValidateAgentsRemotely()
+  const remote = userAgentDefinitions.length > 0
 
   if (!remote) {
     return cachedValidation({ local: agentDefinitions }, () =>

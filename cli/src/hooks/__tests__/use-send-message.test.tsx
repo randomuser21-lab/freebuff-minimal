@@ -16,7 +16,6 @@ import { setProjectRoot, tryGetProjectRoot } from '../../project-files'
 import { useChatStore } from '../../state/chat-store'
 import { freebuffChatModel } from '../../state/freebuff-chat-store'
 import { useFreebuffSessionStore } from '../../state/freebuff-session-store'
-import { useByokSelectionStore } from '../../utils/byok'
 import { stopActiveRun } from '../../utils/active-run'
 import {
   __resetLocalAgentRegistryForTests,
@@ -178,8 +177,6 @@ beforeEach(() => {
   useChatStore.getState().reset()
   // A live session on the chat's model, so a send runs instead of waiting on
   // admission (freebuffChatNeedsAdmission).
-  // Freebuff's own source, whatever BYOK selection the settings file holds.
-  useByokSelectionStore.setState({ selected: undefined })
   useFreebuffSessionStore.setState({
     session: { status: 'active', model: freebuffChatModel() } as never,
   })

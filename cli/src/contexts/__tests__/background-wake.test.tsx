@@ -18,8 +18,6 @@ import { useFreebuffModelStore } from '../../state/freebuff-model-store'
 import { useFreebuffSessionStore } from '../../state/freebuff-session-store'
 import { stopActiveRun } from '../../utils/active-run'
 import * as auth from '../../utils/auth'
-import { useByokSelectionStore } from '../../utils/byok'
-import * as byok from '../../utils/byok'
 import * as client from '../../utils/codebuff-client'
 import { getSystemMessage } from '../../utils/message-history'
 import { setChatDirOverrideForTesting } from '../../utils/run-state-storage'
@@ -187,7 +185,6 @@ if (process.env.BACKGROUND_WAKE_TEST !== '1') {
       pickerOpen: false,
     })
     setSession('active')
-    useByokSelectionStore.setState({ selected: undefined, setupOpen: false })
     spyOn(client, 'getCodebuffClient').mockResolvedValue({
       run: (options: RunOptions) =>
         new Promise<RunState>((resolve) => {
@@ -396,7 +393,7 @@ if (process.env.BACKGROUND_WAKE_TEST !== '1') {
       onSettled: () => {},
     }) as any
 
-  test('sponsored and own-key runs are promised no wake', async () => {
+  test('sponsored runs are promised no wake', async () => {
     void runtime.sendMessage({
       content: '',
       agentMode: 'LITE',
@@ -405,35 +402,6 @@ if (process.env.BACKGROUND_WAKE_TEST !== '1') {
     await until(() => runs.length === 1)
     expect(runs[0]!.options.onBackgroundCommandExit).toBeUndefined()
     await finish(runs[0]!)
-    const selected = { id: 'c', revision: 1, provider: 'openrouter' as const }
-    const resolved = spyOn(byok, 'resolveByokConnection').mockResolvedValue({
-      ...selected,
-      model: 'm',
-    } as any)
-    try {
-      flushSync(() => useByokSelectionStore.setState({ selected }))
-      const own = await send('on my key')
-      expect(own.options.onBackgroundCommandExit).toBeUndefined()
-      await finish(own)
-    } finally {
-      resolved.mockRestore()
-    }
-  })
-
-  test('an own-key chat sends no wake left by a Freebuff run', async () => {
-    const first = await send('build it')
-    const command = await background(first, waiting('a'))
-    await finish(first)
-    flushSync(() =>
-      useByokSelectionStore.setState({
-        selected: { id: 'c', revision: 1, provider: 'openrouter' },
-      }),
-    )
-    release('a')
-    await command.reported()
-    await settle()
-    expect(anchors()).toHaveLength(0)
-    expect(runs).toHaveLength(1)
   })
 
   for (const said of [undefined, false, 'true'])

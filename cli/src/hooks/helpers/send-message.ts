@@ -328,7 +328,7 @@ export const handleRunCompletion = (params: {
   aiMessageId: string
   wasAbortedByUser: boolean
   /** Immutable inference source captured when this run started. */
-  isByokRun?: boolean
+  isSponsoredRun?: boolean
   /** Whether the run streamed any content before finishing. A freebuff gate
    *  rejection with no content means the prompt was consumed unprocessed —
    *  surfaced as an inline error instead of silently looking sent. */
@@ -348,7 +348,7 @@ export const handleRunCompletion = (params: {
     timerController,
     updater,
     wasAbortedByUser,
-    isByokRun = false,
+    isSponsoredRun = false,
     setStreamStatus,
     setCanProcessQueue,
     updateChainInProgress,
@@ -388,13 +388,13 @@ export const handleRunCompletion = (params: {
   if (output.type === 'error') {
     // COD-757: the failure's class and time only, never its text.
     noteAdTurnFailure(output.message)
-    if (!isByokRun && isFreebuffProviderUsageError(output)) {
+    if (!isSponsoredRun && isFreebuffProviderUsageError(output)) {
       updater.setError(FREEBUFF_PROVIDER_USAGE_MESSAGE)
       finalizeAfterError()
       return
     }
 
-    if (!isByokRun && isFreeModeUnavailableError(output)) {
+    if (!isSponsoredRun && isFreeModeUnavailableError(output)) {
       updater.setError(getFreeModeUnavailableErrorMessage(output))
       markFreebuffSessionCountryBlocked(
         getCountryBlockFromFreeModeError(output) ?? {
@@ -406,7 +406,7 @@ export const handleRunCompletion = (params: {
     }
 
     const gateKind = getFreebuffGateErrorKind(output)
-    if (!isByokRun && gateKind) {
+    if (!isSponsoredRun && gateKind) {
       handleFreebuffGateError(gateKind, updater, {
         messageWasDropped: params.hasReceivedContent === false,
         isWake: params.isWake,
@@ -416,7 +416,7 @@ export const handleRunCompletion = (params: {
       return
     }
 
-    const freebuffRateLimitMessage = !isByokRun
+    const freebuffRateLimitMessage = !isSponsoredRun
       ? getFreebuffRateLimitErrorMessage(output)
       : null
     if (freebuffRateLimitMessage && !params.isWake) {
@@ -475,7 +475,7 @@ export const handleRunError = (params: {
   /** See handleRunCompletion — flags an unprocessed prompt on gate errors. */
   hasReceivedContent?: boolean
   /** Immutable inference source captured when this run started. */
-  isByokRun?: boolean
+  isSponsoredRun?: boolean
   /** See handleRunCompletion. */
   isWake?: boolean
 }) => {
@@ -490,7 +490,7 @@ export const handleRunError = (params: {
     isProcessingQueueRef,
     isQueuePausedRef,
     hasReceivedContent,
-    isByokRun = false,
+    isSponsoredRun = false,
   } = params
 
   const errorInfo = getErrorObject(error, { includeRawError: true })
@@ -510,12 +510,12 @@ export const handleRunError = (params: {
   })
   timerController.stop('error')
 
-  if (!isByokRun && isFreebuffProviderUsageError(error)) {
+  if (!isSponsoredRun && isFreebuffProviderUsageError(error)) {
     updater.setError(FREEBUFF_PROVIDER_USAGE_MESSAGE)
     return
   }
 
-  if (!isByokRun && isFreeModeUnavailableError(error)) {
+  if (!isSponsoredRun && isFreeModeUnavailableError(error)) {
     updater.setError(getFreeModeUnavailableErrorMessage(error))
     markFreebuffSessionCountryBlocked(
       getCountryBlockFromFreeModeError(error) ?? {
@@ -526,7 +526,7 @@ export const handleRunError = (params: {
   }
 
   const gateKind = getFreebuffGateErrorKind(error)
-  if (!isByokRun && gateKind) {
+  if (!isSponsoredRun && gateKind) {
     handleFreebuffGateError(gateKind, updater, {
       messageWasDropped: hasReceivedContent === false,
       isWake: params.isWake,
@@ -540,7 +540,7 @@ export const handleRunError = (params: {
     return
   }
 
-  const freebuffRateLimitMessage = !isByokRun
+  const freebuffRateLimitMessage = !isSponsoredRun
     ? getFreebuffRateLimitErrorMessage(error)
     : null
   if (freebuffRateLimitMessage) {

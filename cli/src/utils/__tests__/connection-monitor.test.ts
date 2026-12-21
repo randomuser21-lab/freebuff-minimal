@@ -266,9 +266,8 @@ describe('connection-monitor', () => {
   })
 
   test('unsubscribing the last listener pauses the loop — no more probes once it is scheduled', async () => {
-    // Regression test for a bug flagged on PR #5229: unsubscribing (e.g. a BYOK session's
-    // `useConnectionStatus` taking its early return) only removed the listener. The scheduled
-    // tick kept firing forever with nobody listening.
+    // Regression test for a bug flagged on PR #5229: unsubscribing only removed
+    // the listener. The scheduled tick kept firing forever with nobody listening.
     const checkConnection = mock(async () => true)
     const monitor = createConnectionMonitor({ checkConnection })
 

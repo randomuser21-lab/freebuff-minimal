@@ -7,7 +7,6 @@ import React from 'react'
 import { Button } from './button'
 import { ClickableTitleBox } from './clickable-title-box'
 import { MultipleChoiceForm } from './ask-user'
-import { FeedbackContainer } from './feedback-container'
 import { InputModeBanner } from './input-mode-banner'
 import { MultilineInput, type MultilineInputHandle } from './multiline-input'
 import { SponsoredAccountPrompt } from './sponsored-account-prompt'
@@ -68,10 +67,6 @@ interface ChatInputBarProps {
   onQueuePreviewClick?: () => void
   isCompactHeight: boolean
 
-  // Feedback mode
-  feedbackMode: boolean
-  handleExitFeedback: () => void
-
   // Handlers
   handleSubmit: () => Promise<void>
   onPaste: (fallbackText?: string) => void
@@ -103,8 +98,6 @@ export const ChatInputBar = ({
   inputBoxTitle,
   onQueuePreviewClick,
   isCompactHeight,
-  feedbackMode,
-  handleExitFeedback,
   handleSubmit,
   onPaste,
   onInterruptStream,
@@ -137,7 +130,6 @@ export const ChatInputBar = ({
   const hasAnyPreview = hasSuggestionMenu
   const composerVisible =
     !sponsoredAccountAsk &&
-    !feedbackMode &&
     !askUserState
   React.useEffect(() => {
     if (composerVisible)
@@ -227,16 +219,6 @@ export const ChatInputBar = ({
           sponsoredRunFor(getProjectRoot()).answerAccountStep(answer)
         }
         onInterrupt={onInterruptStream}
-      />
-    )
-  }
-
-  if (feedbackMode) {
-    return (
-      <FeedbackContainer
-        inputRef={inputRef}
-        onExitFeedback={handleExitFeedback}
-        width={separatorWidth}
       />
     )
   }
@@ -427,7 +409,7 @@ export const ChatInputBar = ({
             onTypedText={recordComposerTyped}
             onKeyIntercept={handleKeyIntercept}
             placeholder={effectivePlaceholder}
-            focused={inputFocused && !feedbackMode}
+            focused={inputFocused}
             maxHeight={compactMaxHeight}
             ref={inputRef}
             cursorPosition={cursorPosition}
@@ -524,7 +506,7 @@ export const ChatInputBar = ({
                 onTypedText={recordComposerTyped}
                 onKeyIntercept={handleKeyIntercept}
                 placeholder={effectivePlaceholder}
-                focused={inputFocused && !feedbackMode}
+                focused={inputFocused}
                 maxHeight={Math.floor(terminalHeight / 2)}
                 ref={inputRef}
                 cursorPosition={cursorPosition}

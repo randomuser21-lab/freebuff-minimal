@@ -22,7 +22,6 @@ import {
 } from '../utils/markdown-renderer'
 
 import type { ChatMessage } from '../types/chat'
-import type { FeedbackCategory } from '@codebuff/common/constants/feedback'
 
 interface AgentChildrenGridProps {
   agentChildren: ChatMessage[]
@@ -116,25 +115,8 @@ export const MessageWithAgents = memo(
         })),
       )
 
-    const { onToggleCollapsed, onFeedback, onCloseFeedback } =
-      useMessageBlockStore(
-        useShallow((state) => ({
-          onToggleCollapsed: state.callbacks.onToggleCollapsed,
-          onFeedback: state.callbacks.onFeedback,
-          onCloseFeedback: state.callbacks.onCloseFeedback,
-        })),
-      )
-
-    // Memoize onOpenFeedback to prevent unnecessary re-renders
-    const onOpenFeedback = useCallback(
-      (options?: {
-        category?: FeedbackCategory
-        footerMessage?: string
-        errors?: Array<{ id: string; message: string }>
-      }) => {
-        onFeedback(message.id, options)
-      },
-      [onFeedback, message.id],
+    const onToggleCollapsed = useMessageBlockStore(
+      (state) => state.callbacks.onToggleCollapsed,
     )
 
     const contentBoxStyle = useMemo(
@@ -259,11 +241,8 @@ export const MessageWithAgents = memo(
                   availableWidth={availableWidth}
                   markdownPalette={markdownPalette!}
                   onToggleCollapsed={onToggleCollapsed}
-                  onFeedback={onFeedback}
-                  onCloseFeedback={onCloseFeedback}
                   validationErrors={message.validationErrors}
                   userError={message.userError}
-                  onOpenFeedback={onOpenFeedback}
                   attachments={message.attachments}
                   textAttachments={message.textAttachments}
                   fileAttachments={message.fileAttachments}
@@ -291,11 +270,8 @@ export const MessageWithAgents = memo(
                 availableWidth={availableWidth}
                 markdownPalette={markdownPalette!}
                 onToggleCollapsed={onToggleCollapsed}
-                onFeedback={onFeedback}
-                onCloseFeedback={onCloseFeedback}
                 validationErrors={message.validationErrors}
                 userError={message.userError}
-                onOpenFeedback={onOpenFeedback}
                 attachments={message.attachments}
                 textAttachments={message.textAttachments}
                 fileAttachments={message.fileAttachments}

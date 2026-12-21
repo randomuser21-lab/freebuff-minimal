@@ -22,9 +22,6 @@ export type ChatKeyboardState = {
   isStreaming: boolean
   isWaitingForResponse: boolean
 
-  // Feedback mode
-  feedbackMode: boolean
-
   // Focus state
   focusedAgentId: string | null
 
@@ -91,8 +88,6 @@ export type ChatKeyboardState = {
 export type ChatKeyboardAction =
   // Mode actions
   | { type: 'exit-input-mode' }
-  | { type: 'exit-feedback-mode' }
-  | { type: 'clear-feedback-input' }
 
   // Input actions
   | { type: 'clear-input' }
@@ -185,22 +180,6 @@ export function resolveChatKeyboardAction(
   const inHistoryDraft =
     state.inputValue.length === 0 || state.lastEditDueToNav
 
-  // Priority 1: Feedback mode - block global keys except Escape/Ctrl-C/Ctrl-V
-  if (state.feedbackMode) {
-    if (isEscape) {
-      return { type: 'exit-feedback-mode' }
-    }
-    if (isCtrlC) {
-      return state.inputValue.length === 0
-        ? { type: 'exit-feedback-mode' }
-        : { type: 'clear-feedback-input' }
-    }
-    if (isCtrlV) {
-      return { type: 'paste' }
-    }
-    return { type: 'none' }
-  }
-
   // Priority 1.5: The sponsor dock's detail panel (COD-457).
   //
   // Escape is claimed here and NOWHERE ELSE, and only while the panel is
@@ -208,8 +187,8 @@ export function resolveChatKeyboardAction(
   // meanings below untouched, which is the acceptance criterion. It sits above
   // priority 2 and priority 4 deliberately: a user pressing Escape at an open
   // panel means "close this", not "exit the mode" and not "interrupt the run".
-  // It sits BELOW the out-of-credits and feedback takeovers, which own the
-  // whole keyboard while they are up.
+  // It sits BELOW the out-of-credits takeover, which owns the whole keyboard
+  // while it is up.
   //
   // The chord is Ctrl+O: verified unclaimed across every `useKeyboard`
   // consumer and inert in the composer (`getPrintableKeySequence` returns null
@@ -454,7 +433,6 @@ export function createDefaultChatKeyboardState(): ChatKeyboardState {
     cursorPosition: 0,
     isStreaming: false,
     isWaitingForResponse: false,
-    feedbackMode: false,
     focusedAgentId: null,
     slashMenuActive: false,
     mentionMenuActive: false,

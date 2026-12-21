@@ -527,7 +527,7 @@ describe('handleRunCompletion', () => {
         updater,
         aiMessageId: 'ai-1',
         wasAbortedByUser: false,
-        isByokRun: false,
+        isSponsoredRun: false,
         setStreamStatus: () => {},
         setCanProcessQueue: () => {},
         updateChainInProgress: () => {},
@@ -539,7 +539,7 @@ describe('handleRunCompletion', () => {
     }
   })
 
-  test('BYOK completion 429 preserves the provider message', () => {
+  test('Sponsored completion 429 preserves the provider message', () => {
     let messages = createBaseMessages()
     const updater = createBatchedMessageUpdater('ai-1', (fn: any) => {
       messages = fn(messages)
@@ -560,7 +560,7 @@ describe('handleRunCompletion', () => {
       updater,
       aiMessageId: 'ai-1',
       wasAbortedByUser: false,
-      isByokRun: true,
+      isSponsoredRun: true,
       setStreamStatus: () => {},
       setCanProcessQueue: () => {},
       updateChainInProgress: () => {},
@@ -569,7 +569,7 @@ describe('handleRunCompletion', () => {
     expect(messages[0]?.userError).toBe('Provider rate limit exceeded')
   })
 
-  test('BYOK completion 402 preserves the provider message and leaves the composer usable', () => {
+  test('Sponsored completion 402 preserves the provider message and leaves the composer usable', () => {
     let messages = createBaseMessages()
     const timerController = createMockTimerController()
     const updater = createBatchedMessageUpdater('ai-1', (fn: any) => {
@@ -598,7 +598,7 @@ describe('handleRunCompletion', () => {
         updater,
         aiMessageId: 'ai-1',
         wasAbortedByUser: false,
-        isByokRun: true,
+        isSponsoredRun: true,
         setStreamStatus: () => {},
         setCanProcessQueue: () => {},
         updateChainInProgress: () => {},
@@ -971,7 +971,7 @@ describe('handleRunError', () => {
     expect(timerController.stopCalls).toContain('error')
   })
 
-  test('BYOK thrown 429 preserves the provider message', () => {
+  test('Sponsored thrown 429 preserves the provider message', () => {
     let messages = createBaseMessages()
     const updater = createBatchedMessageUpdater('ai-1', (fn: any) => {
       messages = fn(messages)
@@ -990,13 +990,13 @@ describe('handleRunError', () => {
       setStreamStatus: () => {},
       setCanProcessQueue: () => {},
       updateChainInProgress: () => {},
-      isByokRun: true,
+      isSponsoredRun: true,
     })
 
     expect(messages[0]?.userError).toBe('Provider rate limit exceeded')
   })
 
-  test('BYOK thrown 401 preserves the provider key guidance instead of Freebuff billing text', () => {
+  test('Sponsored thrown 401 preserves the provider key guidance instead of Freebuff billing text', () => {
     let messages = createBaseMessages()
     const updater = createBatchedMessageUpdater('ai-1', (fn: any) => {
       messages = fn(messages)
@@ -1008,7 +1008,7 @@ describe('handleRunError', () => {
     })
 
     handleRunError({
-      error: Object.assign(new Error('BYOK provider rejected the API key (HTTP 401). Check or replace the key.'), {
+      error: Object.assign(new Error('Provider rejected the API key (HTTP 401). Check or replace the key.'), {
         statusCode: 401,
       }),
       timerController: createMockTimerController(),
@@ -1017,7 +1017,7 @@ describe('handleRunError', () => {
       setStreamStatus: () => {},
       setCanProcessQueue: () => {},
       updateChainInProgress: () => {},
-      isByokRun: true,
+      isSponsoredRun: true,
     })
 
     expect(messages[0]?.userError).toContain('Check or replace the key')
@@ -1025,7 +1025,7 @@ describe('handleRunError', () => {
     expect(setInputModeMock).not.toHaveBeenCalled()
   })
 
-  test('BYOK network failure restores the send state for a retry', () => {
+  test('Sponsored network failure restores the send state for a retry', () => {
     let messages = createBaseMessages()
     let streamStatus: StreamStatus = 'streaming'
     let canProcessQueue = false
@@ -1036,14 +1036,14 @@ describe('handleRunError', () => {
     })
 
     handleRunError({
-      error: new Error('Could not connect to the BYOK provider. Check the provider URL and network connection, then retry.'),
+      error: new Error('Could not connect to the provider. Check the provider URL and network connection, then retry.'),
       timerController: createMockTimerController(),
       updater,
       setIsRetrying: (value) => { isRetrying = value },
       setStreamStatus: (value: StreamStatus) => { streamStatus = value },
       setCanProcessQueue: (value: boolean) => { canProcessQueue = value },
       updateChainInProgress: (value: boolean) => { chainInProgress = value },
-      isByokRun: true,
+      isSponsoredRun: true,
     })
 
     expect(messages[0]?.userError).toContain('network connection')
@@ -1053,7 +1053,7 @@ describe('handleRunError', () => {
     expect(isRetrying).toBe(false)
   })
 
-  test('BYOK thrown 402 preserves the provider message and leaves the composer usable', () => {
+  test('Sponsored thrown 402 preserves the provider message and leaves the composer usable', () => {
     let messages = createBaseMessages()
     const timerController = createMockTimerController()
     const updater = createBatchedMessageUpdater('ai-1', (fn: any) => {
@@ -1073,7 +1073,7 @@ describe('handleRunError', () => {
       setStreamStatus: () => {},
       setCanProcessQueue: () => {},
       updateChainInProgress: () => {},
-      isByokRun: true,
+      isSponsoredRun: true,
     })
 
     expect(messages[0]?.userError).toContain('Provider quota exhausted')
@@ -1100,7 +1100,7 @@ describe('handleRunError', () => {
       setStreamStatus: () => {},
       setCanProcessQueue: () => {},
       updateChainInProgress: () => {},
-      isByokRun: false,
+      isSponsoredRun: false,
     })
 
     expect(setInputModeMock).not.toHaveBeenCalled()
