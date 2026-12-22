@@ -143,9 +143,10 @@ async function main() {
     env: process.env,
   })
 
-  // Ensure SDK assets exist before compiling the CLI
+  // Ensure SDK assets exist before compiling the CLI. The CLI only consumes
+  // the JS bundles and runtime assets, so skip declaration bundling.
   log('Building SDK dependencies...')
-  runCommand('bun', ['run', '--cwd', '../sdk', 'build'], {
+  runCommand('bun', ['run', '--cwd', '../sdk', 'build', '--no-types'], {
     cwd: cliRoot,
     env: process.env,
   })

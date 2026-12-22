@@ -11,7 +11,7 @@ English | [简体中文](./README.zh-CN.md)
 | Product | What it does | Get started |
 | --- | --- | --- |
 | **Freebuff Desktop** | Run parallel coding agents locally on macOS, Windows, and Linux | [Download Freebuff Desktop](https://freebuff.com) |
-| **Freebuff Code & CLI** | Code from desktop, phone, or any terminal beside your editor (`npm install -g freebuff`) | [Explore Freebuff Code](https://freebuff.com/code) |
+| **Freebuff Code & CLI** | Code from desktop, phone, or any terminal beside your editor (fork: `curl -fsSL https://raw.githubusercontent.com/randomuser21-lab/freebuff-minimal/main/install.sh \| sh`) | [Explore Freebuff Code](https://freebuff.com/code) |
 | **Freebuff Browser Workspace** | Code, build and deploy apps, and chat with AI in your browser with zero install | [Open in browser](https://freebuff.com/app) |
 | **Freebuff Website & App Builder** | Build and host full-stack apps and websites for free with sign-in and a built-in database | [Build a website](https://freebuff.com/website-builder) |
 | **Freebuff Chat** | Research, plan, and create editable docs, spreadsheets, dashboards, and slide decks | [Start a chat](https://freebuff.com/chat) |
@@ -24,10 +24,13 @@ The Freebuff apps for iOS and Android let you follow and continue your chats fro
 Run Freebuff in any project from your terminal:
 
 ```bash
-npm install -g freebuff
+curl -fsSL https://raw.githubusercontent.com/randomuser21-lab/freebuff-minimal/main/install.sh | sh
 cd ~/my-project
 freebuff
 ```
+
+This installs the `randomuser21-lab/freebuff-minimal` fork. It does not
+auto-update; re-run the same `curl` command to update the fork build.
 
 Then describe what you want. Freebuff finds the relevant files, makes changes, and runs the checks that matter for your project. See the full [Freebuff documentation](https://freebuff.com/docs) ([docs mirror](https://docs.freebuff.page/)) for desktop, CLI, GitHub, skills, MCP servers, and deployment guides.
 
@@ -94,8 +97,8 @@ Local development requires Docker and a configured `.env.local`; see the
 [Contributing Guide](./CONTRIBUTING.md) before starting the services.
 
 ```bash
-git clone https://github.com/CodebuffAI/freebuff.git
-cd freebuff
+git clone https://github.com/randomuser21-lab/freebuff-minimal.git
+cd freebuff-minimal
 bun install
 bun up
 ```
@@ -120,6 +123,5 @@ Freebuff runs on the open multi-agent framework in this repository. The framewor
 - [Freebuff Website Builder](https://freebuff.com/website-builder)
 - [Buffy Personal AI Assistant](https://freebuff.com/buffy)
 - [Trust & safety](https://freebuff.com/trust)
-- [npm package (`freebuff`)](https://www.npmjs.com/package/freebuff)
-- [GitHub](https://github.com/CodebuffAI/freebuff)
+- [GitHub Fork](https://github.com/randomuser21-lab/freebuff-minimal)
 - [Discord](https://discord.gg/yXG3w7wxfs)

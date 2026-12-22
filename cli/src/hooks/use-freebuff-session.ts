@@ -32,8 +32,6 @@ import {
 import { logger } from '../utils/logger'
 import {
   consumeCrashedFreebuffSession,
-  consumeFreebuffSessionRelaunch,
-  forgetCrashRecordsFor,
   forgetLiveFreebuffSession,
   recordLiveFreebuffSession,
 } from '../utils/freebuff-session-relaunch'
@@ -603,14 +601,12 @@ export function useFreebuffSession({
     let restartGeneration = 0
     let consecutiveFailures = 0
     let protocolRefreshPending = false
-    // An update restart hands its claim over explicitly; a crash leaves only
-    // the dead process's record. Either way the hour already bought resumes.
-    const updateHandoff = consumeFreebuffSessionRelaunch(token)
-    if (updateHandoff) forgetCrashRecordsFor(updateHandoff.instanceId)
-    const relaunch = updateHandoff ?? consumeCrashedFreebuffSession(token)
+    // A crash leaves only the dead process's record. The hour already bought
+    // resumes instead of buying another one.
+    const relaunch = consumeCrashedFreebuffSession(token)
     if (relaunch) {
       logger.info(
-        { model: relaunch.model, via: updateHandoff ? 'update' : 'crash' },
+        { model: relaunch.model, via: 'crash' },
         '[freebuff-session] resuming the hour a previous CLI left behind',
       )
     }
@@ -641,9 +637,9 @@ export function useFreebuffSession({
         if (directory.catalog)
           attemptedModel = directory.row(relaunch.model)?.key ?? relaunch.model
       })
-    // Cross-protocol update restart: an old launcher replaced a pre-multi-
-    // session binary (0.0.196 and earlier), which kept its LEGACY hour for the
-    // relaunch but could leave no `cli:` handoff. The first tick probes that
+    // Legacy binary recovery: a previous pre-multi-session binary (0.0.196
+    // and earlier) kept its LEGACY hour but left no `cli:` crash record. The
+    // first tick probes that
     // instance with a legacy GET; if this account holds it, active, the
     // startup takeover below rotates it on the same expiry (no purchase) and
     // the session stays legacy until a restart (end, rejoin, model switch)

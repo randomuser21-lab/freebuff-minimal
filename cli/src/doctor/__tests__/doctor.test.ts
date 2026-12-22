@@ -6,7 +6,7 @@ import path from 'path'
 import { createRedactor } from '@codebuff/common/doctor/redact'
 
 import {
-  authFindings, binaryFindings, commandsOnPath, historyFindings, installFindings, leftoverFindings, logFindings,
+  authFindings, binaryFindings, commandsOnPath, historyFindings, leftoverFindings, logFindings,
   nodeFindings, shadowingFindings,
 } from '../checks'
 import { buildDoctorReport, formatDoctorReport, parseDoctorArgs } from '../run-doctor'
@@ -22,14 +22,6 @@ function scratch() {
 afterEach(() => { for (const dir of dirs.splice(0)) fs.rmSync(dir, { recursive: true, force: true }) })
 
 describe('install', () => {
-  test('an outdated version and an old npm launcher', () => {
-    const found = installFindings({ version: '0.2.30', latest: '0.2.35', launcherVersion: '0.2.10', packageName: 'freebuff' })
-    expect(found.map(f => f.id)).toEqual(['install.outdated', 'install.old-launcher'])
-    expect(found[0]!.steps.join(' ')).toContain('npm install -g freebuff@latest')
-    expect(installFindings({ version: '0.2.35', latest: '0.2.35', launcherVersion: null, packageName: 'freebuff' })[0]!.id).toBe('install.current')
-    expect(installFindings({ version: 'dev', latest: '9.9.9', launcherVersion: null, packageName: 'freebuff' })).toEqual([])
-  })
-
   test('an empty or non-executable downloaded binary', async () => {
     const dir = scratch()
     fs.writeFileSync(path.join(dir, 'freebuff'), '')
@@ -118,7 +110,7 @@ describe('command', () => {
     const configDir = scratch()
     const report = await buildDoctorReport({
       includePaths: false, version: '0.2.35', packageName: 'freebuff', configDir, apiUrl: 'https://api.example.test',
-      launcherVersion: null, cwd: configDir, env: {}, platform: 'linux',
+      cwd: configDir, env: {}, platform: 'linux',
       fetch: async () => { throw Object.assign(new Error('getaddrinfo ENOTFOUND'), { code: 'ENOTFOUND' }) },
       run: async () => ({ code: 1, stdout: '', stderr: '' }),
     })
@@ -135,7 +127,7 @@ describe('command', () => {
   test('--help prints usage and exits 0', async () => {
     let out = ''
     const code = await runDoctorCommand({ argv: ['bun', 'freebuff', 'doctor', '--help'], packageName: 'freebuff', version: '0.2.35',
-      configDir: scratch(), apiUrl: 'https://api.example.test', launcherVersion: null, write: text => { out += text } })
+      configDir: scratch(), apiUrl: 'https://api.example.test', write: text => { out += text } })
     expect(code).toBe(0)
     expect(out).toContain('Usage: freebuff doctor')
   })

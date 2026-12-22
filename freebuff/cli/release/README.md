@@ -7,8 +7,10 @@ An AI coding agent that runs in your terminal, on [Desktop](https://freebuff.com
 ## Install
 
 ```bash
-npm install -g freebuff
+curl -fsSL https://raw.githubusercontent.com/randomuser21-lab/freebuff-minimal/main/install.sh | sh
 ```
+
+This fork does not auto-update. Re-run the same `curl` command to update.
 
 ## Usage
 
@@ -19,16 +21,15 @@ freebuff
 
 ### Older Intel Macs (without AVX2)
 
-The npm launcher automatically switches to the `darwin-x64-baseline` build if
-the standard Intel binary exits with an illegal-instruction error (`SIGILL`).
-To select that build before the first launch:
+The installer selects the `darwin-x64-baseline` build automatically when the
+CPU has no AVX2. To force a target:
 
 ```bash
-FREEBUFF_BINARY_TARGET=darwin-x64-baseline freebuff
+FREEBUFF_BINARY_TARGET=darwin-x64-baseline curl -fsSL https://raw.githubusercontent.com/randomuser21-lab/freebuff-minimal/main/install.sh | sh
 ```
 
 For manual installation, download `freebuff-darwin-x64-baseline.tar.gz` from the
-[Freebuff CLI releases](https://github.com/CodebuffAI/codebuff-community/releases?q=freebuff-v)
+[fork releases](https://github.com/randomuser21-lab/freebuff-minimal/releases)
 and keep the extracted `freebuff` binary and `tree-sitter.wasm` together.
 
 ## Why Freebuff?
@@ -69,4 +70,4 @@ See the [Privacy Policy](https://freebuff.com/privacy-policy) for complete detai
 - [Freebuff Website Builder](https://freebuff.com/website-builder)
 - [Buffy Personal AI Assistant](https://freebuff.com/buffy)
 - [Trust & safety](https://freebuff.com/trust)
-- [GitHub](https://github.com/CodebuffAI/freebuff)
+- [GitHub Fork](https://github.com/randomuser21-lab/freebuff-minimal)

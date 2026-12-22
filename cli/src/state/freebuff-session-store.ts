@@ -1,11 +1,7 @@
 import { create } from 'zustand'
 
 import { getAuthTokenDetails } from '../utils/auth'
-import { freebuffCliAttemptId } from '../utils/freebuff-session-identity'
-import {
-  forgetLiveFreebuffSession,
-  saveFreebuffSessionForRelaunch,
-} from '../utils/freebuff-session-relaunch'
+import { forgetLiveFreebuffSession } from '../utils/freebuff-session-relaunch'
 import {
   callFreebuffSession,
   holdsLiveFreebuffSlot,
@@ -64,20 +60,6 @@ interface FreebuffSessionStore {
     signal?: AbortSignal,
   ) => Promise<void>
   /**
-   * This process is being replaced by the launcher's update restart: keep the
-   * held slot instead of ending it on the way out. Every later `releaseSlot`
-   * is a no-op, which covers both exit paths — `exitCliCleanly` and the
-   * session hook's unmount cleanup that renderer teardown triggers.
-   *
-   * A multi-session CLI writes a launcher-scoped handoff and reclaims its exact
-   * instance. Legacy trials find a dead local owner and take over its row.
-   * Thus the user keeps the hour they just bought and never sees
-   * the model picker again. Ending it instead dropped them on the picker with
-   * the full price showing: the hour was still reusable server-side, but
-   * nothing said so, and some bought a different model or left.
-   */
-  keepSlotForRelaunch: () => void
-  /**
    * The process is exiting for a reason outside the app (terminal closed,
    * killed, launcher gone): keep an ACTIVE hour the way a crash does, so the
    * next launch resumes it from the live record (multi-session) or the dead
@@ -128,29 +110,6 @@ export const useFreebuffSessionStore = create<FreebuffSessionStore>(
           })
       },
       slotKeptForRelaunch: false,
-      keepSlotForRelaunch: () => {
-        const session = get().session
-        if (
-          freebuffCliAttemptId(
-            instanceOf(session) ?? get().pendingAdmission?.instanceId,
-          )
-        ) {
-          const token = getAuthTokenDetails().token
-          if (
-            session?.status !== 'active' ||
-            !token ||
-            !saveFreebuffSessionForRelaunch(
-              {
-                instanceId: session.instanceId,
-                model: session.model,
-              },
-              token,
-            )
-          )
-            return
-        }
-        set({ slotKeptForRelaunch: true })
-      },
       keepSlotForResume: () => {
         if (get().session?.status !== 'active') return
         set({ slotKeptForRelaunch: true })

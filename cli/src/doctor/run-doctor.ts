@@ -17,7 +17,7 @@ import { processTable } from '@codebuff/common/doctor/node/processes'
 import { getSystemProcessEnv } from '../utils/env'
 
 import {
-  authFindings, binaryFindings, commandsOnPath, historyFindings, installFindings, isPidAlive, latestPublishedVersion,
+  authFindings, binaryFindings, commandsOnPath, historyFindings, isPidAlive,
   leftoverFindings, logFindings, nodeFindings, shadowingFindings,
 } from './checks'
 
@@ -56,7 +56,6 @@ export async function buildDoctorReport(input: {
   packageName: string
   configDir: string
   apiUrl: string
-  launcherVersion: string | null
   cwd: string
   env?: Record<string, string | undefined>
   platform?: NodeJS.Platform
@@ -73,10 +72,13 @@ export async function buildDoctorReport(input: {
   try { username = os.userInfo().username } catch { /* none */ }
   const redact = createRedactor({ home: os.homedir(), username, includePaths: input.includePaths })
   const apiHost = new URL(input.apiUrl).hostname
+  const installDir = env.FREEBUFF_INSTALL_DIR || path.join(os.homedir(), '.local', 'bin')
+  const binaryPaths = [
+    path.join(installDir, platform === 'win32' ? `${input.packageName}.exe` : input.packageName),
+    path.join(input.configDir, platform === 'win32' ? `${input.packageName}.exe` : input.packageName),
+  ]
   const checks: DoctorCheck<Context>[] = [
-    { id: 'install', area: 'install', run: async () => installFindings({ version: input.version, packageName: input.packageName,
-      launcherVersion: input.launcherVersion, latest: await latestPublishedVersion(input.packageName, fetcher) }) },
-    { id: 'binary', area: 'install', run: () => binaryFindings({ configDir: input.configDir, packageName: input.packageName, platform, redact, run }) },
+    { id: 'binary', area: 'install', run: () => binaryFindings({ configDir: input.configDir, installDir, packageName: input.packageName, platform, redact, run }) },
     { id: 'path', area: 'install', run: () => shadowingFindings(input.packageName, commandsOnPath(input.packageName, env, platform), redact) },
     { id: 'leftovers', area: 'install', run: () => leftoverFindings({ configDir: input.configDir, now, isAlive: isPidAlive }) },
     { id: 'node', area: 'install', run: () => nodeFindings({ run, env, platform }) },
@@ -92,11 +94,10 @@ export async function buildDoctorReport(input: {
     } },
     { id: 'processes', area: 'processes', run: async () => {
       const table = await processTable(platform, run)
-      const binary = path.join(input.configDir, input.packageName)
       const pids = new Set(table.map(row => row.pid))
-      const orphans = table.filter(row => row.pid !== process.pid && row.command.startsWith(binary) && (row.ppid === 1 || !pids.has(row.ppid)))
+      const orphans = table.filter(row => row.pid !== process.pid && binaryPaths.some(binary => row.command.startsWith(binary)) && (row.ppid === 1 || !pids.has(row.ppid)))
       return orphans.length ? [finding('processes.orphaned-cli', 'info', 'processes', `${orphans.length} ${input.packageName} process${orphans.length === 1 ? ' is' : 'es are'} left from a closed terminal`,
-        'They keep running after their terminal closed and can hold files an update needs to replace.',
+        'They keep running after their terminal closed and can keep files open or use memory.',
         [`End them in ${platform === 'win32' ? 'Task Manager' : platform === 'darwin' ? 'Activity Monitor' : 'your system monitor'} (process ${orphans.map(o => o.pid).join(', ')}).`])] : []
     } },
     { id: 'git', area: 'git', run: async c => {
@@ -111,7 +112,7 @@ export async function buildDoctorReport(input: {
     { id: 'network', area: 'network', timeoutMs: 10_000, run: async () => endpointFindings(await Promise.all([
       { id: 'api', label: 'the Freebuff API', url: input.apiUrl },
       { id: 'web', label: 'freebuff.com', url: 'https://freebuff.com' },
-      { id: 'npm', label: 'the npm registry (updates)', url: 'https://registry.npmjs.org/' },
+      { id: 'releases', label: 'the fork GitHub releases', url: 'https://github.com/randomuser21-lab/freebuff-minimal/releases' },
     ].map(endpoint => probeEndpoint(endpoint, { fetch: fetcher })))) },
     { id: 'tls', area: 'network', run: async () => [tlsFinding(apiHost, await inspectTls(apiHost))] },
     { id: 'dns', area: 'network', run: () => dnsFindings([apiHost, 'freebuff.com']) },

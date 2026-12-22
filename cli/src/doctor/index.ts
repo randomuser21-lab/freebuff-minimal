@@ -16,7 +16,6 @@ export async function runDoctorCommand(input: {
   version: string
   configDir: string
   apiUrl: string
-  launcherVersion: string | null
   write?: (text: string) => void
 }): Promise<number> {
   const write = input.write ?? (text => process.stdout.write(text))
@@ -28,7 +27,7 @@ export async function runDoctorCommand(input: {
   if (options.format === 'text') write(`Checking this computer (read-only)…\n\n`)
   const report = await buildDoctorReport({
     includePaths: options.includePaths, version: input.version, packageName: input.packageName, configDir: input.configDir,
-    apiUrl: input.apiUrl, launcherVersion: input.launcherVersion, cwd: process.cwd(),
+    apiUrl: input.apiUrl, cwd: process.cwd(),
   })
   write(formatDoctorReport(report, options, input.packageName))
   return report.findings.some(item => item.severity === 'error') ? 1 : 0

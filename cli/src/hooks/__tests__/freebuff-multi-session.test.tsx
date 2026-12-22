@@ -31,7 +31,6 @@ import * as auth from '../../utils/auth'
 import { useFreebuffSessionStore } from '../../state/freebuff-session-store'
 import { useFreebuffModelStore } from '../../state/freebuff-model-store'
 import { freebuffSessionMetadata } from '../../utils/freebuff-session-identity'
-import { consumeFreebuffSessionRelaunch } from '../../utils/freebuff-session-relaunch'
 import * as cli from '../use-freebuff-session'
 
 // Run the controller in its own process, so its module state is fresh.
@@ -392,42 +391,10 @@ if (process.env.CLI_MULTI_SESSION_TEST !== '1') {
     expect(purchases).toBe(0)
   })
 
-  test('an update relaunch resumes only its own launcher-scoped purchase', async () => {
-    const previousPid = process.env.CODEBUFF_LAUNCHER_PID
-    process.env.CODEBUFF_LAUNCHER_PID = '12345'
-    try {
-      rows.set('desktop-sibling', active('desktop-sibling'))
-      await mount()
-      await cli.startFreebuffSession(FREEBUFF_MIMO_V25_MODEL_ID)
-      const original = cli.getFreebuffInstanceId()!
-      useFreebuffSessionStore.getState().keepSlotForRelaunch()
-      await useFreebuffSessionStore.getState().releaseSlot()
-      close!()
-      close = undefined
-      expect(rows.has(original)).toBe(true)
-      expect(requests.filter((r) => r.method === 'DELETE')).toHaveLength(0)
-
-      process.env.CODEBUFF_LAUNCHER_PID = '54321'
-      expect(consumeFreebuffSessionRelaunch('fixture')).toBeUndefined()
-      process.env.CODEBUFF_LAUNCHER_PID = '12345'
-      useFreebuffSessionStore.getState().setSession(null)
-      useFreebuffSessionStore.setState({ slotKeptForRelaunch: false })
-      await mount('active')
-      expect(cli.getFreebuffInstanceId()).toBe(original)
-      expect(purchases).toBe(1)
-      expect(rows.has('desktop-sibling')).toBe(true)
-      expect(consumeFreebuffSessionRelaunch('fixture')).toBeUndefined()
-    } finally {
-      useFreebuffSessionStore.setState({ slotKeptForRelaunch: false })
-      if (previousPid === undefined) delete process.env.CODEBUFF_LAUNCHER_PID
-      else process.env.CODEBUFF_LAUNCHER_PID = previousPid
-    }
-  })
-
   // Discord 2026-09-25: "the CLI crashed ... when manually opened again the
   // freebucks are deducted even though the session was only running for 2
-  // minutes". A crash skips every release and every update handoff; the only
-  // trace is the dead process's live record.
+  // minutes". A crash skips every release; the only trace is the dead
+  // process's live record.
   test('a relaunch after a crash resumes the unexpired hour instead of buying another', async () => {
     rows.set('desktop-sibling', active('desktop-sibling'))
     await mount()

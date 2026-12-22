@@ -272,7 +272,6 @@ async function main(): Promise<void> {
         version: loadPackageVersion(),
         configDir: getConfigDir(),
         apiUrl: getWebsiteUrl(),
-        launcherVersion: getCliEnv().CODEBUFF_LAUNCHER_VERSION?.slice(0, 32) ?? null,
       }),
     )
   }
@@ -359,11 +358,6 @@ async function main(): Promise<void> {
     continueChat,
     initialMode: 'LITE',
     isFreeBuff: true,
-    // The npm wrapper's version, null when not started by one. Wrappers never
-    // update themselves, and only newer ones adopt an update the terminal
-    // closed on, so this splits "pinned build" by install path.
-    launcherVersion:
-      getCliEnv().CODEBUFF_LAUNCHER_VERSION?.slice(0, 32) ?? null,
   })
   // The previous launch died on a fatal error and could only leave a local
   // report on its way out; ship it now (fatal-crash-report.ts).

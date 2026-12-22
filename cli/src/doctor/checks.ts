@@ -17,54 +17,27 @@ type Fs = Pick<typeof fs, 'existsSync' | 'readdirSync' | 'statSync' | 'readFileS
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
 const mb = (bytes: number) => `${Math.max(1, Math.round(bytes / 1024 ** 2))} MB`
 
-export function compareVersions(a: string, b: string) {
-  const parts = (v: string) => v.split(/[.+-]/).map(n => Number.parseInt(n, 10)).map(n => (Number.isFinite(n) ? n : 0))
-  const x = parts(a)
-  const y = parts(b)
-  for (let i = 0; i < Math.max(x.length, y.length); i++) {
-    const d = (x[i] ?? 0) - (y[i] ?? 0)
-    if (d) return Math.sign(d)
-  }
-  return 0
-}
-
 // ---------------------------------------------------------------- install
 
-export function installFindings(input: {
-  version: string
-  latest: string | null
-  launcherVersion: string | null
-  packageName: string
-}): DoctorFinding[] {
-  const out: DoctorFinding[] = []
-  if (input.version === 'dev') return out
-  if (input.latest && compareVersions(input.latest, input.version) > 0)
-    out.push(finding('install.outdated', 'warning', 'install', `${input.packageName} ${input.latest} is available (you have ${input.version})`,
-      'Many problems are already fixed in the current version.',
-      [`Quit ${input.packageName} and start it again: the launcher installs the update when it starts.`,
-        `If it stays on ${input.version}, run \`npm install -g ${input.packageName}@latest\`.`]))
-  else if (input.latest)
-    out.push(finding('install.current', 'ok', 'install', `${input.packageName} is up to date`, `Version ${input.version}.`))
-  if (input.launcherVersion && input.latest && compareVersions(input.latest, input.launcherVersion) > 0 && compareVersions(input.version, input.launcherVersion) > 0)
-    out.push(finding('install.old-launcher', 'info', 'install', 'The npm launcher is older than the app it starts',
-      `The launcher installed with npm (${input.launcherVersion}) never updates itself. Newer launchers recover from more update failures.`,
-      [`Run \`npm install -g ${input.packageName}@latest\`.`]))
-  return out
-}
-
-/** The binary the launcher downloads into the config folder: present, non-empty, runnable. */
-export async function binaryFindings(input: { configDir: string; packageName: string; platform: string; redact: DoctorRedactor; fs?: Fs; run?: RunCommand }): Promise<DoctorFinding[]> {
+/** The installed binary: present, non-empty, runnable. */
+export async function binaryFindings(input: { configDir: string; installDir?: string; packageName: string; platform: string; redact: DoctorRedactor; fs?: Fs; run?: RunCommand }): Promise<DoctorFinding[]> {
   const files = input.fs ?? fs
-  const binary = path.join(input.configDir, input.platform === 'win32' ? `${input.packageName}.exe` : input.packageName)
-  let stats: fs.Stats
-  try { stats = files.statSync(binary) } catch { return [] } // run from source or another install method
+  const name = input.platform === 'win32' ? `${input.packageName}.exe` : input.packageName
+  const candidates = [input.installDir, input.configDir].filter((dir): dir is string => Boolean(dir))
+  let binary: string | null = null
+  let stats: fs.Stats | null = null
+  for (const dir of candidates) {
+    const candidate = path.join(dir, name)
+    try { stats = files.statSync(candidate); binary = candidate; break } catch { /* try the next install location */ }
+  }
+  if (!binary || !stats) return [] // run from source or another install method
   if (!stats.size)
-    return [finding('install.binary-empty', 'error', 'install', 'The downloaded app is empty',
-      `${input.redact.path(binary)} has no content, usually from a download that was cut off.`,
-      ['Delete that file and start the CLI again; the launcher downloads it again.'])]
+    return [finding('install.binary-empty', 'error', 'install', 'The installed app is empty',
+      `${input.redact.path(binary)} has no content, usually from an incomplete download or copy.`,
+      ['Reinstall the fork build with the curl installer.'])]
   if (input.platform !== 'win32' && !(stats.mode & 0o111))
-    return [finding('install.binary-not-executable', 'error', 'install', 'The downloaded app cannot be run',
-      `${input.redact.path(binary)} is not marked as executable.`, [`Run \`chmod +x ${input.redact.path(binary)}\`, or delete it and start the CLI again.`])]
+    return [finding('install.binary-not-executable', 'error', 'install', 'The installed app cannot be run',
+      `${input.redact.path(binary)} is not marked as executable.`, [`Run \`chmod +x ${input.redact.path(binary)}\`, or reinstall with the curl installer.`])]
   if (input.platform === 'darwin' && input.run) {
     const quarantine = await input.run('xattr', ['-p', 'com.apple.quarantine', binary], { timeoutMs: 3_000 })
     if (quarantine.code === 0 && quarantine.stdout.trim())
@@ -101,7 +74,7 @@ export function shadowingFindings(name: string, onPath: { found: string[]; repea
   const dirs = [...new Set(onPath.found.map(file => path.dirname(file)))]
   if (dirs.length > 1)
     out.push(finding('install.shadowed', 'warning', 'install', `${plural(dirs.length, 'copy', 'copies')} of \`${name}\` are on your PATH`,
-      `Your shell runs the first one (${redact.path(onPath.found[0]!)}). Updating or reinstalling another copy changes nothing you can run.`,
+      `Your shell runs the first one (${redact.path(onPath.found[0]!)}). Reinstalling or updating another copy changes nothing you can run.`,
       ['Remove the copies you do not use (for example `npm uninstall -g` from the other Node install, or delete the old file).', `Check with \`${process.platform === 'win32' ? 'where' : 'which -a'} ${name}\`.`]))
   if (onPath.repeated)
     out.push(finding('install.path-repeated', 'info', 'install', `${plural(onPath.repeated, 'folder')} appear${onPath.repeated === 1 ? 's' : ''} more than once on your PATH`,
@@ -136,11 +109,11 @@ export function leftoverFindings(input: { configDir: string; now: number; isAliv
   const out: DoctorFinding[] = []
   if (oldCopies || partial)
     out.push(finding('install.leftover-copies', 'info', 'install', `Old app copies and unfinished downloads use ${mb(bytes)}`,
-      `${[oldCopies ? plural(oldCopies, 'replaced copy', 'replaced copies') : '', partial ? plural(partial, 'unfinished download') : ''].filter(Boolean).join(' and ')} are left in the CLI's folder from earlier updates. On Windows a copy still in use cannot be deleted until it exits.`,
+      `${[oldCopies ? plural(oldCopies, 'replaced copy', 'replaced copies') : '', partial ? plural(partial, 'unfinished download') : ''].filter(Boolean).join(' and ')} are left in the CLI's folder by earlier auto-updating launchers. The fork does not download updates in the background, so they can be removed. On Windows a copy still in use cannot be deleted until it exits.`,
       ['Quit every running copy of the CLI, then delete the files ending in `.old.<number>` or `.part` in its config folder.']))
   if (stale)
     out.push(finding('install.stale-download', 'info', 'install', `${plural(stale, 'download folder')} from a process that is gone`,
-      'An update download was interrupted and its folder was left behind. The next update starts over.', ['Delete the `.download-temp-<number>` folders in the CLI\'s config folder.']))
+      'An update download from an earlier auto-updating launcher was interrupted and its folder was left behind.', ['Delete the `.download-temp-<number>` folders in the CLI\'s config folder.']))
   return out
 }
 
@@ -220,7 +193,7 @@ export function historyFindings(input: { configDir: string; now: number; fs?: Fs
     if (!Number.isFinite(at) || input.now - at < 7 * 86_400_000)
       out.push(finding('crash.recent', 'warning', 'state', 'The CLI crashed recently',
         `The last run stopped on a fatal error${typeof crash.errorName === 'string' ? ` (${crash.errorName.slice(0, 60)})` : ''}${typeof crash.crashedVersion === 'string' ? ` in version ${crash.crashedVersion.slice(0, 20)}` : ''}.`,
-        ['Update to the current version.', 'If it happens again, send this report to support.']))
+        ['Reinstall the fork with the curl installer if this keeps happening.', 'If it happens again, send this report to support.']))
   } catch { /* no crash recorded */ }
   return { findings: out, newestLog: newest?.file ?? null }
 }
@@ -237,7 +210,7 @@ export function logFindings(file: string | null, files: Fs = fs): DoctorFinding[
 
 // ---------------------------------------------------------------- Node and npm
 
-/** The npm launcher runs on Node. Its version, and how many Node installs compete on PATH. */
+/** Node is only needed for the optional npm launcher. Its version, and how many Node installs compete on PATH. */
 export async function nodeFindings(input: { run: RunCommand; env: Record<string, string | undefined>; platform: string; fs?: Fs }): Promise<DoctorFinding[]> {
   const out: DoctorFinding[] = []
   const version = await input.run('node', ['--version'], { timeoutMs: 3_000 })
@@ -250,22 +223,13 @@ export async function nodeFindings(input: { run: RunCommand; env: Record<string,
   const nodes = commandsOnPath('node', input.env, input.platform, input.fs).found
   if (new Set(nodes.map(file => path.dirname(file))).size > 1)
     out.push(finding('node.several', 'info', 'install', `${plural(nodes.length, 'Node install')} on your PATH`,
-      'Global packages installed with one Node are invisible to the other, which is a common reason an update "does nothing".',
-      ['Use one Node install (or one version manager), and install the CLI with it.']))
+      'Global packages installed with one Node are invisible to the other, which is a common reason an install "does nothing".',
+      ['Use one Node install (or one version manager).']))
   const registry = input.env.npm_config_registry ?? input.env.NPM_CONFIG_REGISTRY
   if (registry && !/registry\.npmjs\.org/.test(registry))
     out.push(finding('env.npm-registry', 'info', 'environment', 'npm uses a custom registry',
-      'npm_config_registry points at a registry other than npmjs.org. If it mirrors slowly, installs and updates lag behind.', []))
+      'npm_config_registry points at a registry other than npmjs.org. If it mirrors slowly, installs lag behind.', []))
   return out
-}
-
-export async function latestPublishedVersion(packageName: string, fetcher: (url: string, init?: RequestInit) => Promise<Response> = fetch) {
-  try {
-    const response = await fetcher(`https://registry.npmjs.org/${packageName}/latest`, { signal: AbortSignal.timeout(5_000) })
-    if (!response.ok) return null
-    const body = (await response.json()) as { version?: unknown }
-    return typeof body.version === 'string' && /^\d+\.\d+\.\d+/.test(body.version) ? body.version : null
-  } catch { return null }
 }
 
 export function isPidAlive(pid: number) {
