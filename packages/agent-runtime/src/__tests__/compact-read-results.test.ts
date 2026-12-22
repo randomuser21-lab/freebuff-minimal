@@ -15,7 +15,6 @@ import {
 } from '@codebuff/common/util/file-read-limits'
 import { afterEach, expect, it, mock, spyOn } from 'bun:test'
 
-import { byokModelLimits } from '../../../../sdk/src/byok'
 import { loopAgentSteps } from '../run-agent-step'
 import { countTokens, countTokensMessages } from '../util/token-counter'
 import { createToolCallChunk } from './test-utils'
@@ -26,15 +25,18 @@ import type { Message } from '@codebuff/common/types/messages/codebuff-message'
 afterEach(() => mock.restore())
 
 // The reporter's failure shape: a ~9k live request plus an SDK-limited batch
-// of file reads exceeds BYOK's default 25,804-token input threshold. Previously
-// each successful read vanished before inference, so the model could only
-// reread. Fresh results are now bounded before entering history; the model must
-// still see findings and progress. The control uses the same files and history.
+// of file reads exceeds a 32,768-token input threshold. Previously each
+// successful read vanished before inference, so the model could only reread.
+// Fresh results are now bounded before entering history; the model must still
+// see findings and progress. The control uses the same files and history.
 for (const contextWindow of [32768, 131072]) {
-  it(`progresses from reading to writing with a ${contextWindow}-token BYOK window`, async () => {
+  it(`progresses from reading to writing with a ${contextWindow}-token window`, async () => {
     const db = setupDbSpies(createMockDbOperations())
     spyOn(analytics, 'trackEvent').mockImplementation(() => {})
-    const limits = byokModelLimits({ contextWindow })
+    const reservedOutputTokens = Math.min(4096, Math.floor(contextWindow / 4))
+    const limits = {
+      maxContextLength: Math.floor((contextWindow - reservedOutputTokens) * 0.9),
+    }
     const runtime = createTestAgentRuntimeParams()
     const template: AgentTemplate = {
       ...runtime.agentTemplate,

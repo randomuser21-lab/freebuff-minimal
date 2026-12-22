@@ -5,8 +5,6 @@
 
 import path from 'path'
 
-import { BYOK_OPENROUTER_HEADER } from '@codebuff/common/constants/byok'
-import { isFreeMode } from '@codebuff/common/constants/free-agents'
 import {
   FREEBUFF_TURN_SPEND_LIMIT_ERROR_CODE,
   FREEBUFF_TURN_SPEND_LIMIT_MESSAGE,
@@ -17,7 +15,7 @@ import {
   FREEBUFF_SSE_GZIP_RECOVERY_VALUE,
 } from '@codebuff/common/constants/sse-compression'
 import { FREEBUFF_GATE_CODES } from '@codebuff/common/types/freebuff-session'
-import { isAbortError, isFetchIdleTimeoutError, isTransientNetworkError } from '@codebuff/common/util/error'
+import { isTransientNetworkError } from '@codebuff/common/util/error'
 import { gzipOnePass } from '@codebuff/common/util/zlib-one-pass'
 import {
   OpenAICompatibleChatLanguageModel,
@@ -25,28 +23,7 @@ import {
 } from '@codebuff/llm-providers/openai-compatible'
 import { APICallError } from 'ai'
 
-import {
-  byokReasoningReplayRetryBody,
-  byokReasoningRetryBody,
-  byokRequestTransform,
-} from './byok-request'
-import {
-  chatCompletionsJson,
-  chatCompletionsStream,
-  chatGptResponsesBody,
-} from './chatgpt-responses'
-import {
-  CHATGPT_BYOK_PROVIDER,
-  CHATGPT_CODEX_RESPONSES_URL,
-  CHATGPT_ORIGINATOR,
-  CHATGPT_SIGN_IN_AGAIN,
-  ChatGptAuthError,
-  chatGptAccountId,
-} from '../chatgpt'
 import { getWebsiteUrl } from '../constants'
-import { getByokOpenrouterApiKeyFromEnv } from '../env'
-import { ByokConnectionStateError, byokCompletionUrl, byokCredentialVariable } from '../byok'
-import type { ResolvedByokConnection } from '../byok'
 
 import type { LanguageModel } from 'ai'
 
@@ -62,8 +39,6 @@ export interface ModelRequestParams {
   costMode?: string
   /** End user represented by a trusted service-account request. */
   userId?: string
-  /** Direct, run-scoped credential. Never stored on the model or in metadata. */
-  byok?: ResolvedByokConnection
   /** Host-supplied headers per backend request; see CodebuffRequestHeadersProvider. */
   requestHeaders?: CodebuffRequestHeadersProvider
   /** Gzip backend request bodies; see `CodebuffClientOptions.compressRequestBodies`. */
@@ -147,169 +122,6 @@ function requestUrlOf(input: Parameters<typeof globalThis.fetch>[0]): string {
       ? input.toString()
       : input.url
 }
-
-/** Retain recovery classification, never provider messages, URLs or raw causes. */
-export function sanitizeByokTransportError(error: unknown): Error {
-  if (isAbortError(error)) return new DOMException('BYOK request aborted', 'AbortError')
-  const safe = new Error('BYOK provider stream failed')
-  if (isFetchIdleTimeoutError(error)) {
-    Object.assign(safe, { code: 'ETIMEDOUT' })
-  } else if (isTransientNetworkError(error)) {
-    Object.assign(safe, { code: 'ECONNRESET' })
-  }
-  return safe
-}
-
-/** Preserve streaming while removing a credential even when it crosses chunks. */
-export function redactProviderStream(
-  body: ReadableStream<Uint8Array> | null,
-  secret: string,
-): ReadableStream<Uint8Array> | null {
-  if (!body || !secret) return body
-  const decoder = new TextDecoder()
-  const encoder = new TextEncoder()
-  let pending = ''
-  const retain = Math.max(0, secret.length - 1)
-  const redact = (text: string) => text.split(secret).join('[redacted]')
-  const transformed = body.pipeThrough(new TransformStream<Uint8Array, Uint8Array>({
-    transform(chunk, controller) {
-      pending += decoder.decode(chunk, { stream: true })
-      let boundary = Math.max(0, pending.length - retain)
-      // Do not emit the prefix of a complete secret just because its suffix
-      // happens to be in the retained tail. Extend the safe boundary through
-      // every complete match that starts before it, then redact as one unit.
-      for (let start = pending.indexOf(secret); start !== -1; start = pending.indexOf(secret, start + secret.length)) {
-        if (start >= boundary) break
-        boundary = Math.max(boundary, start + secret.length)
-      }
-      controller.enqueue(encoder.encode(redact(pending.slice(0, boundary))))
-      pending = pending.slice(boundary)
-    },
-    flush(controller) {
-      pending += decoder.decode()
-      controller.enqueue(encoder.encode(redact(pending)))
-    },
-  }))
-  const reader = transformed.getReader()
-  return new ReadableStream<Uint8Array>({
-    async pull(controller) {
-      try {
-        const next = await reader.read()
-        if (next.done) controller.close()
-        else controller.enqueue(next.value)
-      } catch (error) {
-        controller.error(sanitizeByokTransportError(error))
-      }
-    },
-    cancel() { return reader.cancel().catch(() => {}) },
-  })
-}
-
-/**
- * Does this provider error body say the MODEL ID is wrong?
- *
- * A mistyped model is the most common BYOK 400/404, and the provider usually
- * says so plainly — DeepSeek answers `The supported API model names are
- * deepseek-flash, deepseek-v4-pro, but you passed deepseek/deepseek-v4-flash`,
- * OpenAI and Groq `The model \`x\` does not exist`, OpenRouter `x is not a
- * valid model ID`. Behind the fixed "request failed (HTTP 400). Check the
- * provider settings" line a user cannot tell that from a malformed request
- * (support email, 2026-09-23: a DeepSeek key that "always" failed on one model
- * id and worked on another). The body is only CLASSIFIED here; its text never
- * reaches the message, which is built from the connection's own model id.
- */
-export function isByokModelIdRejection(body: string): boolean {
-  if (!body) return false
-  // The body is the provider's, so its owner can choose it. One character per
-  // whitespace run keeps the patterns' adjacent `\s*`/`\s+` from backtracking
-  // over a long run: 2,000 spaces after "model" held the event loop for 2 s.
-  const text = body
-    .slice(0, 16_384)
-    .replace(/\s{2,}/g, (run) => (run.includes('\n') ? '\n' : ' '))
-  return BYOK_MODEL_REJECTION_PATTERNS.some((pattern) => pattern.test(text))
-}
-
-/** Each names the MODEL as what is wrong, so an unrelated 400 that merely
- *  mentions a model elsewhere in its body is not reclassified. */
-const BYOK_MODEL_REJECTION_PATTERNS: readonly RegExp[] = [
-  /"code"\s*:\s*"model_not_found"/i,
-  // The model — optionally followed by ONE id token (bare, quoted or
-  // `models/…`) — is itself the subject: "The model `x` does not exist",
-  // "models/gemini-9 is not found", "Model not found". Anything between the id
-  // and the verdict means something else is what failed: "model x: image
-  // input is not supported" is a capability refusal on a valid id, and
-  // calling it a bad id would send the user to fix the wrong thing.
-  /\bmodels?\b\s*[:=]?\s*(?:`[^`\n]{1,120}`|'[^'\n]{1,120}'|\\?"[^"\n]{1,120}?\\?"|[\w./:@+-]{1,120})?\s+(?:is\s+|was\s+)?(?:does not exist|not exist|not found|not supported)\b/i,
-  /\b(?:invalid|unknown|no such|not a valid|unable to access) model\b/i,
-  /\bsupported (?:api )?model(?: name)?s? (?:are|is)\b/i,
-]
-
-const MAX_MODEL_ID_IN_MESSAGE = 120
-
-/** Only OpenRouter's explicit routing-policy refusals warrant account-settings advice.
- * A generic "No endpoints found" can also mean a retired model or an outage. */
-function isOpenRouterSettingsRejection(baseUrl: string, body: string): boolean {
-  try {
-    const url = new URL(baseUrl)
-    if (url.protocol !== 'https:' || !['openrouter.ai', 'eu.openrouter.ai', 'us.openrouter.ai'].includes(url.hostname)) return false
-    const parsed: unknown = JSON.parse(body)
-    if (!parsed || typeof parsed !== 'object' || !('error' in parsed)) return false
-    const error = parsed.error
-    if (!error || typeof error !== 'object' || !('message' in error)) return false
-    const message = error.message
-    return typeof message === 'string' && (
-      /^No allowed providers are available for (?:the )?selected model\b/i.test(message) ||
-      /^No endpoints found matching your (?:data policy|privacy settings|provider preferences)\b/i.test(message)
-    )
-  } catch {
-    return false
-  }
-}
-
-/** A fixed, actionable message for a provider status. Never include upstream
- * response text: gateways commonly echo credential fragments in error bodies.
- * `modelRejected` is a classification of that text (isByokModelIdRejection),
- * and `model` is the connection's own configured id — both ours to show. */
-export function getByokProviderErrorMessage(
-  status: number,
-  detail: {
-    model?: string
-    modelRejected?: boolean
-    openRouterSettingsRejected?: boolean
-    /** The environment variable the key came from, a NAME and never a value. */
-    credentialVariable?: string
-  } = {},
-): string {
-  if (status === 404 && detail.openRouterSettingsRejected) {
-    return 'OpenRouter settings leave no allowed providers for this model (HTTP 404). Check your allowed/ignored providers and data-policy / Zero Data Retention settings at https://openrouter.ai/settings/privacy. Allow a compatible provider or choose a model that meets your settings, then retry.'
-  }
-  if (
-    detail.modelRejected &&
-    (status === 400 || status === 404 || status === 422)
-  ) {
-    const model = (detail.model ?? '').slice(0, MAX_MODEL_ID_IN_MESSAGE)
-    const named = model ? ` "${model}"` : ''
-    return `BYOK provider does not recognise the model ID${named} (HTTP ${status}). Use the exact model name from the provider's API model list and retry.`
-  }
-  if (status === 401)
-    return detail.credentialVariable
-      ? `BYOK provider rejected the API key in ${detail.credentialVariable} (HTTP 401). ${detail.credentialVariable} is set in this Freebuff process; check that it holds the key this endpoint expects, then restart Freebuff from that terminal.`
-      : 'BYOK provider rejected the API key (HTTP 401). Check or replace the key.'
-  if (status === 403)
-    return 'BYOK API key cannot access this model or account (HTTP 403). Choose an allowed model or use another key.'
-  if (status === 402)
-    return 'BYOK provider account needs credits or a supported plan (HTTP 402). Add provider credit or choose another model.'
-  if (status === 404)
-    return 'BYOK provider could not find this model or endpoint (HTTP 404). Check the model ID and provider URL.'
-  if (status === 429)
-    return 'BYOK provider rate limit reached (HTTP 429). Wait, then retry the task.'
-  if (status >= 500)
-    return `BYOK provider is temporarily unavailable (HTTP ${status}). Retry the task later.`
-  return `BYOK provider request failed (HTTP ${status}). Check the provider settings and retry.`
-}
-
-export const BYOK_CONNECTION_FAILURE_MESSAGE =
-  'Could not connect to the BYOK provider. Check the provider URL and network connection, then retry.'
 
 /**
  * Refusals the server makes on purpose and repeats IDENTICALLY on a retry,
@@ -603,113 +415,9 @@ export function getModelForRequest({
   model,
   costMode,
   userId,
-  byok,
   requestHeaders,
   compressRequestBodies,
 }: ModelRequestParams): LanguageModel {
-  if (byok?.provider === CHATGPT_BYOK_PROVIDER) return chatGptModel(byok)
-  if (byok) {
-    return new OpenAICompatibleChatLanguageModel(byok.model, {
-      provider: 'byok',
-      transformRequestBody: byokRequestTransform(byok),
-      url: () => byokCompletionUrl(byok),
-      headers: () => ({
-        Authorization: `Bearer ${byok.apiKey}`,
-        'user-agent': `ai-sdk/openai-compatible/${VERSION}/freebuff-byok`,
-      }),
-      // Check the durable revision before every provider attempt. The AI SDK
-      // invokes this again on retries and later tool-loop steps, so removing
-      // or replacing a connection stops subsequent inference immediately.
-      fetch: (async (...args: Parameters<typeof globalThis.fetch>) => {
-        // Revocation is a durable policy decision, never a transport retry.
-        try {
-          await byok.assertCurrent?.()
-        } catch (error) {
-          // Only our typed state errors carry display-safe messages. Custom
-          // resolvers and filesystem errors may contain credentials or paths.
-          throw new Error(
-            error instanceof ByokConnectionStateError
-              ? error.message
-              : 'Could not verify the saved BYOK connection. Reselect the provider and retry. If the problem persists, fully quit and restart Freebuff.',
-          )
-        }
-        try {
-          const send = (init: RequestInit | undefined) =>
-            globalThis.fetch(args[0], { ...(init ?? {}), redirect: 'error' })
-          let response = await send(args[1])
-          let body = args[1]?.body
-          let errorText: string | undefined
-          // A provider or model that refuses the picked reasoning effort, or
-          // replayed reasoning on assistant messages, still answers the task:
-          // once per field, without it, remembered for the connection so
-          // later steps do not send it again.
-          for (const retry of [
-            byokReasoningRetryBody,
-            byokReasoningReplayRetryBody,
-          ]) {
-            if (response.status !== 400 && response.status !== 422) break
-            errorText ??= await response.text().catch(() => '')
-            const retryBody = retry(byok, body, response.status, errorText)
-            if (retryBody === undefined) continue
-            body = retryBody
-            response = await send({ ...(args[1] ?? {}), body })
-            errorText = undefined
-          }
-          if (!response.ok) {
-            if ([400, 404, 422].includes(response.status)) {
-              errorText ??= await response.text().catch(() => '')
-            }
-            const modelRejected =
-              response.status === 400 ||
-              response.status === 404 ||
-              response.status === 422
-                ? isByokModelIdRejection(errorText ?? '')
-                : false
-            const headers = new Headers({ 'content-type': 'application/json' })
-            // Keep scheduling hints, but never copy arbitrary provider headers.
-            for (const name of ['retry-after', 'retry-after-ms']) {
-              const value = response.headers.get(name)
-              if (value && /^\d+(?:\.\d+)?$/.test(value)) headers.set(name, value)
-            }
-            return new Response(
-              JSON.stringify({
-                error: {
-                  message: getByokProviderErrorMessage(response.status, {
-                    model: byok.model,
-                    modelRejected,
-                    openRouterSettingsRejected: response.status === 404 &&
-                      isOpenRouterSettingsRejection(byokCompletionUrl(byok), errorText ?? ''),
-                    credentialVariable: byokCredentialVariable(byok),
-                  }),
-                },
-              }),
-              { status: response.status, headers },
-            )
-          }
-          return new Response(redactProviderStream(response.body, byok.apiKey), {
-            status: response.status,
-            headers: {
-              'content-type': response.headers.get('content-type') ?? 'text/event-stream',
-            },
-          })
-        } catch (error) {
-          const safe = sanitizeByokTransportError(error)
-          if (args[1]?.signal?.aborted || isAbortError(safe)) {
-            throw new DOMException('BYOK request aborted', 'AbortError')
-          }
-          throw new APICallError({
-            message: BYOK_CONNECTION_FAILURE_MESSAGE,
-            url: 'byok-provider',
-            requestBodyValues: {},
-            cause: safe,
-            isRetryable: isTransientNetworkError(safe),
-          })
-        }
-      }) as typeof globalThis.fetch,
-      includeUsage: true,
-      supportsStructuredOutputs: true,
-    })
-  }
   const openrouterUsage: OpenRouterUsageAccounting = {
     cost: null,
     costDetails: {
@@ -717,9 +425,6 @@ export function getModelForRequest({
     },
   }
 
-  const openrouterApiKey = isFreeMode(costMode)
-    ? undefined
-    : getByokOpenrouterApiKeyFromEnv()
   const send = compressRequestBodies
     ? withGzipRequestBody(fetchWithRetryableNetworkErrors)
     : fetchWithRetryableNetworkErrors
@@ -735,14 +440,9 @@ export function getModelForRequest({
       // backend may gzip it (common/src/constants/sse-compression.ts).
       [FREEBUFF_SSE_GZIP_RECOVERY_HEADER]: FREEBUFF_SSE_GZIP_RECOVERY_VALUE,
       ...(userId ? { [FREEBUFF_ACTING_USER_HEADER]: userId } : {}),
-      ...(openrouterApiKey && { [BYOK_OPENROUTER_HEADER]: openrouterApiKey }),
     }),
     metadataExtractor: {
       extractMetadata: async ({ parsedBody }: { parsedBody: any }) => {
-        if (openrouterApiKey !== undefined) {
-          return { codebuff: { usage: openrouterUsage } }
-        }
-
         if (typeof parsedBody?.usage?.cost === 'number') {
           openrouterUsage.cost = parsedBody.usage.cost
         }
@@ -757,10 +457,6 @@ export function getModelForRequest({
       },
       createStreamExtractor: () => ({
         processChunk: (parsedChunk: any) => {
-          if (openrouterApiKey !== undefined) {
-            return
-          }
-
           if (typeof parsedChunk?.usage?.cost === 'number') {
             openrouterUsage.cost = parsedChunk.usage.cost
           }
@@ -783,150 +479,6 @@ export function getModelForRequest({
       ? withCodebuffRequestHeaders(requestHeaders, send)
       : send) as typeof globalThis.fetch,
     includeUsage: undefined,
-    supportsStructuredOutputs: true,
-  })
-}
-
-/**
- * A fixed, actionable message for a ChatGPT-plan HTTP failure. The body is
- * only classified, never shown: it can echo the request.
- */
-export function getChatGptErrorMessage(
-  status: number,
-  detail: { model: string; body: string },
-): string {
-  const model = detail.model.slice(0, MAX_MODEL_ID_IN_MESSAGE)
-  if (status === 401) return CHATGPT_SIGN_IN_AGAIN
-  if (status === 429 || /usage_limit|rate_limit/i.test(detail.body))
-    return 'You have reached your ChatGPT plan’s usage limit. Wait for it to reset, or choose a Freebuff model to continue.'
-  if (status === 403)
-    return `Your ChatGPT plan cannot use "${model}" (HTTP 403). Choose another model or check your plan.`
-  if (
-    (status === 400 || status === 404) &&
-    (isByokModelIdRejection(detail.body) ||
-      /model.{0,80}(?:not supported|unsupported|not available|does not exist)/i.test(
-        detail.body.slice(0, 16_384),
-      ))
-  )
-    return `ChatGPT does not offer "${model}" on your plan (HTTP ${status}). Choose another model.`
-  if (status >= 500)
-    return `ChatGPT is temporarily unavailable (HTTP ${status}). Retry the task later.`
-  return `ChatGPT could not run this request (HTTP ${status}). Retry, or choose another model.`
-}
-
-/**
- * The user's ChatGPT plan through the Codex backend. The request is the same
- * Chat Completions body as any BYOK model, translated to the Responses API in
- * this fetch; the access token is read per request, so a long run outlives
- * the token it started with.
- */
-function chatGptModel(byok: ResolvedByokConnection): LanguageModel {
-  const transform = byokRequestTransform(byok)
-  return new OpenAICompatibleChatLanguageModel(byok.model, {
-    provider: 'byok',
-    transformRequestBody: transform,
-    url: () => CHATGPT_CODEX_RESPONSES_URL,
-    headers: () => ({
-      'user-agent': `ai-sdk/openai-compatible/${VERSION}/freebuff-chatgpt`,
-    }),
-    fetch: (async (...args: Parameters<typeof globalThis.fetch>) => {
-      const init = args[1] ?? {}
-      let token: string
-      try {
-        await byok.assertCurrent?.()
-        token = byok.accessToken ? await byok.accessToken() : byok.apiKey
-      } catch (error) {
-        throw new Error(
-          error instanceof ByokConnectionStateError ||
-            error instanceof ChatGptAuthError
-            ? error.message
-            : 'Could not use your ChatGPT sign-in. Sign in with ChatGPT again in API provider settings.',
-        )
-      }
-      let body: Record<string, unknown>
-      try {
-        body = JSON.parse(String(init.body ?? '{}')) as Record<string, unknown>
-      } catch {
-        throw new Error('Could not prepare the ChatGPT request.')
-      }
-      const streamed = body.stream === true
-      const accountId = chatGptAccountId(token)
-      try {
-        const response = await globalThis.fetch(CHATGPT_CODEX_RESPONSES_URL, {
-          method: 'POST',
-          signal: init.signal,
-          redirect: 'error',
-          headers: {
-            'content-type': 'application/json',
-            accept: 'text/event-stream',
-            authorization: `Bearer ${token}`,
-            originator: CHATGPT_ORIGINATOR,
-            'openai-beta': 'responses=experimental',
-            'user-agent': `ai-sdk/openai-compatible/${VERSION}/freebuff-chatgpt`,
-            ...(accountId ? { 'chatgpt-account-id': accountId } : {}),
-          },
-          body: JSON.stringify(chatGptResponsesBody(body)),
-        })
-        if (!response.ok || !response.body) {
-          const text = await response.text().catch(() => '')
-          const message = getChatGptErrorMessage(response.status, {
-            model: byok.model,
-            body: text,
-          })
-          // A spent plan or a revoked sign-in answers the same on a retry.
-          if (
-            response.status === 401 ||
-            response.status === 403 ||
-            response.status === 429 ||
-            /usage_limit/i.test(text)
-          )
-            throw new APICallError({
-              message,
-              url: 'chatgpt',
-              requestBodyValues: {},
-              statusCode: response.status,
-              isRetryable: false,
-            })
-          const headers = new Headers({ 'content-type': 'application/json' })
-          for (const name of ['retry-after', 'retry-after-ms']) {
-            const value = response.headers.get(name)
-            if (value && /^\d+(?:\.\d+)?$/.test(value)) headers.set(name, value)
-          }
-          return new Response(JSON.stringify({ error: { message } }), {
-            status: response.ok ? 502 : response.status,
-            headers,
-          })
-        }
-        if (streamed)
-          return new Response(
-            redactProviderStream(chatCompletionsStream(response.body), token),
-            { status: 200, headers: { 'content-type': 'text/event-stream' } },
-          )
-        const completion = await chatCompletionsJson(response.body)
-        return new Response(
-          JSON.stringify(completion.json).split(token).join('[redacted]'),
-          {
-            status: completion.status,
-            headers: { 'content-type': 'application/json' },
-          },
-        )
-      } catch (error) {
-        if (error instanceof APICallError) throw error
-        const safe = sanitizeByokTransportError(error)
-        if (init.signal?.aborted || isAbortError(safe)) {
-          throw new DOMException('ChatGPT request aborted', 'AbortError')
-        }
-        throw new APICallError({
-          message:
-            'Could not connect to ChatGPT. Check your network connection, then retry.',
-          url: 'chatgpt',
-          requestBodyValues: {},
-          cause: safe,
-          isRetryable: isTransientNetworkError(safe),
-        })
-      }
-    }) as typeof globalThis.fetch,
-    includeUsage: true,
     supportsStructuredOutputs: true,
   })
 }

@@ -49,19 +49,6 @@ function bodyText(call: Call): string {
   return String(call.body)
 }
 
-const BYOK = {
-  id: 'conn',
-  revision: 1,
-  name: 'local',
-  provider: 'openai-compatible' as const,
-  baseUrl: 'http://127.0.0.1:9876/v1',
-  model: 'selected/model',
-  credentialRef: 'connection:conn',
-  createdAt: 'x',
-  updatedAt: 'x',
-  apiKey: 'byok-key',
-}
-
 // Well past the 1 KB floor, like any real completions body.
 const longPrompt = 'Summarize this file.\n' + 'const x = 1\n'.repeat(500)
 
@@ -114,15 +101,6 @@ describe('compressRequestBodies', () => {
       String((seen[0] as string).length),
     )
     expect(calls[0]!.headers.get('content-encoding')).toBe('gzip')
-  })
-
-  test('a BYOK request is never compressed', async () => {
-    const calls = captureFetch()
-    await complete({ compressRequestBodies: true, byok: BYOK })
-    expect(calls).toHaveLength(1)
-    expect(new URL(calls[0]!.url).host).toBe('127.0.0.1:9876')
-    expect(calls[0]!.headers.get('content-encoding')).toBeNull()
-    expect(typeof calls[0]!.body).toBe('string')
   })
 
   test('a backend without gzip support gets the request again plain, and later ones plain', async () => {
@@ -233,7 +211,7 @@ describe('withGzipRequestBody', () => {
 })
 
 describe('compressRequestBodies through the agent runtime', () => {
-  test('a non-BYOK runtime gzips its completions requests', async () => {
+  test('the runtime gzips its completions requests', async () => {
     const calls = captureFetch()
     const noop = (() => {}) as any
     const impl = getAgentRuntimeImpl({

@@ -3,7 +3,6 @@ import { API_KEY_ENV_VAR } from '@codebuff/common/constants/paths'
 import { getWebsiteUrl } from './constants'
 import { getCodebuffApiKeyFromEnv } from './env'
 import { run } from './run'
-import { byokListingHeaders, normalizeByokBaseUrl } from './byok'
 
 import type { RunOptions, CodebuffClientOptions } from './run'
 import type { RunState } from './run-state'
@@ -16,7 +15,7 @@ export class CodebuffClient {
 
   constructor(options: CodebuffClientOptions) {
     const foundApiKey = options.apiKey ?? getCodebuffApiKeyFromEnv()
-    if (!foundApiKey && !options.byok) {
+    if (!foundApiKey) {
       throw new Error(
         `Codebuff API key not found. Please provide an apiKey in the constructor of CodebuffClient or set the ${API_KEY_ENV_VAR} environment variable.`,
       )
@@ -32,10 +31,7 @@ export class CodebuffClient {
       },
       fingerprintId: `codebuff-sdk-${Math.random().toString(36).substring(2, 15)}`,
       ...options,
-      // The direct runtime never sends this placeholder anywhere. It keeps the
-      // established runtime contract while allowing CLI/Desktop BYOK without a
-      // Codebuff account or API key.
-      apiKey: foundApiKey ?? 'byok-local',
+      apiKey: foundApiKey,
     }
   }
 
@@ -65,9 +61,6 @@ export class CodebuffClient {
     return run({
       ...this.options,
       ...options,
-      // An omitted/undefined per-call config inherits the client snapshot.
-      // run() enforces the history pin unless the host explicitly authorizes a switch.
-      byok: options.byok ?? this.options.byok,
     })
   }
 
@@ -77,30 +70,6 @@ export class CodebuffClient {
    * @returns Promise that resolves to true if connected, false otherwise
    */
   public async checkConnection(): Promise<boolean> {
-    if (this.options.byok) {
-      try {
-        await this.options.byok.assertCurrent?.()
-        // A ChatGPT sign-in has no listing to probe; a current token is the check.
-        if (this.options.byok.accessToken)
-          return Boolean(await this.options.byok.accessToken())
-        const baseUrl = normalizeByokBaseUrl(
-          this.options.byok.provider,
-          this.options.byok.baseUrl,
-        )
-        const response = await fetch(new URL(this.options.byok.provider === 'openrouter' ? 'key' : 'models', baseUrl.replace(/\/?$/, '/')), {
-          headers: {
-            Authorization: `Bearer ${this.options.byok.apiKey}`,
-            ...byokListingHeaders(this.options.byok, baseUrl),
-          },
-          signal: AbortSignal.timeout(5000),
-          redirect: 'error',
-        })
-        await response.body?.cancel()
-        return response.ok
-      } catch {
-        return false
-      }
-    }
     try {
       const response = await fetch(`${getWebsiteUrl()}/api/healthz`, {
         method: 'GET',

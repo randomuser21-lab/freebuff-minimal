@@ -93,28 +93,3 @@ test('a host override stays authoritative and can deny hosted extraction', async
     { type: 'json', value: { errorMessage: 'Denied by host' } },
   ])
 })
-
-test('a direct BYOK run keeps its local URL policy and makes no hosted request', async () => {
-  const fetch = mock(async () => {
-    throw new Error('unexpected hosted call')
-  })
-  globalThis.fetch = fetch as unknown as typeof globalThis.fetch
-  const client = new CodebuffClient({
-    byok: {
-      id: 'local',
-      revision: 1,
-      name: 'local',
-      provider: 'openai-compatible',
-      baseUrl: 'http://127.0.0.1:9876/v1',
-      model: 'test-model',
-      credentialRef: 'connection:local:1',
-      createdAt: '2026-01-01',
-      updatedAt: '2026-01-01',
-      apiKey: 'test-user-credential',
-    },
-  })
-  const { output } = await readPage(client, 'http://127.0.0.1/private')
-  expect(fetch).not.toHaveBeenCalled()
-  expect(JSON.stringify(output)).toContain('Refusing to fetch private or reserved address')
-  expect(JSON.stringify(output)).toContain('errorMessage')
-})

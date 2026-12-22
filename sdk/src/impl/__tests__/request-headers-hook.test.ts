@@ -32,19 +32,6 @@ function captureFetch() {
   return calls
 }
 
-const BYOK = {
-  id: 'conn',
-  revision: 1,
-  name: 'local',
-  provider: 'openai-compatible' as const,
-  baseUrl: 'http://127.0.0.1:9876/v1',
-  model: 'selected/model',
-  credentialRef: 'connection:conn',
-  createdAt: 'x',
-  updatedAt: 'x',
-  apiKey: 'byok-key',
-}
-
 describe('requestHeaders hook', () => {
   test('without a hook the backend request is unchanged', async () => {
     const calls = captureFetch()
@@ -101,25 +88,10 @@ describe('requestHeaders hook', () => {
     expect(calls[0]!.headers.get('authorization')).toBe('Bearer tok')
   })
 
-  test('a BYOK request never consults the hook', async () => {
-    const calls = captureFetch()
-    const hook = mock(() => ({ 'x-extra': '1' }))
-    await streamText({
-      model: getModelForRequest({
-        apiKey: 'tok',
-        model: 'a/model',
-        byok: BYOK,
-        requestHeaders: hook,
-      }),
-      messages: [{ role: 'user', content: 'hello' }],
-    }).text
-    expect(hook).not.toHaveBeenCalled()
-    expect(calls[0]!.headers.get('x-extra')).toBeNull()
-  })
 })
 
 describe('requestHeaders through the agent runtime', () => {
-  test('a non-BYOK runtime hands the hook to its completions requests', async () => {
+  test('the runtime hands the hook to its completions requests', async () => {
     const calls = captureFetch()
     const hook = mock(() => ({ 'x-extra': 'from-runtime' }))
     const noop = (() => {}) as any

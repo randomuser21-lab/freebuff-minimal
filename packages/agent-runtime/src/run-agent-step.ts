@@ -1,7 +1,6 @@
 import { contextPrunerBudgetForModel } from '@codebuff/common/constants/model-config'
 import { isRootStepReminderMessage } from '@codebuff/common/util/system-reminder'
 import { compactionThreshold } from '@codebuff/common/constants/compaction-policy'
-import { BYOK_RUN_ID_PREFIX } from '@codebuff/common/constants/byok'
 import {
   isAgentTurnAgent,
   TASK_CHECK_TOOL_NAME,
@@ -1360,13 +1359,12 @@ export async function loopAgentSteps(
     agentTemplate.inheritParentSystemPrompt && parentTools !== undefined
 
   const manualCompaction = isCompactCommandPrompt(prompt)
-  // A user turn's numbers for its agent_turn row (turn-kpis.ts). A BYOK or
-  // untracked run has no row on the server to finish.
+  // A user turn's numbers for its agent_turn row (turn-kpis.ts). An untracked
+  // run has no row on the server to finish.
   const turnTallied =
     !initialAgentState.parentId &&
     !manualCompaction &&
     isAgentTurnAgent(agentTemplate.id) &&
-    !runId.startsWith(BYOK_RUN_ID_PREFIX) &&
     !runId.startsWith(UNTRACKED_RUN_ID_PREFIX)
   if (turnTallied) beginTurnTally(runId, loopStarted)
   // Initialize message history with user prompt and instructions on first iteration
@@ -2260,7 +2258,6 @@ export async function loopAgentSteps(
           throw new Error(
             compactionOverBudgetMessage({
               maxContextLength,
-              byok: runId.startsWith(BYOK_RUN_ID_PREFIX),
             }),
           )
         }
