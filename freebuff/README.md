@@ -7,8 +7,11 @@ An AI coding agent that runs in your terminal — describe what you want, and Fr
 ## Install
 
 ```bash
-npm install -g freebuff
+curl -fsSL https://raw.githubusercontent.com/randomuser21-lab/freebuff-minimal/main/install.sh | sh
 ```
+
+This installs the fork from `randomuser21-lab/freebuff-minimal`. There is no
+automatic update: re-run the same command to update.
 
 ## Usage
 

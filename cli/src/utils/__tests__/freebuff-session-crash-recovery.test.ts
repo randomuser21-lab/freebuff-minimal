@@ -15,7 +15,6 @@ import { useFreebuffSessionStore } from '../../state/freebuff-session-store'
 import * as auth from '../auth'
 import {
   consumeCrashedFreebuffSession,
-  forgetCrashRecordsFor,
   isProcessAlive,
   recordLiveFreebuffSession,
 } from '../freebuff-session-relaunch'
@@ -94,17 +93,10 @@ test('an expired hour is not resumed and its record is cleaned up', () => {
 })
 
 test('an instance a live CLI already holds is not resumed through a stale record', () => {
-  // update restart: the dead parent's record and the live child's share one id
+  // The dead parent's record and the live child's share one id.
   writeRecord(deadPid(), { instanceId: 'cli:shared' })
   writeRecord(process.pid, { instanceId: 'cli:shared' })
   expect(consumeCrashedFreebuffSession('account-a')).toBeUndefined()
-})
-
-test('an update handoff retires the dead parent record of the same instance', () => {
-  const pid = deadPid()
-  writeRecord(pid, { instanceId: 'cli:handed-off' })
-  forgetCrashRecordsFor('cli:handed-off')
-  expect(existsSync(join(configDir, `freebuff-live-${pid}.json`))).toBe(false)
 })
 
 test('the newest of several crashed hours is resumed first', () => {

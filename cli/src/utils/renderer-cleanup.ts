@@ -5,8 +5,6 @@ import { exitCliCleanly, registerExitCleanup } from './exit-cleanly'
 import { recordFatalCrashSync } from './fatal-crash-report'
 import { holdsLiveFreebuffSlot } from './freebuff-session-api'
 import { isProcessAlive } from './freebuff-session-relaunch'
-import { isLauncherUpdateTermination } from './launcher-update-restart'
-import { logger } from './logger'
 import { flushLiveChatState } from './run-state-storage'
 import { reportFatalErrorSync, writeTerminalControlSync } from './terminal-io'
 import { TERMINAL_RESET_SEQUENCES } from './terminal-reset-sequences'
@@ -254,32 +252,8 @@ export function installProcessCleanupHandlers(cliRenderer: CliRenderer): void {
     launcherMonitor.unref()
   }
 
-  // SIGTERM - Default kill signal (e.g., `kill <pid>`), and the launcher's
-  // update restart. For the latter, keep the Freebuff session the user may
-  // have just paid for so the relaunched binary resumes it.
-  process.on('SIGTERM', () => {
-    if (
-      process.platform !== 'win32' &&
-      isLauncherUpdateTermination({
-        launcherPid,
-        parentPid: process.ppid,
-        isProcessRunning: isProcessAlive,
-      })
-    ) {
-      const { session } = useFreebuffSessionStore.getState()
-      useFreebuffSessionStore.getState().keepSlotForRelaunch()
-      if (holdsLiveFreebuffSlot(session)) {
-        logger.info(
-          {
-            metric: 'freebuff_session_kept_for_update_restart',
-            model: session && 'model' in session ? session.model : undefined,
-          },
-          '[freebuff-session] launcher update restart; keeping the session for the relaunch',
-        )
-      }
-    }
-    handleExternalExit()
-  })
+  // SIGTERM - Default kill signal (e.g., `kill <pid>`).
+  process.on('SIGTERM', handleExternalExit)
 
   // SIGHUP - Terminal hangup (e.g., closing the terminal window)
   process.on('SIGHUP', handleExternalExit)

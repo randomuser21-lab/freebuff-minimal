@@ -11,7 +11,7 @@
 | 产品 | 功能 | 开始使用 |
 | --- | --- | --- |
 | **Freebuff Desktop** | 在 macOS、Windows 和 Linux 上本地并行运行多个编程智能体 | [下载 Freebuff Desktop](https://freebuff.com) |
-| **Freebuff Code 与 CLI** | 在桌面端、手机端或任意终端中配合编辑器编程（`npm install -g freebuff`） | [了解 Freebuff Code](https://freebuff.com/code) |
+| **Freebuff Code 与 CLI** | 在桌面端、手机端或任意终端中配合编辑器编程（fork：`curl -fsSL https://raw.githubusercontent.com/randomuser21-lab/freebuff-minimal/main/install.sh \| sh`） | [了解 Freebuff Code](https://freebuff.com/code) |
 | **Freebuff 浏览器工作区** | 无需安装，在浏览器中编写代码、构建并部署应用、与 AI 对话 | [在浏览器中打开](https://freebuff.com/app) |
 | **Freebuff 网站与应用构建器** | 免费构建并托管全栈应用与网站，内置登录和数据库 | [构建网站](https://freebuff.com/website-builder) |
 | **Freebuff Chat** | 免费使用 AI 进行研究、规划，并生成可编辑文档、表格、看板与演示文稿 | [开始对话](https://freebuff.com/chat) |
@@ -24,10 +24,12 @@ Freebuff 的 iOS 和 Android 应用让你在手机上查看并继续对话，包
 在任意项目中从终端运行 Freebuff：
 
 ```bash
-npm install -g freebuff
+curl -fsSL https://raw.githubusercontent.com/randomuser21-lab/freebuff-minimal/main/install.sh | sh
 cd ~/my-project
 freebuff
 ```
+
+此命令安装 `randomuser21-lab/freebuff-minimal` fork。它不会自动更新；重新运行同一命令即可更新。
 
 然后描述你想完成的任务。Freebuff 会找到相关文件、进行修改，并运行适合该项目的检查。完整文档请参阅 [Freebuff 文档](https://freebuff.com/docs)（[文档镜像](https://docs.freebuff.page/)）。
 
@@ -77,8 +79,8 @@ Freebuff 在全球所有国家和地区均免费无限量提供，由应用内�
 Freebuff 是一个使用 Bun 构建的 TypeScript monorepo。欢迎为产品、智能体、工具、文档和底层运行时贡献代码。
 
 ```bash
-git clone https://github.com/CodebuffAI/freebuff.git
-cd freebuff
+git clone https://github.com/randomuser21-lab/freebuff-minimal.git
+cd freebuff-minimal
 bun install
 bun up
 ```
@@ -103,8 +105,7 @@ Freebuff 运行在本仓库中的开放多智能体框架之上。该框架负�
 - [Freebuff 网站构建器](https://freebuff.com/website-builder)
 - [Buffy 个人 AI 助手](https://freebuff.com/buffy)
 - [信任与安全](https://freebuff.com/trust)
-- [npm 包（`freebuff`）](https://www.npmjs.com/package/freebuff)
-- [GitHub](https://github.com/CodebuffAI/freebuff)
+- [GitHub Fork](https://github.com/randomuser21-lab/freebuff-minimal)
 - [Discord](https://discord.gg/yXG3w7wxfs)
 - [隐私政策](https://freebuff.com/privacy-policy)
 - [许可证](./LICENSE)

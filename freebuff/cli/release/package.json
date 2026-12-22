@@ -1,7 +1,7 @@
 {
   "name": "freebuff",
-  "version": "0.2.39",
-  "description": "Free unlimited AI coding agent for terminal (CLI), desktop, browser, and full-stack deployment — used by 1M+ developers",
+  "version": "0.2.39-fork.1",
+  "description": "Freebuff fork CLI, installed from randomuser21-lab/freebuff-minimal",
   "keywords": [
     "ai",
     "coding-agent",
@@ -35,7 +35,6 @@
   "files": [
     "index.js",
     "launcher.js",
-    "http.js",
     "README.md"
   ],
   "os": [
@@ -50,16 +49,13 @@
   "engines": {
     "node": ">=16"
   },
-  "dependencies": {
-    "tar": "^7.0.0"
-  },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/CodebuffAI/freebuff.git"
+    "url": "git+https://github.com/randomuser21-lab/freebuff-minimal.git"
   },
-  "homepage": "https://freebuff.com",
+  "homepage": "https://github.com/randomuser21-lab/freebuff-minimal",
   "bugs": {
-    "url": "https://github.com/CodebuffAI/freebuff/issues"
+    "url": "https://github.com/randomuser21-lab/freebuff-minimal/issues"
   },
   "publishConfig": {
     "access": "public",

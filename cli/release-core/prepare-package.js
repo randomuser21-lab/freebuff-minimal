@@ -15,7 +15,7 @@ if (!supportedPackages.has(packageJson.name)) {
   )
 }
 
-const generatedFiles = ['launcher.js', 'http.js']
+const generatedFiles = ['launcher.js']
 
 for (const fileName of generatedFiles) {
   const destinationPath = path.join(packageDir, fileName)
