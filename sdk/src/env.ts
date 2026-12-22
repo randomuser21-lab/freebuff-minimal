@@ -5,7 +5,6 @@
  * process env with SDK-specific vars for binary paths and WASM.
  */
 
-import { BYOK_OPENROUTER_ENV_VAR } from '@codebuff/common/constants/byok'
 import { API_KEY_ENV_VAR } from '@codebuff/common/constants/paths'
 import { getBaseEnv } from '@codebuff/common/env-process'
 import {
@@ -156,7 +155,3 @@ const PROXY_ENV_VARS = [
 /** Whether an outbound HTTP proxy is configured for this process. */
 export const isHttpProxyConfiguredFromEnv = (): boolean =>
   PROXY_ENV_VARS.some((name) => !!process.env[name])
-
-export const getByokOpenrouterApiKeyFromEnv = (): string | undefined => {
-  return process.env[BYOK_OPENROUTER_ENV_VAR]
-}

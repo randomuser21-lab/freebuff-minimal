@@ -5,7 +5,6 @@
  */
 
 import * as analytics from '@codebuff/common/analytics'
-import { BYOK_RUN_ID_PREFIX } from '@codebuff/common/constants/byok'
 import { TEST_USER_ID } from '@codebuff/common/old-constants'
 import { createTestAgentRuntimeParams } from '@codebuff/common/testing/fixtures/agent-runtime'
 import { clearMockedModules } from '@codebuff/common/testing/mock-modules'
@@ -913,19 +912,6 @@ describe('compactContext in loopAgentSteps', () => {
         })
         expect(firstLine(result.output)).toBe(
           "Agent run error: Compaction could not bring this conversation under the model's 4,096-token context budget. History has been preserved. Start a new thread, or switch to a model with a larger context window.",
-        )
-      })
-
-      it('keeps the context window hint for a BYOK run', async () => {
-        summaryFails = true
-        const result = await runLoop(smallBudget, midTurn(idleHistory(0)), {
-          state: measured(60_000),
-          runtimeOverrides: {
-            startAgentRun: async () => `${BYOK_RUN_ID_PREFIX}test-run`,
-          },
-        })
-        expect(firstLine(result.output)).toBe(
-          "Agent run error: Compaction could not bring this conversation under the model's 4,096-token context budget. History has been preserved. Start a new thread, or give a BYOK connection a larger context window if its model supports one.",
         )
       })
     })

@@ -10,7 +10,6 @@ import {
   withSystemTags,
 } from '@codebuff/agent-runtime/util/messages'
 import { MAX_AGENT_STEPS_DEFAULT } from '@codebuff/common/constants/agents'
-import { BYOK_LOCAL_USER_ID } from '@codebuff/common/constants/byok'
 import { toRepoSnapshot } from '@codebuff/common/util/file'
 import { SEND_GIT_IDENTITY } from '@codebuff/common/util/git-identity'
 import { dropUnansweredToolCalls } from '@codebuff/common/util/messages'
@@ -37,8 +36,6 @@ import { isSensitiveEnvFilePath } from '@codebuff/common/util/env-file-path'
 import { PROJECT_UNDERSTANDING_OUTSIDE_PROJECT_MESSAGE } from '@codebuff/common/project-understanding/non-text-files'
 import { cloneDeep } from 'lodash'
 
-import { byokModelLimits } from './byok'
-import type { ResolvedByokConnection } from './byok'
 import { getErrorStatusCode } from './error-utils'
 import { getAgentRuntimeImpl } from './impl/agent-runtime'
 import {
@@ -65,7 +62,6 @@ import {
 } from './tools/path-utils'
 import { createProjectFence } from './tools/project-confinement'
 import { getFiles, getImageFile } from './tools/read-files'
-import { readUrl } from './tools/read-url'
 import {
   logTerminalCommandTiming,
   runTerminalCommand,
@@ -156,26 +152,8 @@ function isRunPauseError(error: unknown) {
   )
 }
 
-/** Remove the resolved credential and conventional provider variables before a
- * terminal tool inherits the host environment. This does not disable normal
- * user tooling network access; it only prevents an agent from reading BYOK
- * credentials through a subprocess. */
-function scrubByokCredentialEnv(
-  env: Record<string, string> | undefined,
-  credential: string,
-): Record<string, string> {
-  const result: Record<string, string> = {}
-  for (const [key, value] of Object.entries(env ?? {})) {
-    if (value === credential || /(?:openrouter|openai|anthropic).*api.*key/i.test(key)) continue
-    result[key] = value
-  }
-  return result
-}
-
 export type CodebuffClientOptions = {
   apiKey?: string
-  /** Direct, local inference for this run. The key is intentionally runtime-only. */
-  byok?: ResolvedByokConnection
   /**
    * Registry publishers whose agents may run executable `handleSteps` in this
    * process. A template fetched from the public registry with a `handleSteps`
@@ -320,10 +298,6 @@ export type RunOptions = {
   leadMessages?: string[]
   params?: Record<string, any>
   previousRun?: RunState
-  /** Explicitly resume this history on the selected inference source. Hosts must
-   * only enable this for a user-selected connection, never as an error fallback.
-   * The returned state and checkpoints pin the new source for subsequent runs. */
-  allowInferenceSourceChange?: boolean
   extraToolResults?: ToolMessage[]
   signal?: AbortSignal
   /** Optional wall-clock deadline (Unix milliseconds), used for budget reminders.
@@ -686,42 +660,7 @@ type RunExecutionOptions = RunOptions &
 type RunReturnType = RunState
 
 export async function run(options: RunExecutionOptions): Promise<RunState> {
-  const requestedInference = options.byok
-    ? { source: 'byok' as const, connectionId: options.byok.id, revision: options.byok.revision, model: options.byok.model }
-    : { source: 'codebuff' as const }
-  const previousInference = options.previousRun?.inference
-  if (options.previousRun && !previousInference && options.byok && !options.allowInferenceSourceChange) {
-    return {
-      sessionState: options.previousRun.sessionState,
-      traceSessionId: options.previousRun.traceSessionId ??
-        options.traceSessionId ??
-        crypto.randomUUID(),
-      inference: undefined,
-      output: { type: 'error', message: 'This session has no inference source pin; start a new BYOK task.' },
-    }
-  }
-  // Preserve source pinning by default. A host with an explicit user selection
-  // can transfer history; provider failures never authorize a transfer.
-  if (
-    !options.allowInferenceSourceChange &&
-    previousInference &&
-    ((previousInference.source !== requestedInference.source &&
-        !(previousInference.source === 'codebuff' && requestedInference.source === 'byok')) ||
-      (previousInference.source === 'byok' &&
-        requestedInference.source === 'byok' &&
-        (previousInference.connectionId !== requestedInference.connectionId ||
-          previousInference.revision !== requestedInference.revision ||
-          previousInference.model !== requestedInference.model)))
-  ) {
-    return {
-      sessionState: options.previousRun?.sessionState,
-      traceSessionId: options.previousRun?.traceSessionId ??
-        options.traceSessionId ??
-        crypto.randomUUID(),
-      inference: previousInference,
-      output: { type: 'error', message: 'This session is bound to a different inference connection; start a new task.' },
-    }
-  }
+  const requestedInference = { source: 'codebuff' as const }
   const { signal } = options
 
   if (signal?.aborted) {
@@ -756,7 +695,6 @@ export async function run(options: RunExecutionOptions): Promise<RunState> {
 async function runOnce({
   apiKey,
   fingerprintId,
-  byok,
   trustedAgentPublishers,
   disableAgentRegistry,
   requestHeaders,
@@ -834,15 +772,13 @@ async function runOnce({
     spawn = require('child_process').spawn as CodebuffSpawn
   }
   // Started early so the reads are done when the metadata is built (what is
-  // sent: getGitIdentity). Never for BYOK, which reports nothing to Freebuff.
+  // sent: getGitIdentity).
   const gitIdentityPromise =
-    byok || !cwd || !SEND_GIT_IDENTITY
+    !cwd || !SEND_GIT_IDENTITY
       ? undefined
       : getGitIdentity({ cwd, spawn })
   let activeCustomToolDefinitions = customToolDefinitions ?? []
-  // Never hand a provider credential to an agent subprocess. The credential is
-  // only closed over by the model implementation below.
-  const toolEnv = byok ? scrubByokCredentialEnv(env, byok.apiKey) : env
+  const toolEnv = env
 
   // Init session state
   let agentId
@@ -904,29 +840,6 @@ async function runOnce({
         tags: [`LEAD_MESSAGE_${index}`],
       })),
     ]
-  }
-
-  if (byok) {
-    // The selected connection is a run snapshot. Apply its model to every
-    // local helper/subagent template so no helper silently consumes Freebuff
-    // inference or switches to a different provider.
-    const limits = byokModelLimits(byok)
-    for (const template of Object.values(sessionState.fileContext.agentTemplates)) {
-      if (template && typeof template === 'object') {
-        const byokTemplate = template as {
-          model?: string
-          compactContext?: boolean | Record<string, unknown>
-        }
-        byokTemplate.model = byok.model
-        byokTemplate.compactContext = {
-          ...(typeof byokTemplate.compactContext === 'object'
-            ? byokTemplate.compactContext
-            : {}),
-          maxContextLength: limits.maxContextLength,
-          maxOutputTokens: limits.reservedOutputTokens,
-        }
-      }
-    }
   }
 
   let resolvePromise: (value: RunReturnType) => any = () => {}
@@ -1066,7 +979,6 @@ async function runOnce({
     logger,
     traceWriter,
     apiKey,
-    byok,
     trustedAgentPublishers,
     disableAgentRegistry,
     requestHeaders,
@@ -1088,9 +1000,6 @@ async function runOnce({
         },
         overrides: overrideTools ?? {},
         readPage: async ({ url, max_chars, objective, live }) => {
-          // A direct BYOK run has no hosted service allowance. Keep its local,
-          // DNS-pinned reader and never send its provider key to the web API.
-          if (byok) return readUrl({ url, max_chars, signal })
           const page = await callWebFetchAPI({
             url,
             maxChars: max_chars,
@@ -1114,7 +1023,6 @@ async function runOnce({
         fs,
         env: toolEnv,
         terminalCommandBroker,
-        byok,
         signal,
         logger,
         projectFence,
@@ -1269,11 +1177,7 @@ async function runOnce({
   // Send input. The lookup rides the run's signal: a socket that never answers here held the run
   // for the whole retry budget with the abort unable to reach it.
   let userId: string | undefined
-  if (byok) {
-    // BYOK is intentionally auth-free: no Codebuff identity, run ledger,
-    // token-count, analytics, or helper request is necessary for inference.
-    userId = requestedUserId ?? BYOK_LOCAL_USER_ID
-  } else if (apiKeyUserId) {
+  if (apiKeyUserId) {
     userId = requestedUserId ?? apiKeyUserId
   } else {
     let userInfo: { id: string } | null
@@ -1364,13 +1268,11 @@ async function runOnce({
   // Never waited on: a read still in flight goes out with the next run.
   const gitIdentity = await Promise.race([gitIdentityPromise, undefined])
 
-  const resolvedProjectKey = byok
-    ? undefined
-    : await resolveProjectKey({
-        projectKey,
-        cwd,
-        readFile: (filePath) => fs.readFile(filePath, 'utf8'),
-      })
+  const resolvedProjectKey = await resolveProjectKey({
+    projectKey,
+    cwd,
+    readFile: (filePath) => fs.readFile(filePath, 'utf8'),
+  })
 
   callMainPrompt({
     ...agentRuntimeImpl,
@@ -1599,7 +1501,6 @@ async function handleToolCall({
   fs,
   env,
   terminalCommandBroker,
-  byok,
   signal,
   logger,
   projectFence,
@@ -1613,7 +1514,6 @@ async function handleToolCall({
   fs: CodebuffFileSystem
   env?: Record<string, string>
   terminalCommandBroker?: TerminalCommandBroker
-  byok?: ResolvedByokConnection
   signal?: AbortSignal
   logger?: Logger
   /** RunOptions.confineFileToolsToProject: unset for every other run. */
@@ -1622,15 +1522,6 @@ async function handleToolCall({
 }): Promise<{ output: ToolResultOutput[] }> {
   const toolName = action.toolName
   const input = action.input
-
-  if (
-    byok &&
-    ['web_search', 'read_docs', 'gravity_index', 'render_ui', 'generate_image'].includes(toolName)
-  ) {
-    return {
-      output: [{ type: 'json', value: { errorMessage: `${toolName} is unavailable in a direct BYOK run` } }],
-    }
-  }
 
   if (signal?.aborted) {
     return {
@@ -1725,15 +1616,6 @@ async function handleToolCall({
         ...input,
         cwd: path.resolve(resolvedCwd, input.cwd ?? '.'),
         env,
-        scrubEnvironmentKeys: byok
-          ? [
-              'OPENROUTER_API_KEY', 'OPENAI_API_KEY', 'ANTHROPIC_API_KEY',
-              ...(byok.credentialRef.startsWith('env:')
-                ? [byok.credentialRef.slice(4)]
-                : []),
-            ]
-          : undefined,
-        scrubEnvironmentValues: byok ? [byok.apiKey] : undefined,
         signal,
         terminalCommandBroker,
         onTiming: logTerminalCommandTiming(logger),

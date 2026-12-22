@@ -33,8 +33,6 @@ import {
 import { isExpectedFreeSessionStreamError } from './free-session-stream-error'
 import { getModelForRequest } from './model-provider'
 import type { CodebuffRequestHeadersProvider } from './model-provider'
-import { byokModelLimits } from '../byok'
-import type { ResolvedByokConnection } from '../byok'
 import {
   classifyErrorChunkRecovery,
   classifyIdleTimeoutRecovery,
@@ -226,7 +224,6 @@ function emitCacheDebugUsage(params: {
 
 export async function* promptAiSdkStream(
   params: ParamsOf<PromptAiSdkStreamFn> & {
-    byok?: ResolvedByokConnection
     requestHeaders?: CodebuffRequestHeadersProvider
     compressRequestBodies?: boolean
   },
@@ -259,19 +256,12 @@ export async function* promptAiSdkStream(
     model: params.model,
     costMode: params.costMode,
     userId: params.userId,
-    byok: params.byok,
     requestHeaders: params.requestHeaders,
     compressRequestBodies: params.compressRequestBodies,
   })
 
   const response = streamText({
     ...streamParams,
-    ...(params.byok && {
-      maxOutputTokens: Math.min(
-        params.maxOutputTokens ?? byokModelLimits(params.byok).reservedOutputTokens,
-        byokModelLimits(params.byok).reservedOutputTokens,
-      ),
-    }),
     abortSignal: params.signal,
     prompt: undefined,
     model: aiSDKModel,
@@ -281,7 +271,7 @@ export async function* promptAiSdkStream(
       ...streamParams.include,
       requestBody: true,
     },
-    providerOptions: params.byok ? originalProviderOptions : getProviderOptions({
+    providerOptions: getProviderOptions({
       ...params,
       providerOptions: originalProviderOptions,
       agentProviderOptions: params.agentProviderOptions,
@@ -522,7 +512,7 @@ export async function* promptAiSdkStream(
    * second silent timeout with no output fails as before.
    */
   const silentTimeoutRetry = (error: unknown) => {
-    if (params.byok || params.signal.aborted || !isFetchIdleTimeoutError(error))
+    if (params.signal.aborted || !isFetchIdleTimeoutError(error))
       return false
     if (!idleTimeoutRetried && !receivedModelOutput) return true
     if (receivedModelOutput) return false
@@ -549,7 +539,6 @@ export async function* promptAiSdkStream(
   const idleTimeoutContinuation = (
     classify: typeof classifyThrownStreamRecovery,
   ): typeof classifyThrownStreamRecovery => (recoveryParams) => {
-    if (params.byok) return classify(recoveryParams)
     const recovery = classifyIdleTimeoutRecovery({
       ...recoveryParams,
       receivedOutput: receivedModelOutput,
@@ -912,7 +901,6 @@ export async function* promptAiSdkStream(
 
 export async function promptAiSdk(
   params: ParamsOf<PromptAiSdkFn> & {
-    byok?: ResolvedByokConnection
     requestHeaders?: CodebuffRequestHeadersProvider
     compressRequestBodies?: boolean
   },
@@ -935,19 +923,12 @@ export async function promptAiSdk(
     model: params.model,
     costMode: params.costMode,
     userId: params.userId,
-    byok: params.byok,
     requestHeaders: params.requestHeaders,
     compressRequestBodies: params.compressRequestBodies,
   })
 
   const response = await generateText({
     ...params,
-    ...(params.byok && {
-      maxOutputTokens: Math.min(
-        params.maxOutputTokens ?? byokModelLimits(params.byok).reservedOutputTokens,
-        byokModelLimits(params.byok).reservedOutputTokens,
-      ),
-    }),
     prompt: undefined,
     model: aiSDKModel,
     messages: convertCbToModelMessages(params),
@@ -956,7 +937,7 @@ export async function promptAiSdk(
       ...params.include,
       requestBody: true,
     },
-    providerOptions: params.byok ? undefined : getProviderOptions({
+    providerOptions: getProviderOptions({
       ...params,
       agentProviderOptions: params.agentProviderOptions,
       cacheDebugCorrelation: params.cacheDebugCorrelation,
@@ -998,7 +979,6 @@ export async function promptAiSdk(
 
 export async function promptAiSdkStructured<T>(
   params: PromptAiSdkStructuredInput<T> & {
-    byok?: ResolvedByokConnection
     requestHeaders?: CodebuffRequestHeadersProvider
     compressRequestBodies?: boolean
   },
@@ -1020,26 +1000,19 @@ export async function promptAiSdkStructured<T>(
     model: params.model,
     costMode: params.costMode,
     userId: params.userId,
-    byok: params.byok,
     requestHeaders: params.requestHeaders,
     compressRequestBodies: params.compressRequestBodies,
   })
 
   const response = await generateText({
     ...params,
-    ...(params.byok && {
-      maxOutputTokens: Math.min(
-        params.maxTokens ?? byokModelLimits(params.byok).reservedOutputTokens,
-        byokModelLimits(params.byok).reservedOutputTokens,
-      ),
-    }),
     prompt: undefined,
     model: aiSDKModel,
     output: Output.object({ schema: params.schema }),
     messages: convertCbToModelMessages(params),
     allowSystemInMessages: true,
     include: { requestBody: true },
-    providerOptions: params.byok ? undefined : getProviderOptions({
+    providerOptions: getProviderOptions({
       ...params,
       agentProviderOptions: params.agentProviderOptions,
       cacheDebugCorrelation: params.cacheDebugCorrelation,
