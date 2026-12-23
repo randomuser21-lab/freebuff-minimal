@@ -316,10 +316,13 @@ const removeUnimportantFiles = (fileTree: FileTreeNode[]): FileTreeNode[] => {
       if (isUnimportantDir) {
         return false
       }
-      // Keep directory if it has any important children
+      // Keep directory if it has any important children. Build a new node
+      // instead of mutating the tree: a resumed run's fileContext can be
+      // frozen by the host's state store, and re-filtering must be pure.
       const filteredChildren = node.children?.filter(shouldKeepFile) ?? []
-      node.children = filteredChildren
-      return filteredChildren.length > 0
+      if (filteredChildren.length === 0) return false
+      node = { ...node, children: filteredChildren }
+      return true
     }
 
     const filePath = node.filePath.toLowerCase()
