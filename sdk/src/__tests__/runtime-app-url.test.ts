@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test'
 
-import { WEBSITE_URL, getWebsiteUrl } from '../constants'
+import { WEBSITE_URL, getWebsiteUrl, normalizeWebsiteUrl } from '../constants'
 import {
   getRuntimeAppUrlFromEnv,
   isAllowedRuntimeAppUrl,
@@ -79,6 +79,29 @@ describe('isFirstPartyRuntimeAppUrl', () => {
   })
 })
 
+describe('normalizeWebsiteUrl', () => {
+  test('rewrites only the HTTPS codebuff.com apex to www', () => {
+    expect(normalizeWebsiteUrl('https://codebuff.com/')).toBe(
+      'https://www.codebuff.com',
+    )
+    expect(normalizeWebsiteUrl('https://codebuff.com')).toBe(
+      'https://www.codebuff.com',
+    )
+    expect(normalizeWebsiteUrl('https://www.codebuff.com/')).toBe(
+      'https://www.codebuff.com',
+    )
+    expect(normalizeWebsiteUrl('https://staging.codebuff.com/')).toBe(
+      'https://staging.codebuff.com',
+    )
+    expect(normalizeWebsiteUrl('https://freebuff.com/')).toBe(
+      'https://freebuff.com',
+    )
+    expect(normalizeWebsiteUrl('http://codebuff.com')).toBe(
+      'http://codebuff.com',
+    )
+  })
+})
+
 describe('getRuntimeAppUrlFromEnv / getWebsiteUrl', () => {
   const saved = {
     NEXT_PUBLIC_CODEBUFF_APP_URL: process.env.NEXT_PUBLIC_CODEBUFF_APP_URL,
@@ -108,6 +131,13 @@ describe('getRuntimeAppUrlFromEnv / getWebsiteUrl', () => {
     process.env.NEXT_PUBLIC_CODEBUFF_APP_URL = 'https://staging.codebuff.com/'
     expect(getRuntimeAppUrlFromEnv()).toBe('https://staging.codebuff.com/')
     expect(getWebsiteUrl()).toBe('https://staging.codebuff.com')
+    expect(warn).not.toHaveBeenCalled()
+  })
+
+  test('the codebuff.com apex override is normalized to www', () => {
+    process.env.NEXT_PUBLIC_CODEBUFF_APP_URL = 'https://codebuff.com/'
+    expect(getRuntimeAppUrlFromEnv()).toBe('https://codebuff.com/')
+    expect(getWebsiteUrl()).toBe('https://www.codebuff.com')
     expect(warn).not.toHaveBeenCalled()
   })
 
