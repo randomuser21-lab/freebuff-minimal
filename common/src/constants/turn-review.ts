@@ -7,7 +7,7 @@
  * its reply never join the conversation.
  */
 
-import type { WorkspaceMode } from '../desktop-cloud/workspace-mode'
+import type { WorkspaceMode } from './workspace-mode'
 
 export const TURN_REVIEW_VERDICTS = [
   'ready',

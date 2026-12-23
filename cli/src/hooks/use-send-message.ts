@@ -6,7 +6,7 @@ import {
 import {
   compactOutcome,
   isCloudCompactPrompt,
-} from '@codebuff/common/desktop-cloud/compact'
+} from '@codebuff/common/util/compact'
 import { capturePendingAttachments } from '../utils/pending-attachments'
 import { getSystemMessage } from '../utils/message-history'
 import { randomUUID } from 'node:crypto'

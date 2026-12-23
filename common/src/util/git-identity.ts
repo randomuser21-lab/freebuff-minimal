@@ -13,7 +13,7 @@
  * back through the same normalisers, so neither a hand-written client nor a
  * later SDK change can put anything else into these fields.
  */
-import { repoKeyFromRemote } from '../desktop-cloud/repo-key'
+import { repoKeyFromRemote } from './repo-key'
 
 /** Whether clients send it at all: `false`, and the SDK reads nothing from git for it. */
 export const SEND_GIT_IDENTITY = true
