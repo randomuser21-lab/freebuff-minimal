@@ -4,6 +4,7 @@ import React from 'react'
 import { useShallow } from 'zustand/react/shallow'
 
 import { Button } from './button'
+import { ContentWithMarkdown } from './blocks/content-with-markdown'
 import { ErrorBoundaryPlaceholder } from './error-boundary'
 import { GridLayout } from './grid-layout'
 import { MessageBlock } from './message-block'
@@ -15,11 +16,7 @@ import {
   AGENT_CONTENT_HORIZONTAL_PADDING,
   MAX_AGENT_DEPTH,
 } from '../utils/layout-helpers'
-import {
-  renderMarkdown,
-  hasMarkdown,
-  type MarkdownPalette,
-} from '../utils/markdown-renderer'
+import type { MarkdownPalette } from '../utils/markdown-renderer'
 
 import type { ChatMessage } from '../types/chat'
 
@@ -352,17 +349,16 @@ const AgentMessage = memo(
       10,
       availableWidth - AGENT_CONTENT_HORIZONTAL_PADDING,
     )
-    const agentPalette: MarkdownPalette | undefined = markdownPalette ? {
-      ...markdownPalette,
-      codeTextFg: theme?.foreground ?? markdownPalette.codeTextFg,
-    } : undefined
-    const agentMarkdownOptions = {
-      codeBlockWidth: agentCodeBlockWidth,
-      palette: agentPalette!,
-    }
-    const displayContent = hasMarkdown(rawDisplayContent)
-      ? renderMarkdown(rawDisplayContent, agentMarkdownOptions)
-      : rawDisplayContent
+    const agentPalette = useMemo<MarkdownPalette | undefined>(
+      () =>
+        markdownPalette
+          ? {
+              ...markdownPalette,
+              codeTextFg: theme?.foreground ?? markdownPalette.codeTextFg,
+            }
+          : undefined,
+      [markdownPalette, theme?.foreground],
+    )
 
     const handleTitleClick = (): void => {
       onToggleCollapsed(message.id)
@@ -446,7 +442,16 @@ const AgentMessage = memo(
                   key={`agent-content-${message.id}`}
                   style={{ wrapMode: 'word', fg: theme?.foreground }}
                 >
-                  {displayContent}
+                  {agentPalette ? (
+                    <ContentWithMarkdown
+                      content={rawDisplayContent}
+                      isStreaming={isStreaming}
+                      codeBlockWidth={agentCodeBlockWidth}
+                      palette={agentPalette}
+                    />
+                  ) : (
+                    rawDisplayContent
+                  )}
                 </text>
               )}
             </Button>

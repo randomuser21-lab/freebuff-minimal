@@ -1165,11 +1165,50 @@ export const createStreamingMarkdownCache = (): StreamingMarkdownCache => ({
 
 // Link and footnote definitions resolve references anywhere in the document,
 // and these HTML blocks run past blank lines, so after any of them the reply
-// is never split again.
-const NON_LOCAL_MARKDOWN =
-  /^ {0,3}\[[^\]\n]*\]:|<!--|<\?|<!\[CDATA\[|<(?:script|pre|style|textarea)\b/im
+// is never split again. Markers inside fenced code are program text, not
+// document structure, so scanning skips fenced lines.
+const NON_LOCAL_LINE =
+  /^ {0,3}\[[^\]\n]*\]:|<!--|<\?|<!\[CDATA\[|<(?:script|pre|style|textarea)\b/i
 // Definitions also reach back into text already committed.
-const DEFINITION = /^ {0,3}\[[^\]\n]*\]:/m
+const DEFINITION_LINE = /^ {0,3}\[[^\]\n]*\]:/
+
+/**
+ * Whether any line outside a fenced code block matches `test`.
+ * `from` is the start of the not-yet-committed tail, which is always outside
+ * a fence because lastSafeBoundary refuses to commit through one.
+ */
+const matchOutsideFences = (
+  text: string,
+  from: number,
+  test: (line: string) => boolean,
+): boolean => {
+  let fence: OpenFence | null = null
+  let lineStart = from
+  while (lineStart <= text.length) {
+    const newline = text.indexOf('\n', lineStart)
+    const lineEnd = newline === -1 ? text.length : newline
+    const line = text.slice(lineStart, lineEnd).replace(/\r$/, '')
+    if (fence === null) {
+      const open = nextOpenFence(null, line, lineStart)
+      if (open !== null) {
+        fence = open
+      } else if (test(line)) {
+        return true
+      }
+    } else {
+      fence = nextOpenFence(fence, line, lineStart)
+    }
+    if (newline === -1) break
+    lineStart = newline + 1
+  }
+  return false
+}
+
+const hasNonLocalMarkdown = (text: string, from: number): boolean =>
+  matchOutsideFences(text, from, (line) => NON_LOCAL_LINE.test(line))
+
+const hasDefinitionMarkdown = (text: string, from: number): boolean =>
+  matchOutsideFences(text, from, (line) => DEFINITION_LINE.test(line))
 // Past that point each parse covers the rest of the reply, so it runs at most
 // a few times a second and at most a third of the time.
 const NON_LOCAL_PARSE_GAP_MS = 250
@@ -1270,7 +1309,7 @@ export function renderStreamingMarkdownIncremental(
   if (cache.optionsKey !== optionsKey || !content.startsWith(cache.text)) {
     Object.assign(cache, createStreamingMarkdownCache(), { optionsKey })
   }
-  if (!cache.nonLocal && NON_LOCAL_MARKDOWN.test(content.slice(cache.text.length))) {
+  if (!cache.nonLocal && hasNonLocalMarkdown(content, cache.text.length)) {
     cache.nonLocal = true
   }
 
@@ -1284,7 +1323,7 @@ export function renderStreamingMarkdownIncremental(
       if (parsed && content.startsWith(parsed.text) && start < cache.nextParseAt) {
         return nonLocalFrame(parsed.node, content.slice(parsed.text.length))
       }
-      if (cache.text.length > 0 && DEFINITION.test(content.slice(cache.text.length))) {
+      if (cache.text.length > 0 && hasDefinitionMarkdown(content, cache.text.length)) {
         Object.assign(cache, createStreamingMarkdownCache(), {
           optionsKey,
           nonLocal: true,
