@@ -123,68 +123,107 @@ export async function getProjectFileTree(params: {
   ]
   let totalFiles = 0
   let dirsScanned = 0
+  // Index-based cursor: `queue.shift()` is O(n) per pop and turns a wide tree
+  // walk into O(n^2) array moves.
+  let head = 0
 
-  while (queue.length > 0 && totalFiles < maxFiles && dirsScanned < maxDirs) {
-    const { node, fullPath, ignores, depth } = queue.shift()!
+  while (head < queue.length && totalFiles < maxFiles && dirsScanned < maxDirs) {
+    const { node, fullPath, ignores, depth } = queue[head++]!
     dirsScanned++
-    const dirIgnores = [
-      ...ignores,
-      {
-        base: path.relative(projectRoot, fullPath),
-        ig: await parseGitignore({ fullDirPath: fullPath, fs }),
-      },
-    ]
 
+    let files: string[]
     try {
-      const files = await fs.readdir(fullPath)
-      for (const file of files) {
-        if (totalFiles >= maxFiles) break
-
-        const filePath = path.join(fullPath, file)
-        const relativeFilePath = path.relative(projectRoot, filePath)
-
-        if (isIgnoredByIgnoreChain(dirIgnores, relativeFilePath)) continue
-
-        try {
-          const stats = await fs.stat(filePath)
-          if (stats.isDirectory()) {
-            const childNode: DirectoryNode = {
-              name: file,
-              type: 'directory',
-              children: [],
-              filePath: relativeFilePath,
-            }
-            node.children.push(childNode)
-            // Past maxDepth the directory still shows up as a node above, but
-            // its contents are not scanned.
-            if (depth + 1 < maxDepth) {
-              queue.push({
-                node: childNode,
-                fullPath: filePath,
-                ignores: dirIgnores,
-                depth: depth + 1,
-              })
-            }
-          } else {
-            const lastReadTime = stats.atimeMs
-            node.children.push({
-              name: file,
-              type: 'file',
-              lastReadTime,
-              filePath: relativeFilePath,
-            })
-            totalFiles++
-          }
-        } catch (error: unknown) {
-          // File may be inaccessible due to permissions or may have been deleted.
-          // Log with context for debugging, but continue building the tree.
-          logFileTreeError('fs.stat', filePath, error)
-        }
-      }
+      files = await fs.readdir(fullPath)
     } catch (error: unknown) {
       // Directory may be inaccessible due to permissions.
       // Log with context for debugging, but continue building the tree.
       logFileTreeError('fs.readdir', fullPath, error)
+      continue
+    }
+
+    // Reuse this directory's listing to detect ignore files instead of
+    // probing each ignore file name with its own stat call.
+    const entries = new Set(files)
+    const dirIgnores = [
+      ...ignores,
+      {
+        base: path.relative(projectRoot, fullPath),
+        ig: await parseGitignoreFromEntries({
+          fullDirPath: fullPath,
+          entries,
+          fs,
+        }),
+      },
+    ]
+
+    const candidates: {
+      file: string
+      filePath: string
+      relativeFilePath: string
+    }[] = []
+    for (const file of files) {
+      const filePath = path.join(fullPath, file)
+      const relativeFilePath = path.relative(projectRoot, filePath)
+      if (isIgnoredByIgnoreChain(dirIgnores, relativeFilePath)) continue
+      candidates.push({ file, filePath, relativeFilePath })
+    }
+
+    // Stat entries in bounded concurrent batches instead of awaiting each one
+    // serially, which dominates wall time on large directories.
+    const STAT_BATCH_SIZE = 32
+    for (
+      let i = 0;
+      i < candidates.length && totalFiles < maxFiles;
+      i += STAT_BATCH_SIZE
+    ) {
+      const batch = candidates.slice(i, i + STAT_BATCH_SIZE)
+      const statsResults = await Promise.all(
+        batch.map(async (candidate) => {
+          try {
+            return await fs.stat(candidate.filePath)
+          } catch (error: unknown) {
+            // File may be inaccessible due to permissions or may have been
+            // deleted. Log with context for debugging, but continue.
+            logFileTreeError('fs.stat', candidate.filePath, error)
+            return null
+          }
+        }),
+      )
+
+      for (let j = 0; j < batch.length; j++) {
+        if (totalFiles >= maxFiles) break
+        const candidate = batch[j]!
+        const stats = statsResults[j]
+        if (!stats) continue
+        if (stats.isDirectory()) {
+          const childNode: DirectoryNode = {
+            name: candidate.file,
+            type: 'directory',
+            children: [],
+            filePath: candidate.relativeFilePath,
+          }
+          node.children.push(childNode)
+          // Past maxDepth the directory still shows up as a node above, but
+          // its contents are not scanned.
+          if (depth + 1 < maxDepth) {
+            queue.push({
+              node: childNode,
+              fullPath: candidate.filePath,
+              ignores: dirIgnores,
+              depth: depth + 1,
+            })
+          }
+        } else {
+          const lastReadTime = stats.atimeMs
+          node.children.push({
+            name: candidate.file,
+            type: 'file',
+            lastReadTime,
+            filePath: candidate.relativeFilePath,
+          })
+          totalFiles++
+        }
+      }
     }
   }
   return root.children
@@ -229,6 +268,38 @@ async function parseGitignoreWithMode(params: {
   }
 
   return ig
+}
+
+const EMPTY_IGNORE = ignore.default()
+
+/**
+ * Parses the ignore files of a directory whose entries are already listed.
+ * Used by the file-tree walk so it does not probe absent ignore files.
+ */
+async function parseGitignoreFromEntries(params: {
+  fullDirPath: string
+  entries: ReadonlySet<string>
+  fs: CodebuffFileSystem
+}): Promise<ignore.Ignore> {
+  const { fullDirPath, entries, fs } = params
+  let ig: ignore.Ignore | undefined
+  for (const fileName of PROJECT_IGNORE_FILES) {
+    if (!entries.has(fileName)) continue
+    const ignoreFilePath = path.join(fullDirPath, fileName)
+    let ignoreContent: string
+    try {
+      ignoreContent = await fs.readFile(ignoreFilePath, 'utf8')
+    } catch (error: unknown) {
+      logFileTreeError('fs.readFile (ignore file)', ignoreFilePath, error)
+      continue
+    }
+    ig ??= ignore.default()
+    addIgnoreFileContents(ig, ignoreContent, (pattern, error) =>
+      logFileTreeError('ignore.add (pattern)', pattern, error),
+    )
+  }
+  // Share one empty matcher across directories with no ignore files.
+  return ig ?? EMPTY_IGNORE
 }
 
 export async function parseGitignore(params: {
@@ -307,12 +378,24 @@ export function getAllFilePaths(
   nodes: FileTreeNode[],
   basePath: string = '',
 ): string[] {
-  return nodes.flatMap((node) => {
+  const result: string[] = []
+  const stack: { node: FileTreeNode; basePath: string }[] = []
+  for (let i = nodes.length - 1; i >= 0; i--) {
+    stack.push({ node: nodes[i]!, basePath })
+  }
+  while (stack.length > 0) {
+    const { node, basePath: dir } = stack.pop()!
     if (node.type === 'file') {
-      return [path.join(basePath, node.name)]
+      result.push(path.join(dir, node.name))
+      continue
     }
-    return getAllFilePaths(node.children || [], path.join(basePath, node.name))
-  })
+    const childBase = path.join(dir, node.name)
+    const children = node.children ?? []
+    for (let i = children.length - 1; i >= 0; i--) {
+      stack.push({ node: children[i]!, basePath: childBase })
+    }
+  }
+  return result
 }
 
 export interface PathInfo {
@@ -324,25 +407,46 @@ export function getAllPathsWithDirectories(
   nodes: FileTreeNode[],
   basePath: string = '',
 ): PathInfo[] {
-  return nodes.flatMap((node) => {
-    const nodePath = basePath ? path.join(basePath, node.name) : node.name
+  const result: PathInfo[] = []
+  const stack: { node: FileTreeNode; basePath: string }[] = []
+  for (let i = nodes.length - 1; i >= 0; i--) {
+    stack.push({ node: nodes[i]!, basePath })
+  }
+  while (stack.length > 0) {
+    const { node, basePath: dir } = stack.pop()!
+    const nodePath = dir ? path.join(dir, node.name) : node.name
     if (node.type === 'file') {
-      return [{ path: nodePath, isDirectory: false }]
+      result.push({ path: nodePath, isDirectory: false })
+      continue
     }
-    // Include the directory itself, plus recurse into children
-    const dirEntry: PathInfo = { path: nodePath, isDirectory: true }
-    const children = getAllPathsWithDirectories(node.children || [], nodePath)
-    return [dirEntry, ...children]
-  })
+    // Include the directory itself, then its children in order.
+    result.push({ path: nodePath, isDirectory: true })
+    const children = node.children ?? []
+    for (let i = children.length - 1; i >= 0; i--) {
+      stack.push({ node: children[i]!, basePath: nodePath })
+    }
+  }
+  return result
 }
 
 export function flattenTree(nodes: FileTreeNode[]): FileTreeNode[] {
-  return nodes.flatMap((node) => {
+  const result: FileTreeNode[] = []
+  const stack: FileTreeNode[] = []
+  for (let i = nodes.length - 1; i >= 0; i--) {
+    stack.push(nodes[i]!)
+  }
+  while (stack.length > 0) {
+    const node = stack.pop()!
     if (node.type === 'file') {
-      return [node]
+      result.push(node)
+      continue
     }
-    return flattenTree(node.children ?? [])
-  })
+    const children = node.children ?? []
+    for (let i = children.length - 1; i >= 0; i--) {
+      stack.push(children[i]!)
+    }
+  }
+  return result
 }
 
 export function getLastReadFilePaths(

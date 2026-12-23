@@ -357,9 +357,13 @@ const fuzzyMatch = (
   return { indices, score }
 }
 
+/** Minimum delay between two on-demand file-tree rescans. */
+const FILE_TREE_REFRESH_INTERVAL_MS = 5_000
+
 const filterFileMatches = (
   pathInfos: PathInfo[],
   query: string,
+  lowerPaths?: readonly string[],
 ): MatchedFileInfo[] => {
   if (!query) {
     return []
@@ -381,8 +385,8 @@ const filterFileMatches = (
   // Helper to match path segments (for queries with /)
   const matchPathSegments = (
     filePath: string,
+    pathLower: string,
   ): { indices: number[]; score: number } | null => {
-    const pathLower = filePath.toLowerCase()
     const highlightIndices: number[] = []
     let searchStart = 0
     let totalGaps = 0
@@ -411,18 +415,19 @@ const filterFileMatches = (
     return { indices: highlightIndices, score }
   }
 
-  for (const { path: filePath, isDirectory } of pathInfos) {
+  for (let index = 0; index < pathInfos.length; index++) {
+    const { path: filePath, isDirectory } = pathInfos[index]!
     if (seen.has(filePath)) continue
 
     const fileName = getFileName(filePath)
     const fileNameLower = fileName.toLowerCase()
-    const pathLower = filePath.toLowerCase()
+    const pathLower = lowerPaths?.[index] ?? filePath.toLowerCase()
 
     let matchResult: { indices: number[]; score: number } | null = null
 
     if (hasSlashes) {
       // Try path segment matching first
-      matchResult = matchPathSegments(filePath)
+      matchResult = matchPathSegments(filePath, pathLower)
     }
 
     if (!matchResult) {
@@ -601,6 +606,7 @@ export const useSuggestionEngine = ({
     new Map<string, MatchedFileInfo[]>(),
   )
   const fileRefreshIdRef = useRef(0)
+  const lastRefreshAtRef = useRef(0)
   // Derive the flattened file list from the tree instead of keeping a second
   // full copy in state + re-flattening it in an effect on every change. A
   // refresh from disk replaces the derived list until the tree prop changes.
@@ -614,6 +620,10 @@ export const useSuggestionEngine = ({
     }
     return flattenFileTree(fileTree)
   }, [fileTree, refreshedFilePaths])
+  const lowerFilePaths = useMemo(
+    () => filePaths.map((info) => info.path.toLowerCase()),
+    [filePaths],
+  )
 
   useEffect(() => {
     slashCacheRef.current.clear()
@@ -646,6 +656,11 @@ export const useSuggestionEngine = ({
     if (!mentionContext.active) {
       return
     }
+    // Re-opening the mention menu should not rescan the disk every time.
+    if (Date.now() - lastRefreshAtRef.current < FILE_TREE_REFRESH_INTERVAL_MS) {
+      return
+    }
+    lastRefreshAtRef.current = Date.now()
 
     const requestId = ++fileRefreshIdRef.current
     let cancelled = false
@@ -721,10 +736,14 @@ export const useSuggestionEngine = ({
       return cached
     }
 
-    const computed = filterFileMatches(filePaths, mentionContext.query)
+    const computed = filterFileMatches(
+      filePaths,
+      mentionContext.query,
+      lowerFilePaths,
+    )
     setBounded(fileCacheRef.current, key, computed)
     return computed
-  }, [mentionContext, filePaths])
+  }, [mentionContext, filePaths, lowerFilePaths])
 
   const slashSuggestionItems = useMemo<SuggestionItem[]>(() => {
     return slashMatches.map((command) => {
