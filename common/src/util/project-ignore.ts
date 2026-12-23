@@ -43,11 +43,16 @@ export function isIgnoredByIgnoreChain(
   chain: DirIgnore[],
   filePath: string,
 ): boolean {
-  const segments = filePath.split('/')
-  for (let i = 0; i < segments.length - 1; i++) {
-    if (testChain(chain, `${segments.slice(0, i + 1).join('/')}/`)) {
+  // Test each parent prefix without splitting/slicing/joining the path for
+  // every level: this runs once per file per directory walked.
+  let start = 0
+  while (true) {
+    const slash = filePath.indexOf('/', start)
+    if (slash === -1) break
+    if (testChain(chain, filePath.slice(0, slash + 1))) {
       return true
     }
+    start = slash + 1
   }
   return testChain(chain, filePath)
 }
