@@ -7,10 +7,7 @@ import {
   getMostRecentChatDir,
   getProjectDataDir,
 } from '../project-files'
-import {
-  CHAT_MESSAGES_FILENAME,
-  writeChatMeta,
-} from './chat-meta'
+import { CHAT_MESSAGES_FILENAME, writeChatMeta } from './chat-meta'
 import { logger } from './logger'
 import { classifyStringifyError, serializeForPersistence } from './safe-json'
 import { writeFileAtomic, writeFileAtomicAsync } from './write-file-atomic'
@@ -192,11 +189,6 @@ function chatShapeSummary(runState: RunState, messages: ChatMessage[]) {
   }
 }
 
-type SerializedChatState = {
-  runStateJson?: string
-  messagesJson?: string
-}
-
 /** The one character each file's JSON must start with. */
 const CHAT_STATE_JSON_PREFIX = { runState: '{', messages: '[' } as const
 
@@ -225,79 +217,76 @@ function isPersistableJson(
 }
 
 /**
- * Serialize the two chat-state files independently, so a poisoned run state
- * cannot block persisting the transcript (and vice versa). Cyclic and
- * over-limit payloads are rescued by serializeForPersistence's fallback pass;
- * the fallback diagnostics (cycle paths, truncation counts) are logged so the
- * source of a bad payload can be found from prod logs.
+ * Serialize one of the two chat-state files. They are independent, so a
+ * poisoned run state cannot block persisting the transcript (and vice versa).
+ * Cyclic and over-limit payloads are rescued by serializeForPersistence's
+ * fallback pass; the fallback diagnostics (cycle paths, truncation counts) are
+ * logged so the source of a bad payload can be found from prod logs.
+ *
+ * Returns the JSON string, or undefined when this part cannot be persisted
+ * (the caller must then leave the previous file on disk untouched).
  */
-function serializeChatState(
+function serializeChatStatePart(
+  part: 'runState' | 'messages',
   runState: RunState,
   messages: ChatMessage[],
   chatDir: string,
-): SerializedChatState {
-  const result: SerializedChatState = {}
-  for (const part of ['runState', 'messages'] as const) {
-    const value = part === 'runState' ? runState : messages
-    try {
-      const { json, fallback } = serializeForPersistence(value)
-      if (!isPersistableJson(json, part)) {
-        // Rate-limited like every other save issue, but logged at error level:
-        // this is a bug in whatever handed us the state, and until ticket #180
-        // nothing reported it.
-        if (shouldLogSaveIssue(`${chatDir}|nonpersistable|${part}`)) {
-          bestEffortLog(
-            'error',
-            {
-              part,
-              // The first character and the length only. Anything more could
-              // be the user's prompt text, and this is a diagnostic.
-              jsonType: typeof json,
-              jsonPrefix: typeof json === 'string' ? json.slice(0, 1) : null,
-              jsonBytes: typeof json === 'string' ? json.length : null,
-              ...chatShapeSummary(runState, messages),
-            },
-            'Refusing to persist non-document chat state (keeping the file on disk)',
-          )
-        }
-        continue
-      }
-      if (part === 'runState') {
-        result.runStateJson = json
-      } else {
-        result.messagesJson = json
-      }
-      if (fallback && shouldLogSaveIssue(`${chatDir}|fallback|${part}`)) {
+): string | undefined {
+  const value = part === 'runState' ? runState : messages
+  try {
+    const { json, fallback } = serializeForPersistence(value)
+    if (!isPersistableJson(json, part)) {
+      // Rate-limited like every other save issue, but logged at error level:
+      // this is a bug in whatever handed us the state, and until ticket #180
+      // nothing reported it.
+      if (shouldLogSaveIssue(`${chatDir}|nonpersistable|${part}`)) {
         bestEffortLog(
-          'warn',
+          'error',
           {
             part,
-            reason: fallback.reason,
-            cyclePaths: fallback.cyclePaths,
-            truncatedStrings: fallback.truncatedStrings,
-            jsonBytes: json.length,
+            // The first character and the length only. Anything more could
+            // be the user's prompt text, and this is a diagnostic.
+            jsonType: typeof json,
+            jsonPrefix: typeof json === 'string' ? json.slice(0, 1) : null,
+            jsonBytes: typeof json === 'string' ? json.length : null,
             ...chatShapeSummary(runState, messages),
           },
-          'Chat state serialized via fallback (broke cycles or truncated oversized strings)',
+          'Refusing to persist non-document chat state (keeping the file on disk)',
         )
       }
-    } catch (error) {
-      const errorClass = classifySaveError(error)
-      if (shouldLogSaveIssue(`${chatDir}|serialize|${part}|${errorClass}`)) {
-        bestEffortLog(
-          errorClass === 'other' ? 'error' : 'warn',
-          {
-            part,
-            errorClass,
-            error: error instanceof Error ? error.message : String(error),
-            ...chatShapeSummary(runState, messages),
-          },
-          'Failed to serialize chat state',
-        )
-      }
+      return undefined
     }
+    if (fallback && shouldLogSaveIssue(`${chatDir}|fallback|${part}`)) {
+      bestEffortLog(
+        'warn',
+        {
+          part,
+          reason: fallback.reason,
+          cyclePaths: fallback.cyclePaths,
+          truncatedStrings: fallback.truncatedStrings,
+          jsonBytes: json.length,
+          ...chatShapeSummary(runState, messages),
+        },
+        'Chat state serialized via fallback (broke cycles or truncated oversized strings)',
+      )
+    }
+    return json
+  } catch (error) {
+    const errorClass = classifySaveError(error)
+    if (shouldLogSaveIssue(`${chatDir}|serialize|${part}|${errorClass}`)) {
+      bestEffortLog(
+        errorClass === 'other' ? 'error' : 'warn',
+        {
+          part,
+          errorClass,
+          error: error instanceof Error ? error.message : String(error),
+          ...chatShapeSummary(runState, messages),
+        },
+        'Failed to serialize chat state',
+      )
+    }
+    return undefined
   }
-  return result
 }
 
 function logSaveWriteFailure(
@@ -331,30 +320,34 @@ export function saveChatState(
   messages: ChatMessage[],
   chatDir: string = resolveCurrentChatDir(),
 ): void {
-  // Compact JSON: these files are rewritten on every checkpoint and grow to
-  // multiple MB; pretty-printing roughly doubles the write.
-  const serialized = serializeChatState(runState, messages, chatDir)
-  if (!serialized.runStateJson && !serialized.messagesJson) {
-    return
-  }
   try {
     // The dir existed when the save was captured, but may have been removed
     // since (e.g. the chat deleted from /history mid-run).
     fs.mkdirSync(chatDir, { recursive: true, mode: 0o700 })
-    if (serialized.runStateJson) {
-      writeFileAtomic(
-        path.join(chatDir, RUN_STATE_FILENAME),
-        serialized.runStateJson,
-      )
+    // Serialize and write one file at a time so the two multi-MB JSON strings
+    // are never alive simultaneously (peak RAM during a checkpoint). Compact
+    // JSON: the files are rewritten on every checkpoint and grow to multiple
+    // MB; pretty-printing would roughly double the write.
+    const runStateJson = serializeChatStatePart(
+      'runState',
+      runState,
+      messages,
+      chatDir,
+    )
+    if (runStateJson) {
+      writeFileAtomic(path.join(chatDir, RUN_STATE_FILENAME), runStateJson)
     }
-    if (serialized.messagesJson) {
-      writeFileAtomic(
-        path.join(chatDir, CHAT_MESSAGES_FILENAME),
-        serialized.messagesJson,
-      )
+    const messagesJson = serializeChatStatePart(
+      'messages',
+      runState,
+      messages,
+      chatDir,
+    )
+    if (messagesJson) {
+      writeFileAtomic(path.join(chatDir, CHAT_MESSAGES_FILENAME), messagesJson)
       // Sidecar summary so /history can list this chat without parsing the
       // (unbounded) chat-messages.json. Must be written after the messages
-      // file: it records the file's size/mtime to detect staleness.
+      // file: it records that file's size/mtime to detect staleness.
       writeChatMeta(chatDir, messages)
     }
   } catch (error) {
@@ -371,22 +364,32 @@ async function saveChatStateAsync(
   messages: ChatMessage[],
   chatDir: string,
 ): Promise<void> {
-  const serialized = serializeChatState(runState, messages, chatDir)
-  if (!serialized.runStateJson && !serialized.messagesJson) {
-    return
-  }
   try {
     await fs.promises.mkdir(chatDir, { recursive: true })
-    if (serialized.runStateJson) {
+    // Serialize and write one file at a time, awaiting the write before
+    // building the next JSON string: only one multi-MB string is ever live.
+    const runStateJson = serializeChatStatePart(
+      'runState',
+      runState,
+      messages,
+      chatDir,
+    )
+    if (runStateJson) {
       await writeFileAtomicAsync(
         path.join(chatDir, RUN_STATE_FILENAME),
-        serialized.runStateJson,
+        runStateJson,
       )
     }
-    if (serialized.messagesJson) {
+    const messagesJson = serializeChatStatePart(
+      'messages',
+      runState,
+      messages,
+      chatDir,
+    )
+    if (messagesJson) {
       await writeFileAtomicAsync(
         path.join(chatDir, CHAT_MESSAGES_FILENAME),
-        serialized.messagesJson,
+        messagesJson,
       )
       // Sidecar summary so /history can list this chat without parsing the
       // (unbounded) chat-messages.json. Written after the messages file: it
@@ -652,8 +655,7 @@ export function loadMostRecentChatState(
 
     let runState: RunState | null = loadedRunState.value as RunState | null
     let messages: ChatMessage[] | null = loadedMessages.value as
-      | ChatMessage[]
-      | null
+      ChatMessage[] | null
 
     if (!runState && !messages) {
       logger.debug(

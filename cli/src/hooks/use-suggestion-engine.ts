@@ -7,7 +7,6 @@ import {
 } from '@codebuff/common/project-file-tree'
 import { useEffect, useMemo, useRef, useState } from 'react'
 
-
 import { getProjectRoot } from '../project-files'
 import { range } from '../utils/arrays'
 import { logger } from '../utils/logger'
@@ -73,13 +72,16 @@ interface MentionParseResult {
 
 // Helper to check if a position is inside string delimiters (double quotes or backticks only)
 // Single quotes are excluded because they're commonly used as apostrophes (don't, it's, etc.)
-export const isInsideStringDelimiters = (text: string, position: number): boolean => {
+export const isInsideStringDelimiters = (
+  text: string,
+  position: number,
+): boolean => {
   let inDoubleQuote = false
   let inBacktick = false
 
   for (let i = 0; i < position; i++) {
     const char = text[i]
-    
+
     // Check if this character is escaped by counting preceding backslashes
     let numBackslashes = 0
     let j = i - 1
@@ -87,7 +89,7 @@ export const isInsideStringDelimiters = (text: string, position: number): boolea
       numBackslashes++
       j--
     }
-    
+
     // If there's an odd number of backslashes, the character is escaped
     const isEscaped = numBackslashes % 2 === 1
 
@@ -115,7 +117,7 @@ export const parseAtInLine = (line: string): MentionParseResult => {
   }
 
   const beforeChar = atIndex > 0 ? line[atIndex - 1] : ''
-  
+
   // Don't trigger on escaped @: \@
   if (beforeChar === '\\') {
     return { active: false, query: '', atIndex: -1 }
@@ -134,7 +136,8 @@ export const parseAtInLine = (line: string): MentionParseResult => {
 
   const afterAt = line.slice(atIndex + 1)
   const firstSpaceIndex = afterAt.search(/\s/)
-  const query = firstSpaceIndex === -1 ? afterAt : afterAt.slice(0, firstSpaceIndex)
+  const query =
+    firstSpaceIndex === -1 ? afterAt : afterAt.slice(0, firstSpaceIndex)
 
   if (firstSpaceIndex !== -1) {
     return { active: false, query: '', atIndex: -1 }
@@ -261,6 +264,19 @@ export type MatchedFileInfo = Prettify<{
 const flattenFileTree = (nodes: FileTreeNode[]): PathInfo[] =>
   getAllPathsWithDirectories(nodes)
 
+/** Per-query match caches are keyed by the typed query, so they grow with the
+ *  number of distinct prefixes typed. Past this many entries the oldest are
+ *  dropped; the cache is a speedup, not a result store. */
+const MATCH_CACHE_LIMIT = 64
+
+function setBounded<K, V>(cache: Map<K, V>, key: K, value: V): void {
+  if (cache.size >= MATCH_CACHE_LIMIT && !cache.has(key)) {
+    const oldest = cache.keys().next().value
+    if (oldest !== undefined) cache.delete(oldest)
+  }
+  cache.set(key, value)
+}
+
 const getFileName = (filePath: string): string => {
   const lastSlash = filePath.lastIndexOf('/')
   return lastSlash === -1 ? filePath : filePath.slice(lastSlash + 1)
@@ -270,10 +286,7 @@ const createHighlightIndices = (start: number, end: number): number[] => [
   ...range(start, end),
 ]
 
-const createPushUnique = <T, K>(
-  getKey: (item: T) => K,
-  seen: Set<K>,
-) => {
+const createPushUnique = <T, K>(getKey: (item: T) => K, seen: Set<K>) => {
   return (target: T[], item: T) => {
     const key = getKey(item)
     if (!seen.has(key)) {
@@ -335,14 +348,11 @@ const fuzzyMatch = (
   // - Longer consecutive matches = better
   // - Matches at word boundaries (after /) = better
   const boundaryBonus = indices.filter(
-    (idx) => idx === 0 || text[idx - 1] === '/'
+    (idx) => idx === 0 || text[idx - 1] === '/',
   ).length
 
   const score =
-    gaps * 10 -
-    maxConsecutive * 5 -
-    boundaryBonus * 15 +
-    (indices[0] ?? 0) // Prefer matches that start earlier
+    gaps * 10 - maxConsecutive * 5 - boundaryBonus * 15 + (indices[0] ?? 0) // Prefer matches that start earlier
 
   return { indices, score }
 }
@@ -369,7 +379,9 @@ const filterFileMatches = (
   const hasSlashes = querySegments.length > 1
 
   // Helper to match path segments (for queries with /)
-  const matchPathSegments = (filePath: string): { indices: number[]; score: number } | null => {
+  const matchPathSegments = (
+    filePath: string,
+  ): { indices: number[]; score: number } | null => {
     const pathLower = filePath.toLowerCase()
     const highlightIndices: number[] = []
     let searchStart = 0
@@ -425,7 +437,10 @@ const filterFileMatches = (
       else if (fileNameLower.startsWith(normalized)) {
         const fileNameStart = filePath.lastIndexOf(fileName)
         matchResult = {
-          indices: createHighlightIndices(fileNameStart, fileNameStart + normalized.length),
+          indices: createHighlightIndices(
+            fileNameStart,
+            fileNameStart + normalized.length,
+          ),
           score: -500 + filePath.length, // High priority
         }
       }
@@ -446,19 +461,20 @@ const filterFileMatches = (
     if (matchResult) {
       // Adjust score: prefer shorter paths
       const lengthPenalty = filePath.length * 2
-      
+
       // Give bonus for exact directory matches (query matches the full path)
       // e.g. "cli" should prioritize "cli/" directory over "cli/package.json"
       const isExactMatch = pathLower === normalized
       const isExactDirMatch = isDirectory && isExactMatch
       const exactMatchBonus = isExactDirMatch ? -500 : 0
-      
+
       // Only penalize directories when they're not an exact or prefix match
       // This ensures "cli/" appears before "cli/src/file.ts" when searching "cli"
       const isPrefixMatch = pathLower.startsWith(normalized)
       const dirPenalty = isDirectory && !isPrefixMatch ? 50 : 0
-      
-      const finalScore = matchResult.score + lengthPenalty + dirPenalty + exactMatchBonus
+
+      const finalScore =
+        matchResult.score + lengthPenalty + dirPenalty + exactMatchBonus
 
       pushUnique(matches, {
         filePath,
@@ -585,9 +601,19 @@ export const useSuggestionEngine = ({
     new Map<string, MatchedFileInfo[]>(),
   )
   const fileRefreshIdRef = useRef(0)
-  const [filePaths, setFilePaths] = useState<PathInfo[]>(() =>
-    flattenFileTree(fileTree),
-  )
+  // Derive the flattened file list from the tree instead of keeping a second
+  // full copy in state + re-flattening it in an effect on every change. A
+  // refresh from disk replaces the derived list until the tree prop changes.
+  const [refreshedFilePaths, setRefreshedFilePaths] = useState<{
+    tree: FileTreeNode[]
+    paths: PathInfo[]
+  } | null>(null)
+  const filePaths = useMemo<PathInfo[]>(() => {
+    if (refreshedFilePaths && refreshedFilePaths.tree === fileTree) {
+      return refreshedFilePaths.paths
+    }
+    return flattenFileTree(fileTree)
+  }, [fileTree, refreshedFilePaths])
 
   useEffect(() => {
     slashCacheRef.current.clear()
@@ -600,10 +626,6 @@ export const useSuggestionEngine = ({
   useEffect(() => {
     fileCacheRef.current.clear()
   }, [filePaths])
-
-  useEffect(() => {
-    setFilePaths(flattenFileTree(fileTree))
-  }, [fileTree])
 
   // Keep the parsed query synchronized with the text that selection handlers
   // mutate. A deferred query can lag by one keystroke, causing Enter or Tab to
@@ -640,7 +662,10 @@ export const useSuggestionEngine = ({
           return
         }
 
-        setFilePaths(flattenFileTree(freshTree))
+        setRefreshedFilePaths({
+          tree: fileTree,
+          paths: flattenFileTree(freshTree),
+        })
       } catch (error) {
         logger.debug({ error }, 'Failed to refresh file suggestions from disk')
       }
@@ -665,7 +690,7 @@ export const useSuggestionEngine = ({
     }
 
     const matched = filterSlashCommands(slashCommands, slashContext.query)
-    slashCacheRef.current.set(key, matched)
+    setBounded(slashCacheRef.current, key, matched)
     return matched
   }, [slashContext, slashCommands])
 
@@ -681,7 +706,7 @@ export const useSuggestionEngine = ({
     }
 
     const computed = filterAgentMatches(localAgents, mentionContext.query)
-    agentCacheRef.current.set(key, computed)
+    setBounded(agentCacheRef.current, key, computed)
     return computed
   }, [mentionContext, localAgents, disableAgentSuggestions])
 
@@ -697,7 +722,7 @@ export const useSuggestionEngine = ({
     }
 
     const computed = filterFileMatches(filePaths, mentionContext.query)
-    fileCacheRef.current.set(key, computed)
+    setBounded(fileCacheRef.current, key, computed)
     return computed
   }, [mentionContext, filePaths])
 
@@ -737,18 +762,22 @@ export const useSuggestionEngine = ({
       // Show directories with trailing / in the label
       const displayLabel = file.isDirectory ? `${fileName}/` : fileName
       const displayPath = file.isDirectory ? `${file.filePath}/` : file.filePath
-      
+
       return {
         id: file.filePath,
         label: displayLabel,
         labelHighlightIndices: file.pathHighlightIndices
-          ? file.pathHighlightIndices.map((idx) => {
-              const fileNameStart = file.filePath.lastIndexOf(fileName)
-              return idx >= fileNameStart ? idx - fileNameStart : -1
-            }).filter((idx) => idx >= 0)
+          ? file.pathHighlightIndices
+              .map((idx) => {
+                const fileNameStart = file.filePath.lastIndexOf(fileName)
+                return idx >= fileNameStart ? idx - fileNameStart : -1
+              })
+              .filter((idx) => idx >= 0)
           : null,
         description: isRootLevel ? '.' : displayPath,
-        descriptionHighlightIndices: isRootLevel ? null : file.pathHighlightIndices,
+        descriptionHighlightIndices: isRootLevel
+          ? null
+          : file.pathHighlightIndices,
       }
     })
   }, [fileMatches])
