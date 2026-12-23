@@ -1,9 +1,71 @@
-import { useRenderer, useTerminalDimensions as useOpenTuiDimensions } from '@opentui/react'
-import { useMemo } from 'react'
+import { useRenderer } from '@opentui/react'
+import { useCallback, useMemo, useSyncExternalStore } from 'react'
+
+import type { CliRenderer } from '@opentui/core'
+
+type Dimensions = { width: number; height: number }
+
+type RendererDimensionsStore = {
+  dimensions: Dimensions
+  subscribers: Set<() => void>
+  onResize: (width: number, height: number) => void
+}
+
+// Every component needing terminal size shares one `resize` listener per
+// renderer. OpenTUI's own useTerminalDimensions subscribes per caller, which
+// trips Node's MaxListenersExceededWarning once a screen mounts more than ten.
+const stores = new WeakMap<CliRenderer, RendererDimensionsStore>()
+
+function getRendererStore(renderer: CliRenderer): RendererDimensionsStore {
+  let store = stores.get(renderer)
+  if (!store) {
+    const subscribers = new Set<() => void>()
+    store = {
+      dimensions: { width: renderer.width, height: renderer.height },
+      subscribers,
+      onResize: (width, height) => {
+        store!.dimensions = { width, height }
+        for (const notify of subscribers) notify()
+      },
+    }
+    stores.set(renderer, store)
+  }
+  return store
+}
+
+function subscribeToDimensions(
+  renderer: CliRenderer,
+  store: RendererDimensionsStore,
+  onStoreChange: () => void,
+): () => void {
+  const wasEmpty = store.subscribers.size === 0
+  if (wasEmpty) renderer.on('resize', store.onResize)
+  store.subscribers.add(onStoreChange)
+  if (wasEmpty) {
+    // A resize may have happened between render and this effect.
+    const { width, height } = renderer
+    if (width !== store.dimensions.width || height !== store.dimensions.height) {
+      store.dimensions = { width, height }
+      onStoreChange()
+    }
+  }
+  return () => {
+    store.subscribers.delete(onStoreChange)
+    if (store.subscribers.size === 0) renderer.off('resize', store.onResize)
+  }
+}
 
 export const useTerminalDimensions = () => {
   const renderer = useRenderer()
-  const { width: measuredWidth } = useOpenTuiDimensions()
+  const store = getRendererStore(renderer)
+  const subscribe = useCallback(
+    (onStoreChange: () => void) =>
+      subscribeToDimensions(renderer, store, onStoreChange),
+    [renderer, store],
+  )
+  const getSnapshot = useCallback(() => store.dimensions, [store])
+  const { width: measuredWidth, height: measuredHeight } =
+    useSyncExternalStore(subscribe, getSnapshot, getSnapshot)
 
   const sanitizeDimension = (
     value: number | null | undefined,
@@ -20,8 +82,9 @@ export const useTerminalDimensions = () => {
   )
 
   const resolvedTerminalHeight = useMemo(
-    () => sanitizeDimension(renderer?.height) ?? 24,
-    [renderer?.height],
+    () =>
+      sanitizeDimension(measuredHeight) ?? sanitizeDimension(renderer?.height) ?? 24,
+    [measuredHeight, renderer?.height],
   )
 
   const terminalWidth = resolvedTerminalWidth
