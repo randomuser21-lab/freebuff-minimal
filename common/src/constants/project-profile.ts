@@ -20,12 +20,6 @@ export const PROJECT_PROFILE_STATUSES = [
   'not_enough_context',
 ] as const
 
-export const PROJECT_PROFILE_REPORT_INTERVAL_MS = 24 * 60 * 60 * 1000
-
-export const PROJECT_PROFILE_MAX_TECHNOLOGIES = 60
-
-export const PROJECT_PROFILE_MAX_VALUE_LENGTH = 80
-
 export type ProjectProfile = {
   appKinds: string[]
   technologies: string[]

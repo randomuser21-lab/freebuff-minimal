@@ -1,14 +1,5 @@
-export const STOP_MARKER = '[' + 'END]'
-export const FIND_FILES_MARKER = '[' + 'FIND_FILES_PLEASE]'
-
-// Directory where agent template override files are stored
-export const AGENT_TEMPLATES_DIR = '.agents/'
-export const AGENT_DEFINITION_FILE = 'agent-definition.d.ts'
 
 export const API_KEY_ENV_VAR = 'CODEBUFF_API_KEY'
-
-export const INVALID_AUTH_TOKEN_MESSAGE =
-  'Invalid auth token. You may have been logged out from the web portal. Please log in again.'
 
 export const DEFAULT_IGNORED_PATHS = [
   '.git',
@@ -36,11 +27,6 @@ export const DEFAULT_IGNORED_PATHS = [
 export const ASKED_CONFIG = 'asked_config'
 export const SHOULD_ASK_CONFIG = 'should_ask_config'
 export const ONE_TIME_TAGS = [] as const
-export const ONE_TIME_LABELS = [
-  ...ONE_TIME_TAGS,
-  ASKED_CONFIG,
-  SHOULD_ASK_CONFIG,
-] as const
 
 export const FILE_READ_STATUS = {
   DOES_NOT_EXIST: '[FILE_DOES_NOT_EXIST]',

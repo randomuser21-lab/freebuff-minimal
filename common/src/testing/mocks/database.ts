@@ -301,37 +301,3 @@ export function setupDbSpies(
     },
   }
 }
-
-/**
- * Creates a mock for a database query builder chain that returns specific data.
- *
- * @param data - The data to return from the query
- * @returns A thenable mock that resolves to the data
- *
- * @example
- * ```typescript
- * const mockQuery = createMockQueryResult([
- *   { id: '1', name: 'User 1' },
- *   { id: '2', name: 'User 2' },
- * ])
- *
- * spyOn(userService, 'findAll').mockReturnValue(mockQuery)
- * ```
- */
-export function createMockQueryResult<T>(data: T[]): Promise<T[]> & {
-  where: Mock<() => Promise<T[]>>
-  orderBy: Mock<() => Promise<T[]>>
-  limit: Mock<() => Promise<T[]>>
-} {
-  const promise = Promise.resolve(data) as Promise<T[]> & {
-    where: Mock<() => Promise<T[]>>
-    orderBy: Mock<() => Promise<T[]>>
-    limit: Mock<() => Promise<T[]>>
-  }
-
-  promise.where = mock(() => promise)
-  promise.orderBy = mock(() => promise)
-  promise.limit = mock(() => promise)
-
-  return promise
-}

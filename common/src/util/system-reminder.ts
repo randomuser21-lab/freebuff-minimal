@@ -18,12 +18,6 @@ export function withSystemReminderTags(text: string): string {
 /** base3's per-turn instructions on the models that also get TURN_ENDING_NOTE (agents/base3.ts). */
 export const TURN_ENDING_NOTE_WITH_WRITING_REMINDER = `${TURN_ENDING_NOTE}\n\n${withSystemReminderTags(BASE3_WRITING_TURN_PROMPT)}`
 
-/** The same, with older clients' writing reminders too. */
-export const TURN_ENDING_NOTES_WITH_WRITING_REMINDER: readonly string[] = [
-  BASE3_WRITING_TURN_PROMPT,
-  ...BASE3_WRITING_TURN_PROMPT_PREVIOUS,
-].map((text) => `${TURN_ENDING_NOTE}\n\n${withSystemReminderTags(text)}`)
-
 /** Our roots' step reminders, as they arrive, older clients' texts included. */
 const ROOT_STEP_REMINDERS: ReadonlySet<string> = new Set(
   [

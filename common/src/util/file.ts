@@ -60,68 +60,6 @@ export type CustomToolDefinitions = NonNullable<
   z.input<typeof customToolDefinitionsSchema>
 >
 
-export const ProjectFileContextSchema = z.object({
-  projectRoot: z.string(),
-  cwd: z.string(),
-  fileTree: z.array(z.custom<FileTreeNode>()),
-  fileTokenScores: z.record(z.string(), z.record(z.string(), z.number())),
-  tokenCallers: z
-    .record(z.string(), z.record(z.string(), z.array(z.string())))
-    .optional(),
-  knowledgeFiles: z.record(z.string(), z.string()),
-  userKnowledgeFiles: z.record(z.string(), z.string()).optional(),
-  agentTemplates: z.record(z.string(), z.any()).default(() => ({})),
-  customToolDefinitions: customToolDefinitionsSchema,
-  skills: z.record(z.string(), z.any()).optional(),
-  includeHomeSkills: z.boolean().optional(),
-  gitChanges: z.object({
-    gitAvailable: z.boolean().optional(),
-    branch: z.string().optional(),
-    changedFiles: z.array(z.string()).optional(),
-    changedFileCount: z.number().optional(),
-    changedFileScanTruncated: z.boolean().optional(),
-    repositoryVisibility: z
-      .enum(['public', 'private', 'internal', 'unknown'])
-      .optional(),
-    commitCount: z.number().optional(),
-    historyIsShallow: z.boolean().optional(),
-    commitDatePercentiles: z
-      .object({
-        p0: z.string(),
-        p25: z.string(),
-        p50: z.string(),
-        p75: z.string(),
-        p100: z.string(),
-      })
-      .optional(),
-    mergedPullRequestCount: z.number().optional(),
-    humanContributorCount: z.number().optional(),
-    botContributorCount: z.number().optional(),
-    historyScanTruncated: z.boolean().optional(),
-    // Legacy field retained so stored run states from older clients parse.
-    contributorCount: z.number().optional(),
-    fileCount: z.number().optional(),
-    fileCountIsLowerBound: z.boolean().optional(),
-    testFileCount: z.number().optional(),
-    // Legacy fields retained so stored run states from older clients parse.
-    status: z.string().optional(),
-    diff: z.string().optional(),
-    diffCached: z.string().optional(),
-    lastCommitMessages: z.string().optional(),
-  }),
-  changesSinceLastChat: z.record(z.string(), z.string()),
-  shellConfigFiles: z.record(z.string(), z.string()),
-  systemInfo: z.object({
-    platform: z.string(),
-    shell: z.string(),
-    nodeVersion: z.string(),
-    arch: z.string(),
-    homedir: z.string(),
-    cpus: z.number(),
-    chromeAvailable: z.boolean(),
-  }),
-})
-
 export type ProjectFileContext = {
   projectRoot: string
   cwd: string
@@ -248,19 +186,6 @@ export const toRepoSnapshot = (
 
 export const fileRegex =
   /<write_file>\s*<path>([^<]+)<\/path>\s*<content>([\s\S]*?)<\/content>\s*<\/write_file>/g
-export const fileWithNoPathRegex = /<write_file>([\s\S]*?)<\/write_file>/g
-
-export const parseFileBlocks = (fileBlocks: string) => {
-  let fileMatch
-  const files: Record<string, string> = {}
-  while ((fileMatch = fileRegex.exec(fileBlocks)) !== null) {
-    const [, filePath, fileContent] = fileMatch
-    files[filePath] = fileContent.startsWith('\n')
-      ? fileContent.slice(1)
-      : fileContent
-  }
-  return files
-}
 
 export const getStubProjectFileContext = (): ProjectFileContext => ({
   projectRoot: '',
@@ -295,18 +220,6 @@ export const getStubProjectFileContext = (): ProjectFileContext => ({
 
 export const createMarkdownFileBlock = (filePath: string, content: string) => {
   return `\`\`\`${filePath}\n${content}\n\`\`\``
-}
-
-export const parseMarkdownCodeBlock = (content: string) => {
-  const match = content.match(/^```(?:[a-zA-Z]+)?\n([\s\S]*)\n```$/)
-  if (match) {
-    return match[1] + '\n'
-  }
-  return content
-}
-
-export const createSearchReplaceBlock = (search: string, replace: string) => {
-  return `<<<<<<< SEARCH\n${search}\n=======\n${replace}\n>>>>>>> REPLACE`
 }
 
 export function printFileTree(
@@ -359,24 +272,6 @@ export function printFileTreeWithTokens(
     path.pop()
   }
   return result
-}
-
-/**
- * Ensures the given file contents ends with a newline character.
- * @param contents - The file contents
- * @returns the file contents with a newline character.
- */
-export const ensureEndsWithNewline = (
-  contents: string | null,
-): string | null => {
-  if (contents === null || contents === '') {
-    // Leave empty file as is
-    return contents
-  }
-  if (contents.endsWith('\n')) {
-    return contents
-  }
-  return contents + '\n'
 }
 
 /**
@@ -448,19 +343,6 @@ export const cleanMarkdownCodeBlock = (content: string): string => {
     ? content.replace(/^```(?:[a-zA-Z]+)?\n/, '').replace(/\n```$/, '')
     : content
   return cleanResponse
-}
-
-export function isValidFilePath(path: string) {
-  if (!path) return false
-
-  // Check for whitespace
-  if (/\s/.test(path)) return false
-
-  // Check for invalid characters
-  const invalidChars = /[<>:"|?*\x00-\x1F]/g
-  if (invalidChars.test(path)) return false
-
-  return true
 }
 
 export async function isDir(params: {

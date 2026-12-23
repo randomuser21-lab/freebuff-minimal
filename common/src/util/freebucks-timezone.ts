@@ -1,18 +1,5 @@
 export const FREEBUCKS_TIMEZONE_HEADER = 'x-fb-timezone'
 
-/** A timezone is a scheduling preference, never proof of country or access. */
-export function normalizeFreebucksTimeZone(value: unknown): string | null {
-  if (typeof value !== 'string' || value.length > 100 || !value.trim())
-    return null
-  try {
-    return new Intl.DateTimeFormat('en', {
-      timeZone: value.trim(),
-    }).resolvedOptions().timeZone
-  } catch {
-    return null
-  }
-}
-
 /** What the reporting process knows about where it runs. */
 export type FreebucksTimeZoneRuntime = {
   /** The zone the runtime resolved (`Intl…resolvedOptions().timeZone`). */

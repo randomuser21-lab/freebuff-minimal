@@ -21,7 +21,6 @@ import type { $ToolParams } from '../../constants'
  * wait, and `process_type: BACKGROUND` for long-running processes.
  */
 export const MAX_TERMINAL_TIMEOUT_SECONDS = 600
-export const MAX_TERMINAL_TIMEOUT_MINUTES = MAX_TERMINAL_TIMEOUT_SECONDS / 60
 
 /** Ends every SYNC timeout message. Without it the model mostly re-ran the command and waited
  *  again (36% of hosted timeouts, Nov 2026); with it, more moved the work to the background. */
@@ -131,11 +130,6 @@ Git commits (only when the user asks):
 
 const GIT_COMMIT_GUIDE_TAIL = `
 5. Use a HEREDOC for the message. Do not push unless the user asked. Do not make an empty commit. Do not use interactive flags (-i).`
-
-/** The default commit guidance, including attribution. */
-export const gitCommitGuidePrompt = buildGitCommitGuidePrompt({
-  attribution: true,
-})
 
 /** Other words models use for SYNC (Solar, Nov 2026, ~55 calls/day). */
 const SYNC_SYNONYMS = new Set(['SYN', 'SYNCHRONOUS', 'BLOCKING'])

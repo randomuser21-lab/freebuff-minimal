@@ -5,35 +5,6 @@ export const truncateString = (str: string, maxLength: number) => {
   return str.slice(0, maxLength) + '...'
 }
 
-export const truncateStringWithMessage = ({
-  str,
-  maxLength,
-  message = 'TRUNCATED DUE TO LENGTH',
-  remove = 'END',
-}: {
-  str: string
-  maxLength: number
-  message?: string
-  remove?: 'END' | 'START' | 'MIDDLE'
-}) => {
-  if (str.length <= maxLength) {
-    return str
-  }
-
-  if (remove === 'END') {
-    const suffix = `\n[${message}...]`
-    return str.slice(0, maxLength - suffix.length) + suffix
-  }
-  if (remove === 'START') {
-    const prefix = `[...${message}]\n`
-    return prefix + str.slice(str.length - maxLength + prefix.length)
-  }
-
-  const middle = `\n[...${message}...]\n`
-  const length = Math.floor((maxLength - middle.length) / 2)
-  return str.slice(0, length) + middle + str.slice(-length)
-}
-
 /**
  * Check if a character is a whitespace character according
  * to the XML spec (space, carriage return, line feed or tab)
@@ -237,53 +208,6 @@ export const pluralize = (
 }
 
 /**
- * Safely replaces all occurrences of a search string with a replacement string,
- * escaping special replacement patterns (like $) in the replacement string.
- */
-export const capitalize = (str: string): string => {
-  if (!str) return str
-  return str.charAt(0).toUpperCase() + str.slice(1).toLowerCase()
-}
-
-/**
- * Extracts a JSON field from a string, transforms it, and puts it back.
- * Handles both array and object JSON values.
- * @param content The string containing JSON-like content
- * @param field The field name to find and transform
- * @param transform Function to transform the parsed JSON value
- * @param fallback String to use if parsing fails
- * @returns The content string with the transformed JSON field
- */
-export function transformJsonInString<T = unknown>(
-  content: string,
-  field: string,
-  transform: (json: T) => unknown,
-  fallback: string,
-): string {
-  // Use a non-greedy match for objects/arrays to prevent over-matching
-  const pattern = new RegExp(`"${field}"\\s*:\\s*(\\{[^}]*?\\}|\\[[^\\]]*?\\])`)
-  const match = content.match(pattern)
-
-  if (!match) {
-    return content
-  }
-
-  try {
-    const json = JSON.parse(match[1])
-    const transformed = transform(json)
-
-    // Important: Only replace the exact matched portion to prevent duplicates
-    return content.replace(
-      match[0],
-      `"${field}":${JSON.stringify(transformed)}`,
-    )
-  } catch (error) {
-    // Only replace the exact matched portion even in error case
-    return content.replace(match[0], `"${field}":${fallback}`)
-  }
-}
-
-/**
  * Generates a compact unique identifier by combining timestamp bits with random bits.
  * Uses 40 bits of timestamp (enough for ~34 years) and 24 random bits for exactly 64 total bits.
  * Encodes in base64url for compact, URL-safe strings (~11 chars).
@@ -316,13 +240,6 @@ export const generateCompactId = (prefix?: string): string => {
   return prefix ? `${prefix}${str}` : str
 }
 
-/**
- * Removes null characters from a string
- */
-export const stripNullChars = (str: string): string => {
-  return str.replace(/\u0000/g, '')
-}
-
 const ansiColorsRegex = /\x1B\[[0-9;]*m/g
 export function stripColors(str: string): string {
   return str.replace(ansiColorsRegex, '')
@@ -331,18 +248,6 @@ export function stripColors(str: string): string {
 const ansiRegex = /\x1B(?:[@-Z\\-_]|\[[0-?]*[ -/]*[@-~]|\][^\x1B]*\x1B\\?)/g
 export function stripAnsi(str: string): string {
   return str.replace(ansiRegex, '')
-}
-
-export function includesMatch(
-  array: (string | RegExp)[],
-  value: string,
-): boolean {
-  return array.some((p) => {
-    if (typeof p === 'string') {
-      return p === value
-    }
-    return p.test(value)
-  })
 }
 
 /**

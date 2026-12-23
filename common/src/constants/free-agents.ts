@@ -1,7 +1,5 @@
-import { parseAgentId } from '../util/agent-id-parsing'
 
 import {
-  FREEBUFF_GEMINI_PRO_AGENT_IDS,
   FREEBUFF_GEMINI_THINKER_AGENT_ID,
 } from './freebuff-gemini-thinker'
 import {
@@ -79,8 +77,8 @@ import {
   GEMINI_3_1_FLASH_LITE_MODEL_ID,
   GEMINI_3_5_FLASH_LITE_MODEL_ID,
 } from './gemini'
+import { parseAgentId } from '../util/agent-id-parsing'
 
-import type { CostMode } from './model-config'
 
 /**
  * The cost mode that indicates FREE mode.
@@ -385,15 +383,6 @@ export const CLOUD_PLANNER_LIMITED_MODEL_ID = CLOUD_MODEL_ID
  */
 export const CLOUD_BUILD_MODEL_ID = CLOUD_MODEL_ID
 
-/** The planner model a given access tier is permitted to run. */
-export function cloudPlannerModelForAccessTier(
-  accessTier: string | null | undefined,
-): string {
-  return accessTier === 'limited'
-    ? CLOUD_PLANNER_LIMITED_MODEL_ID
-    : CLOUD_PLANNER_MODEL_ID
-}
-
 /** The build model a given access tier is permitted to run. Limited regions
  *  build on the same model they plan on — it is the only one they may use. */
 export function cloudBuildModelForAccessTier(
@@ -427,43 +416,6 @@ const CLOUD_BUILD_MODEL_IDS: ReadonlySet<string> = new Set([
 
 export function isCloudBuildModelId(model: string | null | undefined): boolean {
   return !!model && CLOUD_BUILD_MODEL_IDS.has(model)
-}
-
-/** The build model to run for a request, after validating the client's choice.
- *  Bounds only the ids a browser may name: runTriggerGates still coerces
- *  whatever survives down to the one model the caller's tier permits. */
-export function resolveCloudBuildModel(
-  requested: string | null | undefined,
-): string {
-  return isCloudBuildModelId(requested)
-    ? (requested as string)
-    : CLOUD_BUILD_MODEL_ID
-}
-
-/**
- * The planner variant to run, chosen by the model the caller resolved.
- *
- * Matches the LIMITED model rather than the primary one, so an unknown or
- * absent model falls to the primary root. That direction is deliberate: a
- * limited caller who somehow reached the primary is corrected by
- * runTriggerGates, while the reverse would put every full-access planner turn
- * on the agent labelled "(limited)".
- */
-export function cloudPlannerAgentIdForModel(
-  model: string | null | undefined,
-): string {
-  // When the two variants share a model there is nothing to route on, and the
-  // comparison below would send EVERY turn — full access included — to the
-  // limited root. Both roots accept the shared model, so this is a routing and
-  // attribution question rather than an admission one, and the primary is the
-  // right answer. The tiers converged again on 2026-08-18 when the planner
-  // followed the unlimited model onto MiMo 2.5.
-  if (CLOUD_PLANNER_MODEL_ID === CLOUD_PLANNER_LIMITED_MODEL_ID) {
-    return CLOUD_PLANNER_AGENT_ID
-  }
-  return model === CLOUD_PLANNER_LIMITED_MODEL_ID
-    ? CLOUD_PLANNER_LIMITED_AGENT_ID
-    : CLOUD_PLANNER_AGENT_ID
 }
 
 /**
@@ -1197,14 +1149,6 @@ export const FREE_TIER_AGENT_MODELS: Record<string, ReadonlySet<string>> = {
   'researcher-docs': GEMINI_HELPER_MODELS,
 }
 
-/**
- * Check if the current cost mode is FREE mode.
- * In FREE mode, agents using allowed models cost 0 credits.
- */
-export function isFreeMode(costMode: CostMode | string | undefined): boolean {
-  return costMode === FREE_COST_MODE
-}
-
 export function isFreebuffRootAgent(fullAgentId: string): boolean {
   const { publisherId, agentId } = parseAgentId(fullAgentId)
   if (!agentId) return false
@@ -1238,11 +1182,6 @@ export const BASE3_OPENINGS = [
   BASE3_FREEBUFF_OPENING,
   BASE3_CODEBUFF_OPENING,
 ] as const
-
-/** The base3 opening `text` starts with, if any. */
-export function base3OpeningOf(text: string): string | undefined {
-  return BASE3_OPENINGS.find((opening) => text.startsWith(opening))
-}
 
 export const FREEBUFF_ROOT_SYSTEM_PROMPT_OPENINGS = [
   // agents/base2/base2.ts createBase2('free', …) — every `base2-free-*` CLI
@@ -1290,19 +1229,6 @@ export function isFreebuffGeminiThinkerAgent(fullAgentId: string): boolean {
   if (!agentId) return false
   if (publisherId && publisherId !== 'codebuff') return false
   return agentId === FREEBUFF_GEMINI_THINKER_AGENT_ID
-}
-
-/**
- * True if this agent is permitted to call the premium Gemini Pro model — i.e.
- * one of the two gemini-thinker subagents (CLI `thinker-with-files-gemini` or
- * chat `thinker-gemini`). Publisher-spoof-safe like the other gates: a
- * non-codebuff publisher never matches.
- */
-export function isFreebuffGeminiProAgent(fullAgentId: string): boolean {
-  const { publisherId, agentId } = parseAgentId(fullAgentId)
-  if (!agentId) return false
-  if (publisherId && publisherId !== 'codebuff') return false
-  return FREEBUFF_GEMINI_PRO_AGENT_IDS.has(agentId)
 }
 
 /**

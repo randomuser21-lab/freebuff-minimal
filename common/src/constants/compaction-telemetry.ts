@@ -16,24 +16,6 @@ export const COMPACTION_METADATA_KEYS = [
   'compaction_summary',
 ] as const
 
-export function compactionMetadata(
-  metadata: unknown,
-): Record<string, string> {
-  const result: Record<string, string> = {}
-  if (!metadata || typeof metadata !== 'object' || Array.isArray(metadata))
-    return result
-  const record = metadata as Record<string, unknown>
-  for (const key of [
-    ...COMPACTION_METADATA_KEYS,
-    'trace_session_id',
-  ] as const) {
-    const value = record[key]
-    if (typeof value === 'string' && value.length > 0 && value.length <= 200)
-      result[key] = value
-  }
-  return result
-}
-
 /** A child or auxiliary request must not inherit its parent's request group. */
 export function clearCompactionRequestMetadata(
   metadata: Record<string, string> | undefined,

@@ -22,16 +22,6 @@ export const MAX_LOG_DATA_BYTES = 64_000
  */
 export const MAX_LOG_BODY_BYTES = 1_000_000
 
-/**
- * Returns true if a request declares (or omits, when `required`) a body larger
- * than MAX_LOG_BODY_BYTES. Pass the `Content-Length` header value.
- */
-export function isLogBodyTooLarge(contentLength: string | null): boolean {
-  if (contentLength == null) return false // chunked / unknown; schema caps still apply
-  const len = Number(contentLength)
-  return Number.isFinite(len) && len > MAX_LOG_BODY_BYTES
-}
-
 export const logLevelSchema = z.enum([
   'debug',
   'info',
@@ -58,7 +48,3 @@ export const logRecordSchema = z.object({
 })
 
 export type LogRecordInput = z.infer<typeof logRecordSchema>
-
-export const logIngestSchema = z.object({
-  records: z.array(logRecordSchema).min(1).max(MAX_LOG_RECORDS_PER_BATCH),
-})

@@ -131,13 +131,6 @@ const PLACEMENTS: Readonly<Record<string, FreebuffPickerPlacement>> =
     'openai/gpt-6.1-sol': { section: 'powerful', order: 50, more: true }, // 250
   })
 
-/** The compiled place of one id, if it has one: the server's default. */
-export function compiledFreebuffPickerPlacement(
-  id: string,
-): FreebuffPickerPlacement | undefined {
-  return PLACEMENTS[id]
-}
-
 /**
  * A row's place: the server's, when it sent one for a section the picker
  * draws, else the compiled place (`freebuffPickerPlacement`).

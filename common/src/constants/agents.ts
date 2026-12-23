@@ -54,14 +54,6 @@ export const AGENT_PERSONAS = {
   >
 >
 
-// Agent IDs list from AGENT_PERSONAS keys
-export const AGENT_IDS = Object.keys(
-  AGENT_PERSONAS,
-) as (keyof typeof AGENT_PERSONAS)[]
-
-// Agent ID prefix constant
-export const AGENT_ID_PREFIX = 'CodebuffAI/'
-
 // Agent names for client-side reference
 export const AGENT_NAMES = Object.fromEntries(
   Object.entries(AGENT_PERSONAS).map(([agentType, persona]) => [
@@ -72,25 +64,6 @@ export const AGENT_NAMES = Object.fromEntries(
 
 export type AgentName =
   (typeof AGENT_PERSONAS)[keyof typeof AGENT_PERSONAS]['displayName']
-
-// Get unique agent names for UI display
-export const UNIQUE_AGENT_NAMES = Array.from(
-  new Set(
-    Object.values(AGENT_PERSONAS)
-      .filter((persona) => !('hidden' in persona) || !persona.hidden)
-      .map((persona) => persona.displayName),
-  ),
-)
-
-// Map from display name back to agent types (for parsing user input)
-export const AGENT_NAME_TO_TYPES = Object.entries(AGENT_NAMES).reduce(
-  (acc, [type, name]) => {
-    if (!acc[name]) acc[name] = []
-    acc[name].push(type)
-    return acc
-  },
-  {} as Record<string, string[]>,
-)
 
 // The step ceiling of a root turn: a backstop for a turn that never stops, not
 // a work limit. A turn that has stalled ends well before it; see

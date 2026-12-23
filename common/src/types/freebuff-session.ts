@@ -1,8 +1,10 @@
-import type { FreebuffAccessTier } from '../constants/freebuff-models'
+import { applyFreebucksPriceChanges } from '../util/freebuff-price-changes'
+
 import type { FreebuffDesktopConcurrency } from '../constants/freebuff-model-entitlements'
+import type { FreebuffAccessTier } from '../constants/freebuff-models'
 import type { FreebuffStandingInfo } from '../constants/freebuff-standing'
 import type { FreebuffEarlyUserPlan } from '../constants/freebuff-subscriptions'
-import { applyFreebucksPriceChanges } from '../util/freebuff-price-changes'
+
 
 /** Confirmed Freebucks returned to each original funding source. */
 export interface FreebuffFreebucksRefundSources {
@@ -721,24 +723,6 @@ export interface FreebuffGlmPromo {
   endsAt: string
 }
 
-/** Pull the promo block off whichever session status carries it. Same loose
- *  parameter type as `getReferralInfo`, for the same reason. */
-export const getGlmPromo = (
-  session: { status: string } | null | undefined,
-): FreebuffGlmPromo | undefined =>
-  session && 'glmPromo' in session
-    ? ((session as { glmPromo?: FreebuffGlmPromo }).glmPromo ?? undefined)
-    : undefined
-
-/** Pull the referral block off whichever session status carries it. Loose
- *  parameter type for the same reason as `getRateLimitsByModel`. */
-export const getReferralInfo = (
-  session: { status: string } | null | undefined,
-): FreebuffReferralInfo | undefined =>
-  session && 'referral' in session
-    ? (session as { referral?: FreebuffReferralInfo }).referral
-    : undefined
-
 /** Pull the per-model shared session-quota snapshot off whichever statuses
  *  carry it (active, ended, none). Returns undefined for terminal /
  *  pre-join states that have no quota field. The parameter is intentionally
@@ -802,25 +786,6 @@ export const getSubscriptionInfo = (
   session && 'subscription' in session
     ? (session as { subscription?: FreebuffSubscriptionInfo }).subscription
     : undefined
-
-/**
- * Settings lists no Billing page for an account the server shows no upgrade
- * (`upgradeHidden`: full access in tiers 1 and 2, whose pools cover most use)
- * unless it holds a plan, live or paused, which it still manages there. Links
- * that open Billing directly still land.
- */
-export const billingSettingsHidden = (
-  freebucks:
-    Pick<FreebuffFreebucksInfo, 'upgradeHidden' | 'planId'> | null | undefined,
-  subscription:
-    | Pick<FreebuffSubscriptionInfo, 'tierId' | 'paymentFailedTierId'>
-    | null
-    | undefined,
-): boolean =>
-  freebucks?.upgradeHidden === true &&
-  !freebucks.planId &&
-  !subscription?.tierId &&
-  !subscription?.paymentFailedTierId
 
 /**
  * A capacity-limited model the server is offering RIGHT NOW, beyond whatever

@@ -82,10 +82,6 @@ const OPENROUTER_TO_ANTHROPIC_MODEL_MAP: Record<string, string> = {
   'anthropic/claude-opus-4.5': 'claude-opus-4-5-20251101',
 }
 
-export function isClaudeModel(model: string): boolean {
-  return model.startsWith('anthropic/') || model.startsWith('claude-')
-}
-
 /**
  * Convert an OpenRouter model ID to an Anthropic model ID.
  * Throws if the model has a non-anthropic provider prefix.

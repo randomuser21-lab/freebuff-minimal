@@ -45,7 +45,3 @@ export function formatFreebuffHardBlockedPrivacySignals(
   if (labels.length === 1) return labels[0]
   return `${labels.slice(0, -1).join(', ')} or ${labels[labels.length - 1]}`
 }
-
-/** The Tor refusal. No plan lifts it: the block runs before plan admission. */
-export const FREEBUFF_TOR_BLOCKED_MESSAGE =
-  'Freebuff is not available over Tor. Connect without Tor and try again.'
