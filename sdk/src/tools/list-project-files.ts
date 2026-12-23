@@ -245,8 +245,13 @@ function comparePosixPaths(a: string, b: string): number {
  * Node builds keep using the filesystem promise API.
  */
 function fileExists(filePath: string): Promise<boolean> {
-  if (typeof Bun !== 'undefined') {
-    return Bun.file(filePath).exists()
+  const bun = (
+    globalThis as {
+      Bun?: { file(path: string): { exists(): Promise<boolean> } }
+    }
+  ).Bun
+  if (bun) {
+    return bun.file(filePath).exists()
   }
   return fsPromises.access(filePath).then(
     () => true,
