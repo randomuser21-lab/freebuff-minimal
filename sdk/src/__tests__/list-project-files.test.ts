@@ -209,7 +209,7 @@ describe('listProjectFilesWithRipgrep', () => {
     })
   }
 
-  it.skipIf(process.platform === 'win32')(
+  it(
     'hands ripgrep its ignore file in a new directory only this user can open',
     async () => {
       // On a shared /tmp another account can create or swap any name directly
@@ -246,7 +246,7 @@ describe('listProjectFilesWithRipgrep', () => {
     },
   )
 
-  it.skipIf(process.platform === 'win32')(
+  it(
     'kills its ripgrep when cancelled',
     async () => {
       const scratch = fakeRipgrep(
@@ -270,7 +270,7 @@ describe('listProjectFilesWithRipgrep', () => {
     5000,
   )
 
-  it.skipIf(process.platform === 'win32')(
+  it(
     'still lists for one caller when another sharing its ripgrep is cancelled',
     async () => {
       const scratch = fakeRipgrep(

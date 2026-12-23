@@ -52,10 +52,7 @@ body:
     attributes:
       label: Operating system
       options:
-        - macOS
         - Linux
-        - Windows
-        - Windows (WSL)
     validations:
       required: true
 

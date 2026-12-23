@@ -22,7 +22,7 @@ export function repoKeyFromRemote(remoteUrl: string | null | undefined): string 
     host = match[1]!
     path = match[2]!
   } else {
-    // scp-like `user@host:owner/name`; a bare `host:path` is ambiguous with a local path on Windows
+    // scp-like `user@host:owner/name`; a bare `host:path` stays ambiguous
     const match = /^[^/@]+@([^/:]+):(.*)$/.exec(trimmed)
     if (!match) return null
     host = match[1]!

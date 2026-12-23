@@ -195,7 +195,6 @@ describe('the write guard', () => {
       '.env.production',
       '.env.example.local',
       '.env.local.',
-      '.env::$DATA',
     ]) {
       expect(sponsoredWriteGuard(WORKTREE, path), path).toContain(
         'may not write environment files',

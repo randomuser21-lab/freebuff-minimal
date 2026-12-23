@@ -10,7 +10,7 @@
 
 | 产品 | 功能 | 开始使用 |
 | --- | --- | --- |
-| **Freebuff Desktop** | 在 macOS、Windows 和 Linux 上本地并行运行多个编程智能体 | [下载 Freebuff Desktop](https://freebuff.com) |
+| **Freebuff Desktop** | 在 Linux 上本地并行运行多个编程智能体 | [下载 Freebuff Desktop](https://freebuff.com) |
 | **Freebuff Code 与 CLI** | 在桌面端、手机端或任意终端中配合编辑器编程（fork：`curl -fsSL https://raw.githubusercontent.com/randomuser21-lab/freebuff-minimal/main/install.sh \| sh`） | [了解 Freebuff Code](https://freebuff.com/code) |
 | **Freebuff 浏览器工作区** | 无需安装，在浏览器中编写代码、构建并部署应用、与 AI 对话 | [在浏览器中打开](https://freebuff.com/app) |
 | **Freebuff 网站与应用构建器** | 免费构建并托管全栈应用与网站，内置登录和数据库 | [构建网站](https://freebuff.com/website-builder) |

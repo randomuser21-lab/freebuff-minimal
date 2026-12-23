@@ -1,34 +1,17 @@
 /**
  * Per-OS rollout switches for PAID agentic serving on Desktop.
  *
- * macOS has served paid generic offers since COD-568 with no switch of its
- * own. Every other Desktop OS reaches the same paid path only behind ONE
- * switch per OS, with exactly the same rules as macOS once it is on
- * (2026-09-24: every agentic campaign follows the same rules on every OS,
- * with no special paths and no per-campaign lists):
- *
- * - Windows (COD-642): `FREEBUFF_SPONSORED_WINDOWS`, surface `desktop_windows`,
- *   contained by the portable floor (`./sponsored-windows`).
- * - Linux (COD-655): `FREEBUFF_SPONSORED_LINUX`, surface `desktop_linux`,
- *   contained by bubblewrap — a missing `bwrap` makes the client report no
- *   execution capability, so it is never offered a paid task.
- *
- * One table, one reader, one capability predicate, so every consumer (Next
- * serving, the funded Accept route, the Convex reservation and Accept
- * contracts) applies the same rule to every switched OS. Only the EXACT value
- * `on` opens a switch. Unset, `off`, `ON`, ` on `, a typo: closed. A present
- * value that is neither `on` nor `off` is reported through `onUnrecognised`
- * so an operator's typo does not look like a working switch.
+ * Linux reaches the paid path behind `FREEBUFF_SPONSORED_LINUX`, with the
+ * same rules as every campaign once it is on. Only the EXACT value `on` opens
+ * a switch. Unset, `off`, `ON`, ` on `, a typo: closed. A present value that
+ * is neither `on` nor `off` is reported through `onUnrecognised` so an
+ * operator's typo does not look like a working switch.
  */
 
 import type { SponsoredExecutionSurface } from './sponsored-capability'
 
 /** Each switched Desktop OS: the env knob that opens it and the surface it runs on. */
 export const SPONSORED_OS_SWITCHES = {
-  windows: {
-    env: 'FREEBUFF_SPONSORED_WINDOWS',
-    surface: 'desktop_windows',
-  },
   linux: {
     env: 'FREEBUFF_SPONSORED_LINUX',
     surface: 'desktop_linux',
@@ -105,18 +88,17 @@ export function throttledUnrecognisedSwitchReporter(
   }
 }
 
-/** The switched OS a request reports, or null for macOS, unknown and absent. */
+/** The switched OS a request reports, or null for unknown and absent. */
 export function sponsoredSwitchedOs(
   reportedOs: string | null | undefined,
 ): SponsoredSwitchedOs | null {
-  return reportedOs === 'windows' || reportedOs === 'linux' ? reportedOs : null
+  return reportedOs === 'linux' ? 'linux' : null
 }
 
-/** The switched OS a row's execution surface belongs to, or null (macOS, CLI, unrecorded). */
+/** The switched OS a row's execution surface belongs to, or null (CLI, unrecorded). */
 export function sponsoredSwitchedOsForSurface(
   surface: string | null | undefined,
 ): SponsoredSwitchedOs | null {
-  if (surface === SPONSORED_OS_SWITCHES.windows.surface) return 'windows'
   if (surface === SPONSORED_OS_SWITCHES.linux.surface) return 'linux'
   return null
 }
@@ -125,8 +107,7 @@ export function sponsoredSwitchedOsForSurface(
  * Whether a request carries the proof that its client can RUN a paid
  * sponsored procedure on this OS: a v2 `sponsoredCapability` that names the
  * OS's own Desktop surface and reports execution `available` with no reason.
- * On Linux that is only reported when bubblewrap is present; on Windows it is
- * only sent by builds that carry the floor.
+ * On Linux that is only reported when bubblewrap is present.
  */
 export function sponsoredOsExecutionCapable(
   os: SponsoredSwitchedOs,

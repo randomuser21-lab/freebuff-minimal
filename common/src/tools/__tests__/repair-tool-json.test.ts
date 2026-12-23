@@ -71,7 +71,7 @@ describe('parseToolJson', () => {
   })
 
   test('a backslash JSON does not allow is kept as a literal backslash', () => {
-    // Solar Pro 4: Windows paths, unescaped.
+    // A model emits backslashes without escaping them.
     expect(parseToolJson('{"paths": ["hunt\\NEXT.md", "src\\main\\App.java"]}')).toEqual({
       value: { paths: ['hunt\\NEXT.md', 'src\\main\\App.java'] },
       repair: 'invalid-escape',

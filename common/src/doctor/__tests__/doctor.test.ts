@@ -8,7 +8,7 @@ import {
   classifyNetworkError, clockFinding, configuredProxies, dnsFindings, endpointFindings, environmentFindings,
   hostsFileEntries, hostsFinding, proxyFindings, readClockSkew, tlsFinding,
 } from '../node/network'
-import { architectureFinding, diskFinding, longPathFinding, syncProviderFor, watcherLimitFinding } from '../node/system'
+import { diskFinding, syncProviderFor, watcherLimitFinding } from '../node/system'
 import { classifyGitFolder, gitFolderFinding, gitInstallFindings } from '../node/git'
 
 const redact = createRedactor({ home: '/Users/alice', username: 'alice' })
@@ -55,7 +55,7 @@ describe('runner', () => {
 
 const report: DoctorReport = {
   version: 1, product: 'desktop', generatedAt: '2026-11-02T00:00:00.000Z', durationMs: 1234, appVersion: '0.0.199',
-  platform: 'darwin', arch: 'arm64', options: { deep: false, includePaths: false }, checks: [{ id: 'slow', ms: 8000, outcome: 'timeout' }],
+  platform: 'linux', arch: 'arm64', options: { deep: false, includePaths: false }, checks: [{ id: 'slow', ms: 8000, outcome: 'timeout' }],
   findings: [
     finding('clock.skew', 'warning', 'clock', "Your computer's clock is 70 s ahead", 'Set your clock.', ['Open settings.']),
     finding('disk.ok', 'ok', 'disk', 'Enough disk space', '50 GB free.'),
@@ -96,13 +96,13 @@ describe('log signatures', () => {
 
 describe('network', () => {
   test('clock skew past 20 s warns with sync steps, past 5 min is an error', () => {
-    expect(clockFinding({ skewMs: 5_000, rttMs: 50 }, 'darwin', 'desktop').severity).toBe('ok')
-    const ahead = clockFinding({ skewMs: 70_000, rttMs: 50 }, 'win32', 'desktop')
+    expect(clockFinding({ skewMs: 5_000, rttMs: 50 }, 'desktop').severity).toBe('ok')
+    const ahead = clockFinding({ skewMs: 70_000, rttMs: 50 }, 'desktop')
     expect(ahead.severity).toBe('warning')
     expect(ahead.title).toBe("Your computer's clock is 70 s ahead")
     expect(ahead.detail).toContain('sync automatically')
-    expect(ahead.steps.join(' ')).toContain('Set time automatically')
-    expect(clockFinding({ skewMs: -600_000, rttMs: 50 }, 'linux', 'cli')).toMatchObject({ severity: 'error', title: "Your computer's clock is 10 min behind" })
+    expect(ahead.steps.join(' ')).toContain('automatic time sync')
+    expect(clockFinding({ skewMs: -600_000, rttMs: 50 }, 'cli')).toMatchObject({ severity: 'error', title: "Your computer's clock is 10 min behind" })
   })
 
   test('skew is read from the Date header against the middle of the round trip', async () => {
@@ -160,12 +160,11 @@ describe('network', () => {
 
 describe('system', () => {
   test('synced folders are recognised by their default names', () => {
-    expect(syncProviderFor('C:\\Users\\Bob\\OneDrive\\Freebuff')).toBe('OneDrive')
-    expect(syncProviderFor('C:\\Users\\Bob\\OneDrive - Contoso\\x')).toBe('OneDrive')
-    expect(syncProviderFor('/Users/a/Dropbox (Personal)/x')).toBe('Dropbox')
-    expect(syncProviderFor('/Users/a/Library/Mobile Documents/com~apple~CloudDocs/x')).toBe('iCloud Drive')
-    expect(syncProviderFor('/Users/a/Library/CloudStorage/GoogleDrive-a@b.com/My Drive/x')).toBe('Google Drive')
-    expect(syncProviderFor('/Users/a/.config/freebuff-desktop')).toBeNull()
+    expect(syncProviderFor('/home/a/OneDrive/Freebuff')).toBe('OneDrive')
+    expect(syncProviderFor('/home/a/OneDrive - Contoso/x')).toBe('OneDrive')
+    expect(syncProviderFor('/home/a/Dropbox (Personal)/x')).toBe('Dropbox')
+    expect(syncProviderFor('/home/a/GoogleDrive-a@b.com/My Drive/x')).toBe('Google Drive')
+    expect(syncProviderFor('/home/a/.config/freebuff-desktop')).toBeNull()
   })
 
   test('disk thresholds', async () => {
@@ -175,15 +174,9 @@ describe('system', () => {
     expect((await diskFinding('your profile', '/x', redact, statfs(50 * 1024 ** 3))).id).toBe('disk.ok')
   })
 
-  test('platform-specific limits', async () => {
-    expect(watcherLimitFinding('linux', () => '8192\n')?.id).toBe('system.inotify-low')
-    expect(watcherLimitFinding('darwin', () => '8192')).toBeNull()
-    expect(architectureFinding('darwin', 'x64', 'Apple M2')?.id).toBe('system.rosetta')
-    expect(architectureFinding('darwin', 'arm64', 'Apple M2')).toBeNull()
-    const deep = 'a'.repeat(120)
-    const list = (dir: string) => (dir.length < 400 ? [{ name: deep, isDirectory: () => true }] : [])
-    expect((await longPathFinding(['C:\\p'], 'win32', 100, list))?.id).toBe('system.long-paths')
-    expect(await longPathFinding(['/p'], 'linux', 100, list)).toBeNull()
+  test('Linux watcher limits', () => {
+    expect(watcherLimitFinding(() => '8192\n')?.id).toBe('system.inotify-low')
+    expect(watcherLimitFinding(() => '524288\n')).toBeNull()
   })
 })
 
@@ -198,9 +191,9 @@ describe('git', () => {
     expect(JSON.stringify(dubious)).not.toContain('/Users/alice')
   })
 
-  test('Windows without long paths is noted', async () => {
-    const run = async (_: string, args: string[]) => (args[0] === '--version' ? { code: 0, stdout: 'git version 2.47.0', stderr: '' } : { code: 1, stdout: '', stderr: '' })
-    expect((await gitInstallFindings('win32', run)).map(f => f.id)).toEqual(['git.ok', 'git.longpaths-off'])
-    expect((await gitInstallFindings('darwin', async () => ({ code: null, stdout: '', stderr: '', missing: true })))[0]!.id).toBe('git.missing')
+  test('git availability', async () => {
+    const run = async () => ({ code: 0, stdout: 'git version 2.47.0', stderr: '' })
+    expect((await gitInstallFindings(run)).map(f => f.id)).toEqual(['git.ok'])
+    expect((await gitInstallFindings(async () => ({ code: null, stdout: '', stderr: '', missing: true })))[0]!.id).toBe('git.missing')
   })
 })

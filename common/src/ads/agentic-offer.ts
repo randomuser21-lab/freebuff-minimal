@@ -30,8 +30,8 @@
  *
  * THE CLI (`Freebuff-CLI/` UA) is served here too, under the same
  * `FREEBUFF_AGENTIC_ADS` audience as Desktop; it has no switch of its own. A
- * CLI request must also carry `inPlaceExecutionVersion: 1` and report macOS
- * or Linux; a CLI request without the in-place flag, or from Windows, is
+ * CLI request must also carry `inPlaceExecutionVersion: 1` and report Linux;
+ * a CLI request without the in-place flag is
  * `ineligible_client`, so the CLI's old worktree flow is never served. The CLI reads offers from the `CLI-Chat-Inline` book,
  * mints rows with `surface: 'cli'`, and is never answered an invitation (it
  * cannot draw one). There is no `/api/ads` fallback for the CLI: it has never
@@ -120,7 +120,7 @@ export const agenticOfferLocalCapabilitySchema = z
 /** Mirrors `desktopDeviceSchema` in `freebuff/web/src/app/api/ads/route.ts`. */
 export const agenticOfferDeviceSchema = z
   .object({
-    os: z.enum(['macos', 'windows', 'linux']),
+    os: z.enum(['linux']),
     timezone: z.string().max(100).optional(),
     locale: z.string().max(100).optional(),
   })
@@ -353,7 +353,7 @@ export const AGENTIC_OFFER_NONE_REASONS = [
   'disabled',
   /**
    * Not a bearer, product UA or OS pairing this route serves: a Desktop, or a
-   * CLI that sends `inPlaceExecutionVersion: 1` and reports macOS or Linux.
+   * CLI that sends `inPlaceExecutionVersion: 1` and reports Linux.
    */
   'ineligible_client',
   /**

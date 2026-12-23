@@ -22,20 +22,3 @@ export type BenchSnapshots = {
 
 export const BENCH_SNAPSHOT_MAX_PATHS = 400
 export const BENCH_SNAPSHOT_FILE_BYTES = 64 * 1024
-
-/** A snapshot's text as a Windows checkout (`core.autocrlf=true`) holds it. */
-export function benchSnapshotForOs(
-  snapshot: BenchSnapshot,
-  os: 'darwin' | 'linux' | 'win32',
-): BenchSnapshot {
-  if (os !== 'win32') return snapshot
-  return {
-    complete: snapshot.complete,
-    files: Object.fromEntries(
-      Object.entries(snapshot.files).map(([path, text]) => [
-        path,
-        text === null ? null : text.replace(/\r?\n/g, '\r\n'),
-      ]),
-    ),
-  }
-}

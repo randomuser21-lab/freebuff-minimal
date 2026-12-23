@@ -23,7 +23,7 @@
  * `--ignore-scripts` and Berry does not, and nothing here can tell them apart.
  *
  * PyPI ecosystem (decided 2026-10-13): pip (`pip`, `pip3`, `python -m pip`,
- * `py -m pip`, or a project venv's own launcher) and uv (`uv pip install`,
+ * or a project venv's own launcher) and uv (`uv pip install`,
  * `uv add`), WHEELS ONLY. Python has no `--ignore-scripts`: what runs package
  * code at install time is building a source distribution (`setup.py`, a PEP
  * 517 backend), so the canonical command always carries
@@ -33,9 +33,8 @@
  *
  * Unlike npm, a pip install changes no file in the project, so it is not in
  * the diff the user reviews and the run's undo does not remove it; `uv add`
- * does write `pyproject.toml` and `uv.lock`. On macOS and Linux the sandbox
- * keeps writes inside the workspace (a project `.venv` works; the system
- * Python does not); Windows has no OS sandbox.
+ * does write `pyproject.toml` and `uv.lock`. The Linux sandbox keeps writes
+ * inside the workspace (a project `.venv` works; the system Python does not).
  *
  * cargo, gem, poetry and the rest stay refused.
  */
@@ -182,8 +181,7 @@ const SHELL_METACHARACTERS = /[;&|<>`$(){}\n\r'"\\*?]/
 
 /**
  * Each manager's own "run in this folder" flag. A subfolder install is
- * rewritten to it rather than kept as `cd <dir> && …`, because the Windows
- * floor runs PowerShell 5.1, which has no `&&`.
+ * rewritten to it rather than kept as `cd <dir> && …`.
  */
 export const DIR_FLAGS: Readonly<Record<PackageManager, readonly string[]>> = {
   npm: ['--prefix'],
@@ -261,7 +259,7 @@ function declaredRefusal(
   }
   if (pypi.length) {
     const specs = pypi.map(pypiSpec).join(' ')
-    message += ` Allowed for Python, wheels only: \`pip install --only-binary=:all: ${specs}\` (or \`python -m pip install\` / \`py -m pip install\` with the same flag, \`uv pip install --no-build ${specs}\`, or \`uv add --no-build ${specs}\`).`
+    message += ` Allowed for Python, wheels only: \`pip install --only-binary=:all: ${specs}\` (or \`python -m pip install\` with the same flag, \`uv pip install --no-build ${specs}\`, or \`uv add --no-build ${specs}\`).`
   }
   return `${message} Anything else, work with what the repository already has.`
 }
@@ -385,18 +383,17 @@ export function evaluateSponsoredInstallCommand(
 
 // ------------------------------------------------------------------ PyPI
 
-/** `pip`, `pip3`, with `.exe` on Windows. */
-const PIP_EXECUTABLE = /^pip3?(?:\.exe)?$/i
-/** `python`, `python3`, with `.exe` on Windows; `py` is the Windows launcher. */
-const PYTHON_EXECUTABLE = /^python3?(?:\.exe)?$/i
-const PY_LAUNCHER = /^py(?:\.exe)?$/i
+/** `pip`, `pip3`. */
+const PIP_EXECUTABLE = /^pip3?$/i
+/** `python`, `python3`. */
+const PYTHON_EXECUTABLE = /^python3?$/i
 
 /** uv's own "run in this folder" flags; the canonical command uses the first. */
 const UV_DIR_FLAGS = ['--directory', '--project']
 
 /**
- * A pip or python launcher as written: bare (`pip`, `python3`, `py`) or a
- * project venv's own (`.venv/bin/pip`, `venv/Scripts/python.exe`), whose
+ * A pip or python launcher as written: bare (`pip`, `python3`) or a
+ * project venv's own (`.venv/bin/pip`), whose
  * folder must stay inside the project. `cd` is the leading-cd folder, which a
  * relative launcher is resolved against. Null when it is not a launcher this
  * accepts.
@@ -412,7 +409,6 @@ function pythonLauncher(
   if (slash < 0) return base
   const folder = sponsoredInstallSubdir(token.slice(0, slash))
   if (!folder) return null
-  // No `&&` on PowerShell 5.1: a venv under a `cd` folder is named from the root.
   return [cd, folder, base].filter(Boolean).join('/')
 }
 
@@ -462,9 +458,7 @@ function evaluatePythonInstall(
     rest = removeSubcommand(rest, sub)
   } else {
     const pip = pythonLauncher(first, PIP_EXECUTABLE, dir)
-    const python =
-      pythonLauncher(first, PYTHON_EXECUTABLE, dir) ??
-      (PY_LAUNCHER.test(first) ? first : null)
+    const python = pythonLauncher(first, PYTHON_EXECUTABLE, dir)
     if (pip !== null) {
       if (tokens[1] !== 'install') return null
       launcher = pip

@@ -33,7 +33,7 @@ const CAPABILITY: SponsoredCliCapabilityResult = {
     hasCommittedDatabaseBoundary: false,
     hasGitRepository: true,
     hasCommittedHead: true,
-    execution: { surface: 'cli_macos', status: 'available' },
+    execution: { surface: 'cli_linux', status: 'available' },
   },
   capabilityInspection: { status: 'available' },
 }
@@ -57,7 +57,7 @@ describe('the request body', () => {
       conversationId: 'chat-1',
       messages: CONVERSATION,
       capability: CAPABILITY,
-      device: { os: 'macos', timezone: 'UTC', locale: 'en-US' },
+      device: { os: 'linux', timezone: 'UTC', locale: 'en-US' },
     })
     expect(body).not.toBeNull()
     expect(agenticOfferRequestSchema.safeParse(body).success).toBe(true)
@@ -75,7 +75,7 @@ describe('the request body', () => {
       conversationId: 'chat-1',
       messages: CONVERSATION,
       capability: CAPABILITY,
-      device: { os: 'macos' as const, timezone: 'UTC', locale: 'en-US' },
+      device: { os: 'linux' as const, timezone: 'UTC', locale: 'en-US' },
     }
     const body = buildAgenticOfferRequest({ ...base, traceContext })!
     expect(agenticOfferRequestSchema.safeParse(body).success).toBe(true)
@@ -92,7 +92,7 @@ describe('the request body', () => {
       conversationId: 'chat-1',
       messages: CONVERSATION,
       capability: CAPABILITY,
-      device: { os: 'macos', timezone: 'UTC', locale: 'en-US' },
+      device: { os: 'linux', timezone: 'UTC', locale: 'en-US' },
     })!
     expect(body.invitationCapability).toBeUndefined()
     expect(body.invitationReadyDiscoveryVersion).toBeUndefined()
@@ -128,10 +128,10 @@ describe('the request body', () => {
           sponsoredCapability: null,
           capabilityInspection: {
             status: 'unavailable',
-            reason: 'windows_no_containment',
+            reason: 'bubblewrap_missing',
           },
         },
-        device: { os: 'windows', timezone: 'UTC', locale: 'en-US' },
+        device: { os: 'linux', timezone: 'UTC', locale: 'en-US' },
       }),
     ).toBeNull()
   })
@@ -143,7 +143,7 @@ describe('the request body', () => {
       conversationId: 'chat-1',
       messages: CONVERSATION,
       capability: CAPABILITY,
-      device: { os: 'macos', timezone: 'UTC', locale: 'en-US' },
+      device: { os: 'linux', timezone: 'UTC', locale: 'en-US' },
       workspaceId: '0f8fad5b-d9cb-469f-a165-70867728950e',
     })!
     expect(body.localCapability).toMatchObject({
@@ -181,7 +181,7 @@ describe('asking', () => {
       proposalId: 'proposal-1',
       campaignId: 'campaign-1',
     }),
-    device: () => ({ os: 'macos', timezone: 'UTC', locale: 'en-US' }),
+    device: () => ({ os: 'linux', timezone: 'UTC', locale: 'en-US' }),
     userAgent: () => 'Freebuff-CLI/1.2.3',
     ...over,
   })

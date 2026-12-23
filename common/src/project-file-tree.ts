@@ -49,18 +49,6 @@ function logFileTreeError(
 
 export const DEFAULT_MAX_FILES = 10_000
 
-/**
- * Everything downstream of the file tree is POSIX-only: `ignore` matches
- * nothing but forward slashes, and glob patterns come from the model in that
- * form too. `path.relative` returns backslashes on Windows, and `ignore`
- * answers `false` for them instead of throwing — so nested rules like `build/`
- * or `node_modules` silently stop pruning and the crawl burns its file budget
- * on build output before it ever reaches the source tree.
- */
-function toPosixPath(p: string): string {
-  return p.replace(/\\/g, '/')
-}
-
 function createDefaultIgnore(allowEnvTemplate = false): ignore.Ignore {
   const defaultIgnore = ignore.default()
   for (const pattern of DEFAULT_IGNORED_PATHS) {
@@ -142,7 +130,7 @@ export async function getProjectFileTree(params: {
     const dirIgnores = [
       ...ignores,
       {
-        base: toPosixPath(path.relative(projectRoot, fullPath)),
+        base: path.relative(projectRoot, fullPath),
         ig: await parseGitignore({ fullDirPath: fullPath, fs }),
       },
     ]
@@ -153,7 +141,7 @@ export async function getProjectFileTree(params: {
         if (totalFiles >= maxFiles) break
 
         const filePath = path.join(fullPath, file)
-        const relativeFilePath = toPosixPath(path.relative(projectRoot, filePath))
+        const relativeFilePath = path.relative(projectRoot, filePath)
 
         if (isIgnoredByIgnoreChain(dirIgnores, relativeFilePath)) continue
 
@@ -398,9 +386,7 @@ export async function isFileIgnored(params: {
       ? ignore.default()
       : createDefaultIgnore(allowEnvTemplate)
 
-  const relativeFilePath = toPosixPath(
-    path.relative(resolvedProjectRoot, fullFilePath),
-  )
+  const relativeFilePath = path.relative(resolvedProjectRoot, fullFilePath)
 
   // Get ignore patterns from the directory containing the file and all parent directories
   const dirIgnores: DirIgnore[] = []
@@ -419,7 +405,7 @@ export async function isFileIgnored(params: {
       throw error
     }
     dirIgnores.push({
-      base: toPosixPath(path.relative(resolvedProjectRoot, currentDir)),
+      base: path.relative(resolvedProjectRoot, currentDir),
       ig,
     })
     if (path.relative(resolvedProjectRoot, currentDir) === '') break

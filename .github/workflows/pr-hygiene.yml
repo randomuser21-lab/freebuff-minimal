@@ -82,13 +82,13 @@ jobs:
                 '_Your title:_ `' + quoted + '`',
               ].join('\n'))
             } else if (/^[a-z]+\/\S/i.test(title)) {
-              // "Fix/windows conpty ansi leak" - a branch name pasted in.
+              // "Fix/terminal ansi leak" - a branch name pasted in.
               problems.push([
                 '**Title looks like a branch name.**',
                 '',
-                'Titles such as `Fix/windows-conpty-leak` come from the branch',
+                'Titles such as `Fix/terminal-ansi-leak` come from the branch',
                 'rather than being written for a reader. Please rewrite it as a',
-                'sentence: `Fix ANSI escape leak in Windows ConPTY`.',
+                'sentence: `Fix ANSI escape leak in terminal output`.',
                 '',
                 '_Your title:_ `' + quoted + '`',
               ].join('\n'))

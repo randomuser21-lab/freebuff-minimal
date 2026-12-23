@@ -62,7 +62,7 @@ export type SponsoredRunExecutionMode =
   (typeof SPONSORED_RUN_EXECUTION_MODES)[number]
 
 /** The kernel the run executed under, derived from the execution surface. */
-export const SPONSORED_RUN_OS = ['macos', 'linux', 'windows'] as const
+export const SPONSORED_RUN_OS = ['linux'] as const
 export type SponsoredRunOs = (typeof SPONSORED_RUN_OS)[number]
 
 /** The client whose Accept started the run (`acceptance.surface`). */
@@ -252,13 +252,8 @@ export interface SponsoredRunFunnelRowFacts {
 }
 
 const OS_BY_SURFACE: Record<string, SponsoredRunOs> = {
-  desktop_macos: 'macos',
-  cli_macos: 'macos',
   desktop_linux: 'linux',
   cli_linux: 'linux',
-  // WSL is a Linux kernel under Windows; the surface keeps the distinction.
-  cli_wsl: 'linux',
-  desktop_windows: 'windows',
   // Freebuff Web's browser workspace VMs.
   cloud_linux: 'linux',
 }
@@ -426,11 +421,12 @@ export function scrubSponsoredDiagnostic(
     .replace(/"[^"]*"/g, '<quoted>')
     // Single quotes only where one OPENS a quote, so "can't" is not a quote.
     .replace(/(^|[\s(=:])'[^']*'/g, '$1<quoted>')
-    // Windows absolute paths and UNC shares.
+    // Windows-shaped and UNC paths that older rows or upstream tools may still
+    // quote.
     .replace(/\b[a-z]:[\\/][^\s;,)]*/gi, '<path>')
     .replace(/\\\\[^\s;,)]+/g, '<path>')
     // POSIX absolute and home-relative paths. `/dev/null` is kept: it names no
-    // user and it is the exact string one real macOS failure turned on.
+    // user and it is a common failure value that should stay readable.
     .replace(/(^|[\s(=:])~?\/(?!dev\/null\b)[^\s;,)]+/g, '$1<path>')
     // Relative paths that name a file (`src/app.ts`); a model id such as
     // `deepseek/deepseek-v4-flash` has no extension and is kept.

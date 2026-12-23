@@ -19,7 +19,7 @@ describe('isMcpServerAddress', () => {
   test.each([
     'npx -y @modelcontextprotocol/server-filesystem ~/Documents',
     'docker run -p 3000:3000 mcp/server',
-    'C:\\tools\\mcp.exe --port 3',
+    '/usr/local/bin/mcp --port 3',
     'uvx mcp-server-fetch',
   ])('a command: %s', (input) => {
     expect(isMcpServerAddress(input)).toBe(false)

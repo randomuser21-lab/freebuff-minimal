@@ -98,8 +98,8 @@ export function flushLiveChatState(): void {
 // Test-only escape hatch: persistence normally resolves the chat directory
 // through project-files (under the user's real config dir). Tests point it at
 // a temp directory instead of mocking module internals — mock.module leaks
-// across bun test files and os.homedir() ignores $HOME on macOS, so both of
-// those seams are unreliable (see docs/testing.md: DI over module mocking).
+// across bun test files, so that seam is unreliable (see docs/testing.md:
+// DI over module mocking).
 let chatDirOverride: string | undefined
 
 export function setChatDirOverrideForTesting(dir: string | undefined): void {

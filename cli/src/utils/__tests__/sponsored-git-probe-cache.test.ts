@@ -327,9 +327,9 @@ describe('sponsoredGitProbes', () => {
 })
 
 describe('sponsoredCliCapability with the tracked-files cache', () => {
-  const mac = (): SponsoredLocalContainment => ({
+  const linux = (): SponsoredLocalContainment => ({
     available: true,
-    mechanism: 'sandbox-exec',
+    mechanism: 'bubblewrap',
   })
 
   test('answers the same with and without the cache', async () => {
@@ -341,13 +341,12 @@ describe('sponsoredCliCapability with the tracked-files cache', () => {
     const uncached = await sponsoredCliCapability(
       root,
       git,
-      'darwin',
-      mac,
+      linux,
       null,
     )
     for (let i = 0; i < 3; i++)
       expect(
-        await sponsoredCliCapability(root, git, 'darwin', mac, cache),
+        await sponsoredCliCapability(root, git, linux, cache),
       ).toEqual(uncached)
     expect(uncached.capabilityInspection).toEqual({ status: 'available' })
     expect(lsCount(asked)).toBe(2)
@@ -360,8 +359,7 @@ describe('sponsoredCliCapability with the tracked-files cache', () => {
     const result = await sponsoredCliCapability(
       root,
       git,
-      'darwin',
-      mac,
+      linux,
       settled(),
     )
     expect(result.capabilityInspection).toEqual({
@@ -377,8 +375,7 @@ describe('sponsoredCliCapability with the tracked-files cache', () => {
     const result = await sponsoredCliCapability(
       repo(),
       git,
-      'darwin',
-      mac,
+      linux,
       settled(),
     )
     expect(result.capabilityInspection).toEqual({
@@ -391,7 +388,7 @@ describe('sponsoredCliCapability with the tracked-files cache', () => {
     const root = repo()
     const { git, asked } = countingGit()
     for (let i = 0; i < 3; i++)
-      await sponsoredCliCapability(root, git, 'darwin', mac)
+      await sponsoredCliCapability(root, git, linux)
     expect(lsCount(asked)).toBe(3)
   })
 })

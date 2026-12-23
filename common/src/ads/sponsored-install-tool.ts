@@ -203,10 +203,7 @@ export async function detectSponsoredInstallProject(
     // `pyvenv.cfg` is a plain file in every venv; the interpreter itself is
     // usually a symlink out of the project, which a rooted probe may refuse.
     if (await probe.has(at(folder, '.venv/pyvenv.cfg'))) {
-      const python = (await probe.has(at(folder, '.venv/Scripts')))
-        ? '.venv/Scripts/python.exe'
-        : '.venv/bin/python'
-      return { kind: 'venv', python: at(folder, python) }
+      return { kind: 'venv', python: at(folder, '.venv/bin/python') }
     }
   }
   return { kind: 'refuse', reason: SPONSORED_INSTALL_NO_VENV_REFUSAL }
@@ -315,7 +312,6 @@ export function sponsoredInstallCommand(
     const uv = dir ? `uv --directory ${dir}` : 'uv'
     return `${uv} add --no-build${dev ? ' --dev' : ''} ${specs}`
   }
-  // `./` so PowerShell runs a relative path as well as a POSIX shell does.
   return `./${project.python} -m pip install --only-binary=:all: ${specs}`
 }
 

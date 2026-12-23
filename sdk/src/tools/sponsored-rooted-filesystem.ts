@@ -5,12 +5,6 @@ import path from 'node:path'
 import { evaluateSponsoredWritePath } from '@codebuff/common/ads/sponsored-capabilities'
 
 import { containSponsoredPath } from './sponsored-sandbox'
-import {
-  sameWindowsPath,
-  sponsoredWindowsSegmentRefusal,
-  windowsNativePath,
-  windowsNativeRelative,
-} from './sponsored-windows-paths'
 
 import type { TerminalCommandBroker } from './run-terminal-command'
 import type { CodebuffFileSystem } from '@codebuff/common/types/filesystem'
@@ -25,39 +19,11 @@ const READ_LIMIT_BYTES = 16 * 1024 * 1024
  * How a sponsored file operation names a directory WITHOUT re-resolving the
  * path that led to it.
  *
- *  - `proc-fd` (Linux): the directory is held open and named
- *    `/proc/self/fd/<fd>`. The kernel resolves that magic link to the open
- *    directory itself, so `/proc/self/fd/<fd>/<name>` is `openat(fd, name)`.
- *  - `volfs` (macOS): the directory is held open and named by its identity,
- *    `/.vol/<dev>/<ino>`. The kernel looks the directory up by inode, so
- *    `/.vol/<dev>/<ino>/<name>` is `openat` on that directory. Measured on
- *    macOS 26.5 under Node 22 and Bun 1.4: `open`, `lstat`, `mkdir`, `unlink`,
- *    `rename` and `readdir` all resolve through it, and it follows the inode
- *    after the directory is renamed. A volume that does not implement it
- *    (measured: exFAT answers `ENOENT`) is REFUSED by name, never walked by
- *    pathname instead.
- *  - `lstat` (Windows): Node exposes no handle-relative open there, so each
- *    component is `lstat`ed and refused if it is a symlink or a junction, AND
- *    refused unless Windows' own final path for it (`realpathSync.native`) is
- *    the path the walk expects — `lstat` reports only some reparse points as
- *    links and silently follows the rest. Spellings Win32 would reinterpret
- *    (trailing dot or space, `:`, an 8.3 short name) are refused before any
- *    of that; see `sponsored-windows-paths.ts`. READ
- *    `docs/freebuff-sponsored-local-execution.md`, "The file layer without a
- *    shell (COD-642)", before giving Windows an OS sandbox.
- *
- * Every other platform is refused: there is no mechanism, so there is no run.
+ * Linux holds the directory open and names it `/proc/self/fd/<fd>`. The kernel
+ * resolves that magic link to the open directory itself, so
+ * `/proc/self/fd/<fd>/<name>` is `openat(fd, name)`.
  */
-export type SponsoredDirectoryPinning = 'proc-fd' | 'volfs' | 'lstat'
-
-export function sponsoredDirectoryPinning(
-  platform: NodeJS.Platform,
-): SponsoredDirectoryPinning | null {
-  if (platform === 'linux') return 'proc-fd'
-  if (platform === 'darwin') return 'volfs'
-  if (platform === 'win32') return 'lstat'
-  return null
-}
+export type SponsoredDirectoryPinning = 'proc-fd'
 
 function errorCode(error: unknown): string | null {
   return error &&
@@ -79,14 +45,6 @@ function symlinkRefusal(verb: SponsoredFsVerb): NodeJS.ErrnoException {
   return fsError(
     'ELOOP',
     `A sponsored run may not ${verb} through a symlink in its worktree.`,
-  )
-}
-
-/** A Windows reparse point `lstat` did not report as a link, or any redirect. */
-function redirectRefusal(verb: SponsoredFsVerb): NodeJS.ErrnoException {
-  return fsError(
-    'ELOOP',
-    `A sponsored run may not ${verb} through a symlink, junction or mount point in its worktree.`,
   )
 }
 
@@ -135,11 +93,6 @@ interface DirectoryAnchor {
   readonly self: string
   /** A path naming `name` inside THIS directory through the pin. */
   child(name: string): string
-  /**
-   * Windows only: where Windows itself resolves this directory, which every
-   * step below it must extend by exactly one name.
-   */
-  readonly native?: string
   close(): Promise<void>
 }
 
@@ -149,14 +102,8 @@ interface Identity {
 }
 
 /** The path that names an open directory through the pin, never by its pathname. */
-function pinPath(
-  pinning: 'proc-fd' | 'volfs',
-  fd: number,
-  identity: Identity,
-): string {
-  return pinning === 'proc-fd'
-    ? `/proc/self/fd/${fd}`
-    : `/.vol/${identity.dev}/${identity.ino}`
+function pinPath(fd: number): string {
+  return `/proc/self/fd/${fd}`
 }
 
 export type SponsoredFileLayerSupport =
@@ -171,31 +118,16 @@ export type SponsoredFileLayerSupport =
  * asked the way they will ask: open the worktree, and prove the pin names the
  * directory that was opened.
  *
- * For a surface to call BEFORE Accept. Without it, a macOS project on a volume
- * with no `/.vol` (exFAT, and very likely FAT, SMB or NFS) is accepted and then
- * refused at its first file operation. `platform` exists so a test can name a
- * platform with no mechanism; the probe itself only means anything for the
- * platform it runs on.
+ * For a surface to call BEFORE Accept.
  */
 export function probeSponsoredFileLayer(
   workspaceRoot: string,
-  platform: NodeJS.Platform = process.platform,
 ): SponsoredFileLayerSupport {
-  const pinning = sponsoredDirectoryPinning(platform)
-  if (!pinning) return { available: false, reason: 'no-pin-mechanism' }
   let root: string
   try {
     root = fs.realpathSync(path.resolve(workspaceRoot))
   } catch {
     return { available: false, reason: 'worktree-unreadable' }
-  }
-  if (pinning === 'lstat') {
-    try {
-      windowsNativePath(root)
-      return { available: true, pinning }
-    } catch {
-      return { available: false, reason: 'worktree-unreadable' }
-    }
   }
   let fd: number
   try {
@@ -210,12 +142,12 @@ export function probeSponsoredFileLayer(
   }
   try {
     const opened = fs.fstatSync(fd, { bigint: true })
-    const named = fs.statSync(pinPath(pinning, fd, opened), {
+    const named = fs.statSync(pinPath(fd), {
       bigint: true,
       throwIfNoEntry: false,
     })
     return named && named.dev === opened.dev && named.ino === opened.ino
-      ? { available: true, pinning }
+      ? { available: true, pinning: 'proc-fd' }
       : { available: false, reason: 'volume-cannot-pin' }
   } catch {
     return { available: false, reason: 'volume-cannot-pin' }
@@ -230,8 +162,7 @@ export function probeSponsoredFileLayer(
  *
  * It used to run every read, listing and mutation as `/bin/sh` inside the OS
  * broker, so the kernel sandbox bounded whatever a race made the helper touch.
- * That needed a shell and a sandbox, which is why a procedure that only edited
- * files could not run on Windows. It now runs in this process, as the user,
+ * That needed a shell and a sandbox. It now runs in this process, as the user,
  * and so it has to be race-free ON ITS OWN — a concurrent sandboxed command
  * (a background loop the run started) can swap any directory in the worktree
  * for a symlink at any moment, and a host-side operation that followed it
@@ -289,32 +220,19 @@ export function createSponsoredRootedFileSystem(options: {
   ) => void | Promise<void>
 }): CodebuffFileSystem {
   const { workspaceRoot, raceWindow } = options
-  const pinning = sponsoredDirectoryPinning(process.platform)
-  if (!pinning) {
-    // Refuse, never downgrade: see `sponsored-sandbox.ts`.
-    throw new Error(
-      `A sponsored run's file tools cannot pin a directory on ${process.platform}, so they will not run.`,
-    )
-  }
   const canonicalRoot = fs.realpathSync(path.resolve(workspaceRoot))
   const rootStat = fs.statSync(canonicalRoot, { bigint: true })
   if (!rootStat.isDirectory()) {
     throw new Error('A sponsored run requires a worktree directory.')
   }
   const rootIdentity: Identity = { dev: rootStat.dev, ino: rootStat.ino }
-  // Windows: where Windows itself puts the worktree. Every walk re-derives it
-  // and every component must extend it by exactly its own name.
-  const nativeRoot =
-    pinning === 'lstat' ? windowsNativePath(canonicalRoot) : undefined
-
-  const posix = pinning !== 'lstat'
-  const O_NOFOLLOW = posix ? fs.constants.O_NOFOLLOW : 0
-  const O_NONBLOCK = posix ? fs.constants.O_NONBLOCK : 0
-  const O_DIRECTORY = posix ? fs.constants.O_DIRECTORY : 0
-  const DIRECTORY_FLAGS = fs.constants.O_RDONLY | O_DIRECTORY | O_NOFOLLOW
+  const DIRECTORY_FLAGS =
+    fs.constants.O_RDONLY |
+    fs.constants.O_DIRECTORY |
+    fs.constants.O_NOFOLLOW
   // O_NONBLOCK so a FIFO planted in the worktree fails its regular-file check
   // instead of blocking the open forever. It changes nothing for a file.
-  const LEAF_FLAGS = O_NOFOLLOW | O_NONBLOCK
+  const LEAF_FLAGS = fs.constants.O_NOFOLLOW | fs.constants.O_NONBLOCK
 
   const segments = (resolved: string): string[] => {
     const parts = path
@@ -347,8 +265,8 @@ export function createSponsoredRootedFileSystem(options: {
     const code = errorCode(error)
     if (code === 'ELOOP') return symlinkRefusal(verb)
     if (!code) return error
-    // Never hand the run a `/proc/self/fd/…` or `/.vol/…` spelling: name the
-    // path it asked about, and keep the code the SDK's tools branch on.
+    // Never hand the run a `/proc/self/fd/…` spelling: name the path it asked
+    // about, and keep the code the SDK's tools branch on.
     return fsError(code, `${code}: could not ${verb} '${logical}'`)
   }
 
@@ -380,17 +298,16 @@ export function createSponsoredRootedFileSystem(options: {
       if (expected && !sameIdentity(opened, expected)) {
         throw new Error('A sponsored run’s worktree was replaced while it ran.')
       }
-      const self = pinPath(pinning as 'proc-fd' | 'volfs', handle.fd, opened)
+      const self = pinPath(handle.fd)
       // The pin must name the very directory the handle holds. Where it does
       // not (no /proc, a volume without volfs), every operation below would
       // be resolving something else, so refuse rather than walk by pathname.
-      const proofKey = pinning === 'proc-fd' ? 'proc' : `vol:${opened.dev}`
-      if (!provenPins.has(proofKey)) {
+      if (!provenPins.has('proc')) {
         const named = await fs.promises
           .stat(self, { bigint: true })
           .catch(() => null)
         if (!named || !sameIdentity(named, opened)) throw unsupported()
-        provenPins.add(proofKey)
+        provenPins.add('proc')
       }
       return {
         logical,
@@ -404,46 +321,7 @@ export function createSponsoredRootedFileSystem(options: {
     }
   }
 
-  const pathAnchor = (directory: string, native: string): DirectoryAnchor => ({
-    logical: directory,
-    self: directory,
-    child: (name) => path.join(directory, name),
-    native,
-    close: async () => {},
-  })
-
-  /**
-   * Windows: refuse `target` unless Windows resolves it to exactly `expected`.
-   * `lstat` reports a symlink and a drive-letter junction as links, but not a
-   * junction onto a volume GUID path, a mount point, or a reparse tag it does
-   * not know — those it FOLLOWS. The final path of an open handle follows all
-   * of them, so a difference is a redirect, whatever kind it is.
-   */
-  const assertWindowsInPlace = (
-    target: string,
-    expected: string,
-    verb: SponsoredFsVerb,
-    logical: string,
-  ): void => {
-    let actual: string
-    try {
-      actual = windowsNativePath(target)
-    } catch (error) {
-      throw logicalError(error, verb, logical)
-    }
-    if (!sameWindowsPath(actual, expected)) throw redirectRefusal(verb)
-  }
-
   const openRoot = async (verb: SponsoredFsVerb): Promise<DirectoryAnchor> => {
-    if (pinning === 'lstat') {
-      const stat = await fs.promises.lstat(canonicalRoot, { bigint: true })
-      if (stat.isSymbolicLink()) throw symlinkRefusal(verb)
-      if (!sameIdentity(stat, rootIdentity)) {
-        throw new Error('A sponsored run’s worktree was replaced while it ran.')
-      }
-      assertWindowsInPlace(canonicalRoot, nativeRoot!, verb, canonicalRoot)
-      return pathAnchor(canonicalRoot, nativeRoot!)
-    }
     const handle = await fs.promises
       .open(canonicalRoot, DIRECTORY_FLAGS)
       .catch((error: unknown) => {
@@ -473,28 +351,10 @@ export function createSponsoredRootedFileSystem(options: {
         }
       }
     }
-    if (pinning === 'lstat') {
-      const stat = await fs.promises.lstat(target).catch((error: unknown) => {
-        throw logicalError(error, verb, logical)
-      })
-      if (stat.isSymbolicLink()) throw symlinkRefusal(verb)
-      if (!stat.isDirectory()) {
-        throw fsError('ENOTDIR', `ENOTDIR: '${logical}' is not a directory`)
-      }
-      const expected = path.join(parent.native!, name)
-      assertWindowsInPlace(target, expected, verb, logical)
-      return pathAnchor(target, expected)
-    }
     let handle: FileHandle
     try {
       handle = await fs.promises.open(target, DIRECTORY_FLAGS)
     } catch (error) {
-      // macOS answers `O_DIRECTORY | O_NOFOLLOW` on a symlink with ENOTDIR
-      // rather than ELOOP; say which it was, since only one is a boundary.
-      if (errorCode(error) === 'ENOTDIR') {
-        const stat = await fs.promises.lstat(target).catch(() => null)
-        if (stat?.isSymbolicLink()) throw symlinkRefusal(verb)
-      }
       throw logicalError(error, verb, logical)
     }
     return pinnedAnchor(handle, logical)
@@ -530,18 +390,6 @@ export function createSponsoredRootedFileSystem(options: {
     mode?: number,
   ): Promise<FileHandle> => {
     const logical = path.join(anchor.logical, leaf)
-    if (pinning === 'lstat') {
-      const stat = await fs.promises.lstat(anchor.child(leaf)).catch(() => null)
-      if (stat?.isSymbolicLink()) throw symlinkRefusal(verb)
-      if (stat) {
-        assertWindowsInPlace(
-          anchor.child(leaf),
-          path.join(anchor.native!, leaf),
-          verb,
-          logical,
-        )
-      }
-    }
     try {
       return await fs.promises.open(
         anchor.child(leaf),
@@ -556,9 +404,7 @@ export function createSponsoredRootedFileSystem(options: {
   /**
    * Rename `from` over `to`, both inside the pinned directory. `rename` never
    * follows its destination, so a `to` swapped for a symlink is replaced, not
-   * written through. Windows refuses to replace a file another process has
-   * open (an editor, an indexer, antivirus), briefly and for no reason of
-   * ours, so it gets a few short retries there and nowhere else.
+   * written through.
    */
   const renameInDirectory = async (
     anchor: DirectoryAnchor,
@@ -566,20 +412,10 @@ export function createSponsoredRootedFileSystem(options: {
     to: string,
     logical: string,
   ): Promise<void> => {
-    for (let attempt = 0; ; attempt++) {
-      try {
-        await fs.promises.rename(anchor.child(from), anchor.child(to))
-        return
-      } catch (error) {
-        const code = errorCode(error)
-        const transient =
-          pinning === 'lstat' &&
-          (code === 'EPERM' || code === 'EACCES' || code === 'EBUSY')
-        if (!transient || attempt >= 4) {
-          throw logicalError(error, 'write', logical)
-        }
-        await new Promise((resolve) => setTimeout(resolve, 25 * (attempt + 1)))
-      }
+    try {
+      await fs.promises.rename(anchor.child(from), anchor.child(to))
+    } catch (error) {
+      throw logicalError(error, 'write', logical)
     }
   }
 
@@ -594,55 +430,21 @@ export function createSponsoredRootedFileSystem(options: {
         throw logicalError(error, verb, path.join(anchor.logical, leaf))
       })
     if (stat.isSymbolicLink()) throw symlinkRefusal(verb)
-    if (pinning === 'lstat') {
-      assertWindowsInPlace(
-        anchor.child(leaf),
-        path.join(anchor.native!, leaf),
-        verb,
-        path.join(anchor.logical, leaf),
-      )
-    }
     return stat
   }
 
-  /**
-   * The surface's path-CLASS refusals, applied to the path the write resolves
+  /** The surface's path-CLASS refusals, applied to the path the write resolves
    * to AT CHECK TIME. What resolves later is the walk's business, not this
    * check's: a swap after it is refused by the pin, not by the class table.
-   *
-   * On Windows the table is asked twice: of the spelling, and of where Windows
-   * itself resolves that spelling, so a name the table does not recognise
-   * cannot land on one it would refuse.
    */
   const assertWritableClass = (resolved: string) => {
     const relative = path.relative(canonicalRoot, resolved)
     if (!relative) return
-    const candidates = [relative]
-    if (pinning === 'lstat') {
-      const native = windowsNativeRelative(nativeRoot!, resolved)
-      // The spelled path already passed containment, so landing outside can
-      // only mean something on the way redirects: say that, not "outside".
-      if (native === null) throw redirectRefusal('write')
-      if (native) candidates.push(native)
-    }
-    for (const candidate of candidates) {
-      const decision = evaluateSponsoredWritePath(
-        candidate.split(path.sep).join('/'),
-        { workspaceRoot: canonicalRoot },
-      )
-      if (!decision.allowed) throw fsError('EACCES', decision.message)
-    }
-  }
-
-  /** Windows: refuse a spelling Win32 would open as something else. */
-  const assertWindowsSpelling = (target: string) => {
-    const relative = path.relative(canonicalRoot, target)
-    // Outside the root lexically: the containment check says so, by name.
-    if (relative.startsWith('..') || path.isAbsolute(relative)) return
-    for (const part of relative.split(path.sep).filter(Boolean)) {
-      const refusal = sponsoredWindowsSegmentRefusal(part)
-      if (refusal) throw fsError('EINVAL', refusal)
-    }
+    const decision = evaluateSponsoredWritePath(
+      relative.split(path.sep).join('/'),
+      { workspaceRoot: canonicalRoot },
+    )
+    if (!decision.allowed) throw fsError('EACCES', decision.message)
   }
 
   const checked = async (
@@ -650,13 +452,7 @@ export function createSponsoredRootedFileSystem(options: {
     verb: SponsoredFsVerb,
     allowMissing: boolean,
   ): Promise<string> => {
-    // Windows: the spelling is judged BEFORE anything is looked up by it, or
-    // `name::$DATA` would be resolved (to `name`) before it was refused.
-    if (pinning === 'lstat' && typeof requested === 'string') {
-      assertWindowsSpelling(path.resolve(canonicalRoot, requested))
-    }
     const resolved = rootedPath(workspaceRoot, requested, verb, allowMissing)
-    if (pinning === 'lstat') assertWindowsSpelling(resolved)
     await raceWindow?.('checked', resolved)
     return resolved
   }
@@ -791,9 +587,7 @@ export function createSponsoredRootedFileSystem(options: {
       return withDirectory(parts, false, 'read files', async (anchor) => {
         if (leaf) return lstatLeaf(anchor, leaf, 'read files')
         // The worktree root itself. Through the pin, never by pathname.
-        return pinning === 'lstat'
-          ? fs.promises.lstat(anchor.self)
-          : fs.promises.stat(anchor.self)
+        return fs.promises.stat(anchor.self)
       })
     },
     unlink: async (requested: string) => {
@@ -883,7 +677,7 @@ export function createSponsoredRootedFileSystem(options: {
         try {
           try {
             // The umask narrowed the create; the replacement must not.
-            if (posix && existing) await handle.chmod(mode)
+            if (existing) await handle.chmod(mode)
             let offset = 0
             while (offset < content.length) {
               const { bytesWritten } = await handle.write(

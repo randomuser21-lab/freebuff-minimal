@@ -11,7 +11,7 @@ const invitation = {
   headline: 'Add error monitoring',
   body: 'A reviewed setup invitation. Nothing has started.',
   framework: 'unknown' as const,
-  surface: 'desktop_macos' as const,
+  surface: 'desktop_linux' as const,
   setupReason: 'compatibility_check_required' as const,
   expiresAt: 2_000_000_000_000,
   policyVersion: 'generic-agentic-invitation-v1',
@@ -23,17 +23,11 @@ describe('generic setup invitation contract', () => {
     expect(genericSetupInvitationSchema.safeParse(invitation).success).toBe(true)
   })
 
-  test('carries desktop_windows, the one surface only a Windows opt-in serves (COD-642)', () => {
-    expect(
-      genericSetupInvitationSchema.safeParse({
-        ...invitation,
-        surface: 'desktop_windows',
-      }).success,
-    ).toBe(true)
-    expect(
-      genericSetupInvitationSchema.safeParse({ ...invitation, surface: 'windows' })
-        .success,
-    ).toBe(false)
+  test('refuses retired surfaces', () => {
+    for (const surface of ['desktop_windows', 'desktop_macos', 'windows'])
+      expect(
+        genericSetupInvitationSchema.safeParse({ ...invitation, surface }).success,
+      ).toBe(false)
   })
 
   test('refuses Supabase semantics, paths, and missing campaign identity', () => {

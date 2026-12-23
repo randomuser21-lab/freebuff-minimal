@@ -57,10 +57,10 @@ import type { SponsoredProposalRow } from '@codebuff/common/ads/sponsored-propos
 
 beforeAll(() => {
   initializeThemeStore()
-  // PINNED, so every frame below is the same bytes on a Mac, on CI's Linux and
-  // on a Windows box. The card's Accept is gated on what the HOST can contain
-  // (COD-336 item 3), so a snapshot taken from an unpinned probe records the
-  // machine that ran it rather than the card.
+  // PINNED, so every frame below is the same bytes regardless of the host.
+  // The card's Accept is gated on what the host can contain (COD-336 item 3),
+  // so a snapshot taken from an unpinned probe records the machine that ran it
+  // rather than the card.
   setSponsoredCliAvailability('available')
 })
 
@@ -126,21 +126,21 @@ describe('every state, at every width', () => {
     )
     expect(acceptable).toContain('Set it up for me')
 
-    // COD-336 item 3, as rendered: on Windows the card SAYS why instead of
-    // offering an Accept that cannot work. The reason is the shared copy, so a
-    // terminal never writes its own account of the containment story.
-    setSponsoredCliAvailability('unavailable:windows-no-containment')
+    // COD-336 item 3, as rendered: when containment is unavailable the card
+    // SAYS why instead of offering an Accept that cannot work. The reason is
+    // the shared copy, so a terminal never writes its own account of it.
+    setSponsoredCliAvailability('unavailable:bubblewrap-missing')
     const refused = await render(
       blockFor(SPONSORED_ROW_FIXTURES.offered, { menuOpen: true }),
       60,
     )
     expect(refused).not.toContain('Set it up for me')
-    expect(refused).toContain('Windows')
+    expect(refused).toContain('bubblewrap')
 
     // And no state but `offered` offers one, on either machine.
     for (const availability of [
       'available',
-      'unavailable:windows-no-containment',
+      'unavailable:bubblewrap-missing',
     ] as const) {
       setSponsoredCliAvailability(availability)
       for (const state of SPONSORED_FIXTURE_STATES) {
@@ -561,7 +561,7 @@ describe('checked-in frames', () => {
       }
     }
     // PHASE 2's two new renders, at the same three widths (COD-339). The
-    // consent is the screen a run cannot start without, and the Windows card is
+    // consent is the screen a run cannot start without, and the unavailable card is
     // the refusal COD-336 item 3 requires -- both are things a diff should show
     // before a user does.
     sections.push(...(await extraSections()))
@@ -580,7 +580,7 @@ describe('checked-in frames', () => {
 /**
  * Extra frames not represented by the bare state loop: an offered card with
  * pre-approved Instant setup (`creates_account`), a running dock during the
- * Instant setup POST (`instantPending`), and the Windows refusal card.
+ * Instant setup POST (`instantPending`), and the unavailable-containment card.
  */
 async function extraSections(): Promise<string[]> {
   const out: string[] = []
@@ -627,7 +627,7 @@ async function extraSections(): Promise<string[]> {
       setup.renderer.destroy()
     }
   }
-  setSponsoredCliAvailability('unavailable:windows-no-containment')
+  setSponsoredCliAvailability('unavailable:bubblewrap-missing')
   try {
     for (const width of WIDTHS) {
       const frame = await render(
@@ -635,7 +635,7 @@ async function extraSections(): Promise<string[]> {
         width,
       )
       out.push(
-        `=== offered-windows @ ${width} ===\n${frame.replace(/[ \t]+$/gm, '')}`,
+        `=== offered-unavailable @ ${width} ===\n${frame.replace(/[ \t]+$/gm, '')}`,
       )
     }
   } finally {
@@ -665,9 +665,9 @@ describe('the block itself', () => {
       expect(closed).not.toContain(key)
     }
     // ACCEPT IS NAMED ONLY WHERE THERE IS ONE. `closed` is what a machine that
-    // cannot contain a run renders (Windows, COD-336 item 3), and naming a
-    // control that is not there is how a card starts looking like it can run
-    // something it cannot.
+    // cannot contain a run renders (COD-336 item 3), and naming a control that
+    // is not there is how a card starts looking like it can run something it
+    // cannot.
     expect(closed.toLowerCase()).not.toContain('accept')
     expect(hintFor('acceptable')).toContain('/ads:accept-proposal')
 

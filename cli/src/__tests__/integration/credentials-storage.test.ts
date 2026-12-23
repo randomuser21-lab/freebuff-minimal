@@ -389,17 +389,9 @@ describe('Credentials Storage Integration', () => {
       const stats = fs.statSync(credentialsPath)
       const mode = stats.mode
 
-      // On Unix systems, check permissions
-      if (process.platform !== 'win32') {
-        // File should be readable by user
-        expect((mode & 0o400) !== 0).toBe(true)
-
-        // File should be writable by user
-        expect((mode & 0o200) !== 0).toBe(true)
-      } else {
-        // On Windows, just verify file exists and is accessible
-        expect(fs.existsSync(credentialsPath)).toBe(true)
-      }
+      // File should be readable and writable by the owner.
+      expect((mode & 0o400) !== 0).toBe(true)
+      expect((mode & 0o200) !== 0).toBe(true)
     })
 
     test('should handle write permission errors gracefully', () => {

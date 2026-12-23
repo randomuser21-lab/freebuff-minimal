@@ -36,15 +36,11 @@ export async function readClockSkew(url: string, options: { fetch?: Fetch; now?:
   }
 }
 
-function clockSyncSteps(platform: string): string[] {
-  if (platform === 'win32')
-    return ['Open Settings > Time & language > Date & time.', 'Turn on "Set time automatically", then click "Sync now".', 'Restart Freebuff.']
-  if (platform === 'darwin')
-    return ['Open System Settings > General > Date & Time.', 'Turn on "Set time and date automatically".', 'Restart Freebuff.']
+function clockSyncSteps(): string[] {
   return ['Turn on automatic time sync: `timedatectl set-ntp true` on most distributions.', 'Restart Freebuff.']
 }
 
-export function clockFinding(reading: ClockReading, platform: string, product: 'desktop' | 'cli'): DoctorFinding {
+export function clockFinding(reading: ClockReading, product: 'desktop' | 'cli'): DoctorFinding {
   if ('error' in reading)
     return finding('clock.unknown', 'info', 'clock', 'Could not compare your clock with Freebuff',
       'The server did not answer, so the clock check was skipped. See the network findings.', [])
@@ -58,7 +54,7 @@ export function clockFinding(reading: ClockReading, platform: string, product: '
     : 'Sign-in tokens and secure connections carry time limits, and a clock this far off can make them fail.'
   return finding('clock.skew', Math.abs(reading.skewMs) > CLOCK_SKEW_ERROR_MS ? 'error' : 'warning', 'clock',
     `Your computer's clock is ${amount} ${direction}`,
-    `${effect} Set your clock to sync automatically.`, clockSyncSteps(platform))
+    `${effect} Set your clock to sync automatically.`, clockSyncSteps())
 }
 
 // ---------------------------------------------------------------- reachability
@@ -99,7 +95,7 @@ const NETWORK_STEPS: Record<NetworkErrorKind, { why: string; steps: string[] }> 
   dns: { why: 'its name could not be looked up (DNS)', steps: ['Check that you are online.', 'If you use a DNS filter, ad blocker or Pi-hole, allow freebuff.com and codebuff.com.', 'Check the hosts file finding in this report.'] },
   refused: { why: 'the connection was refused', steps: ['A firewall, VPN or proxy is blocking it. Allow freebuff.com and codebuff.com.'] },
   timeout: { why: 'it did not answer in time', steps: ['Check your connection.', 'If you use a VPN or proxy, try without it.'] },
-  reset: { why: 'the connection was cut off', steps: ['A firewall, VPN or antivirus web shield may be interrupting it. Allow freebuff.com and codebuff.com.'] },
+  reset: { why: 'the connection was cut off', steps: ['A firewall, VPN or proxy may be interrupting it. Allow freebuff.com and codebuff.com.'] },
   tls: { why: 'its security certificate was rejected', steps: ['Turn off HTTPS or SSL scanning in your antivirus, or exclude freebuff.com and codebuff.com.', 'On a work network, ask IT to exempt freebuff.com and codebuff.com from TLS inspection.', 'Check that your clock is correct.'] },
   offline: { why: 'there is no route to it', steps: ['Check that you are online.'] },
   other: { why: 'the request failed', steps: ['Check your connection, VPN and firewall.'] },
@@ -203,8 +199,8 @@ export async function dnsFindings(hosts: string[], resolve: (host: string) => Pr
   return out
 }
 
-export function hostsFilePath(platform: string, env: Record<string, string | undefined>) {
-  return platform === 'win32' ? `${env.SystemRoot ?? env.windir ?? 'C:\\Windows'}\\System32\\drivers\\etc\\hosts` : '/etc/hosts'
+export function hostsFilePath() {
+  return '/etc/hosts'
 }
 
 /** Hosts-file lines that name one of our domains (or a subdomain), comments ignored. */
@@ -226,7 +222,7 @@ export function hostsFinding(entries: Array<{ address: string; host: string }>):
   if (!entries.length) return finding('hosts.ok', 'ok', 'network', 'Your hosts file does not redirect Freebuff', 'No entries for Freebuff domains.')
   return finding('hosts.pinned', 'error', 'network', 'Your hosts file redirects Freebuff',
     `It has ${entries.length} entr${entries.length === 1 ? 'y' : 'ies'} for ${[...new Set(entries.map(e => e.host))].join(', ')}. Freebuff's addresses change, so a pinned or blocked entry breaks it.`,
-    ['Open the hosts file as an administrator and delete those lines.', 'Restart Freebuff.'])
+    ['Open the hosts file as root and delete those lines.', 'Restart Freebuff.'])
 }
 
 // ---------------------------------------------------------------- proxy and environment

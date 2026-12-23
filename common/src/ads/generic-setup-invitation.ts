@@ -22,9 +22,7 @@ export const genericSetupInvitationSchema = z
       'unknown',
       'unsupported',
     ]),
-    // `desktop_windows` only ever leaves the server behind
-    // `FREEBUFF_SPONSORED_WINDOWS` (COD-642).
-    surface: z.enum(['desktop_macos', 'desktop_linux', 'desktop_windows']),
+    surface: z.enum(['desktop_linux']),
     setupReason: z.enum([
       'no_git_repository',
       'no_committed_head',

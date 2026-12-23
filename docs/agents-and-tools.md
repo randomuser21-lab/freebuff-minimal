@@ -134,20 +134,17 @@ direct BYOK run keeps the local public-URL reader.
 Both the runtime `skill` tool and CLI `/skill:<name>` prompts use
 `common/src/util/skills.ts` → `formatSkillContent` to include the loaded skill's
 base directory. Bundled `scripts/`, `references/`, and `assets/` paths resolve
-against that directory, not the project cwd. Windows separators are normalized
-to forward slashes for file tools and Git Bash. Keep this context on both entry
+against that directory, not the project cwd. Keep this context on both entry
 paths: the loader knows `filePath`, but raw SKILL.md content alone loses it and
 leaves the agent searching for resources it already loaded instructions for.
 
 ### Shell-mismatch hints on terminal results
 
-`run_terminal_command` runs bash, on Windows too (Git Bash), unless a broker
-that `ownsShell` runs PowerShell 5.1 (the sponsored Windows floor). When a
-command fails with a known dialect error (`bash: dir: command not found`, an
-eaten `C:\Users` path, PowerShell's `&&`, `/dev/null`, `rm -rf` or a missing
-`grep`), the SDK adds a one-line `hint` naming the real shell and the
-replacement (`common/src/util/shell-mismatch-hint.ts`). stdout, stderr and the
-exit code are unchanged, and a genuinely missing program gets no hint.
+`run_terminal_command` runs bash. When a command fails with a known dialect
+error (for example `bash: dir: command not found` or a missing `grep`), the SDK
+adds a one-line `hint` naming the real shell and the replacement
+(`common/src/util/shell-mismatch-hint.ts`). stdout, stderr and the exit code are
+unchanged, and a genuinely missing program gets no hint.
 
 ### Explicit file reads versus discovery
 
@@ -198,11 +195,9 @@ length cut anyway.
   stdin, starts the shell without a console or interactive stdin, relays only
   stdout/stderr pipes, and reports completion through a constrained one-shot
   file in the OS temp directory. It deliberately uses only the three standard
-  stdio channels: Bun's custom child-process pipes can fail their Windows
-  `node:net` handshake outside the `ChildProcess` error event and terminate the
-  CLI as an unhandled rejection. The broker remains the process-group root and
-  self-reaps the tree if its parent disappears, detected by polling the parent
-  PID rather than holding another pipe open.
+  stdio channels. The broker remains the process-group root and self-reaps the
+  tree if its parent disappears, detected by polling the parent PID rather than
+  holding another pipe open.
 - Mouse and focus protocols stay enabled while commands run. The
   `TerminalProtocolController` only parses focus events; it has no command
   lifecycle state to synchronize or restore.

@@ -23,7 +23,6 @@ import {
   type BenchToolchain,
 } from './agentic-bench-env'
 import {
-  benchSnapshotForOs,
   type BenchSnapshot,
 } from './agentic-bench-snapshot'
 import {
@@ -165,7 +164,7 @@ export async function benchExpectation(
   os: BenchOs,
   env: Pick<BenchEnvironment, 'hides' | 'needsRootPackageJson'>,
 ): Promise<BenchOracleVerdict> {
-  const onOs = benchSnapshotForOs(snapshot, os)
+  const onOs = snapshot
   const facts = await benchRepoFacts(onOs)
   const fit = evaluateSponsoredSkillFit(skill, { os, repo: facts })
   const applicable = !env.needsRootPackageJson || 'package.json' in onOs.files

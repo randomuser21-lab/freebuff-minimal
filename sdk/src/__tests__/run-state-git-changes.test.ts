@@ -49,9 +49,8 @@ function makeSpawn(outputs: Record<string, string>): CodebuffSpawn {
 }
 
 describe('getGitChanges', () => {
-  it('survives a spawn that throws synchronously (Windows .cmd git shim)', async () => {
-    // Real failing input from a Windows Desktop user whose git is a .cmd shim:
-    // spawn refuses the `%` in --format before any process exists.
+  it('survives a spawn that throws synchronously', async () => {
+    // spawn can refuse an argument before any process exists.
     const outputs: Record<string, string> = {
       'git rev-parse --abbrev-ref HEAD': 'main\n',
       'git rev-list --count HEAD': '3\n',
@@ -60,7 +59,7 @@ describe('getGitChanges', () => {
       const arg = (args ?? []).find((a) => /[%^&|<>]/.test(a))
       if (arg !== undefined) {
         const error = new TypeError(
-          `The argument 'args[3]' contains a cmd.exe special character and cannot be safely passed to a .bat/.cmd file. Received "${arg}"`,
+          `The argument 'args[3]' contains a special character: "${arg}"`,
         ) as TypeError & { code?: string }
         error.code = 'ERR_INVALID_ARG_VALUE'
         throw error

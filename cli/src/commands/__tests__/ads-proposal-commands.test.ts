@@ -227,10 +227,10 @@ describe('the Phase 2 commands', () => {
     // COD-336 item 3, reachable from the command as well as the card: the
     // command is typed, not clicked, so it does not go through the render-time
     // gate that hides the control.
-    setSponsoredCliAvailability('unavailable:windows-no-containment')
+    setSponsoredCliAvailability('unavailable:bubblewrap-missing')
     const calls = recordAcceptCalls()
     const message = handleProposalAccept(withBlocks(proposalBlock()))
-    expect(message).toContain('Windows')
+    expect(message).toContain('bubblewrap')
     expect(calls).toEqual([])
     setSponsoredCliAvailability(null)
   })

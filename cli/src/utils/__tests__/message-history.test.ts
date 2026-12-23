@@ -14,8 +14,7 @@ describe('message history persistence', () => {
   let originalConfigDir: string | undefined
   let tempRoot: string
 
-  // FREEBUFF_CONFIG_DIR, not HOME: os.homedir() ignores $HOME on macOS, so a
-  // HOME override sent these writes to the developer's real config dir.
+  // FREEBUFF_CONFIG_DIR isolates these writes from the developer's config dir.
   beforeEach(() => {
     originalConfigDir = process.env.FREEBUFF_CONFIG_DIR
     tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'cli-message-history-'))
@@ -123,7 +122,7 @@ describe('message history persistence', () => {
     ])
   })
 
-  test.skipIf(process.platform === 'win32')(
+  test(
     'writes history owner-only and creates the config dir owner-only',
     () => {
       saveMessageHistory(['a private prompt'])

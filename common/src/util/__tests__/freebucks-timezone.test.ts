@@ -7,7 +7,7 @@ import {
   isNonGeographicFreebucksTimeZone,
 } from '../freebucks-timezone'
 
-const local = { platform: 'darwin', env: {} }
+const local = { env: {} }
 
 describe('freebucksDeviceTimeZone', () => {
   test('reports the zone the runtime resolved', () => {
@@ -65,36 +65,28 @@ describe('freebucksDeviceTimeZone', () => {
     { container: 'podman' },
   ])('omits a remote host default UTC (%p)', (env) => {
     expect(
-      freebucksDeviceTimeZone({ platform: 'linux', zone: 'UTC', env }),
+      freebucksDeviceTimeZone({ zone: 'UTC', env }),
     ).toBeNull()
     expect(
-      freebucksDeviceTimeZone({ platform: 'linux', zone: 'Etc/UTC', env }),
+      freebucksDeviceTimeZone({ zone: 'Etc/UTC', env }),
     ).toBeNull()
   })
 
   test('a remote host configured to a real zone still reports it', () => {
     expect(
       freebucksDeviceTimeZone({
-        platform: 'linux',
         zone: 'Asia/Tokyo',
         env: { SSH_CONNECTION: '203.0.113.5 50000 198.51.100.7 22' },
       }),
     ).toBe('Asia/Tokyo')
   })
 
-  test('omits the fixed offset Windows reports with DST adjustment off', () => {
-    for (const zone of ['Etc/GMT-1', 'Etc/GMT+8', 'Etc/GMT-12']) {
-      expect(
-        freebucksDeviceTimeZone({ platform: 'win32', zone, env: {} }),
-      ).toBeNull()
-    }
-    // Elsewhere an Etc zone is what the user configured.
+  test('keeps an Etc zone on Linux', () => {
     expect(
-      freebucksDeviceTimeZone({ platform: 'linux', zone: 'Etc/GMT-1', env: {} }),
+      freebucksDeviceTimeZone({ zone: 'Etc/GMT-1', env: {} }),
     ).toBe('Etc/GMT-1')
     expect(
       freebucksDeviceTimeZone({
-        platform: 'win32',
         zone: 'Europe/Budapest',
         env: {},
       }),
@@ -122,7 +114,6 @@ describe('freebucksTimeZoneHeaders', () => {
     )
     expect(
       freebucksTimeZoneHeaders({
-        platform: 'linux',
         zone: 'UTC',
         env: { SSH_TTY: '/dev/pts/1' },
       }),

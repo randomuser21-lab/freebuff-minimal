@@ -563,8 +563,6 @@ describe('getFiles', () => {
         files: {
           '/project/.ENV': { content: 'SECRET=value' },
           '/project/.env': { content: 'DOT_SEGMENT_SECRET=value' },
-          '/project/.env ': { content: 'TRAILING_SPACE_SECRET=value' },
-          '/project/.env:$DATA': { content: 'ADS_SECRET=value' },
           '/project/.env.local': { content: 'LOCAL_SECRET=value' },
           '/project/.env.example': { content: 'API_KEY=example' },
           '/project/.ENV.SAMPLE': { content: 'API_KEY=sample' },
@@ -576,8 +574,6 @@ describe('getFiles', () => {
         filePaths: [
           '.ENV',
           '.env/./',
-          '.env ',
-          '.env:$DATA',
           '.env.local',
           '.env.example',
           '.ENV.SAMPLE',
@@ -589,8 +585,6 @@ describe('getFiles', () => {
 
       expect(result['.ENV']).toBe(FILE_READ_STATUS.IGNORED)
       expect(result['.env']).toBe(FILE_READ_STATUS.IGNORED)
-      expect(result['.env ']).toBe(FILE_READ_STATUS.IGNORED)
-      expect(result['.env:$DATA']).toBe(FILE_READ_STATUS.IGNORED)
       expect(result['.env.local']).toBe(FILE_READ_STATUS.IGNORED)
       expect(result['/outside/.ENV.PRODUCTION']).toBe(FILE_READ_STATUS.IGNORED)
       expect(result['.env.example']).toBe(

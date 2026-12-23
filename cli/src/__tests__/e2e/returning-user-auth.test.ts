@@ -57,7 +57,9 @@ describe('Returning User Authentication helpers', () => {
     if (fs.existsSync(tempConfigDir)) {
       fs.rmSync(tempConfigDir, { recursive: true, force: true })
     }
-    process.env[API_KEY_ENV_VAR] = originalEnv[API_KEY_ENV_VAR]
+    const previous = originalEnv[API_KEY_ENV_VAR]
+    if (previous === undefined) delete process.env[API_KEY_ENV_VAR]
+    else process.env[API_KEY_ENV_VAR] = previous
     mock.restore()
   })
 

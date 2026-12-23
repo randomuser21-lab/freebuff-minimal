@@ -25,8 +25,7 @@ afterEach(() => {
   tempRoot = ''
 })
 
-// POSIX mode bits only; Windows has no owner/group/other split to assert.
-describe.skipIf(process.platform === 'win32')('chat directory mode', () => {
+describe('chat directory mode', () => {
   test('creates the chat directory and its parents owner-only', () => {
     tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'cli-chat-dir-mode-'))
     const configDir = path.join(tempRoot, 'config')

@@ -140,8 +140,7 @@ async function main(): Promise<void> {
   // CI gate: `<binary> --smoke-tree-sitter` proves the embedded wasm boots
   // through Parser.init end-to-end. Has to live BEFORE commander.parse() —
   // an earlier attempt put this in a pre-init module with top-level await,
-  // and on Windows that didn't actually pause module evaluation (commander
-  // still ran first and rejected the unknown flag).
+  // which did not pause module evaluation before commander ran.
   if (process.argv.includes('--smoke-tree-sitter')) {
     const wasmBinary = (
       globalThis as { __CODEBUFF_TREE_SITTER_WASM_BINARY__?: Uint8Array }
@@ -178,9 +177,7 @@ async function main(): Promise<void> {
     try {
       const { Parser } = await import('web-tree-sitter')
       // Pick the best wasm source available, falling back to the
-      // sibling-of-execPath lookup if pre-init couldn't reach it. By
-      // main() time process.execPath has stabilized to the disk path
-      // even on Windows, where it was the bunfs path during pre-init.
+      // sibling-of-execPath lookup if pre-init couldn't reach it.
       let effectiveBinary = wasmBinary
       let effectivePath = wasmPath
       if (!effectiveBinary && !effectivePath && fs.existsSync(siblingPath)) {
@@ -223,36 +220,6 @@ async function main(): Promise<void> {
     // Marker parsed by cli/scripts/smoke-binary.ts — keep this exact prefix.
     console.log(`api-url smoke: ${getWebsiteUrl()}`)
     process.exit(0)
-  }
-
-  // Native-Windows release gate. The external harness starts the packaged
-  // binary inside winpty so this exercises a real console, OpenTUI renderer,
-  // console-free broker, Git Bash child, and SDK process lifecycle.
-  // Keep this before commander.parse(), which intentionally knows nothing
-  // about internal smoke-only flags.
-  const terminalBrokerSmokeIndex = process.argv.indexOf(
-    '--smoke-terminal-broker',
-  )
-  const endOfOptionsIndex = process.argv.indexOf('--')
-  const isTerminalBrokerSmoke =
-    terminalBrokerSmokeIndex !== -1 &&
-    (endOfOptionsIndex === -1 || terminalBrokerSmokeIndex < endOfOptionsIndex)
-  if (isTerminalBrokerSmoke) {
-    const resultPath = process.argv[terminalBrokerSmokeIndex + 1]
-    const exchangeDir = process.argv[terminalBrokerSmokeIndex + 2]
-    if (!resultPath || !exchangeDir) {
-      console.error(
-        'terminal broker smoke requires <result-path> <exchange-dir>',
-      )
-      process.exit(2)
-    }
-    const { runPackagedTerminalBrokerSmoke } =
-      await import('./smoke/terminal-command-broker')
-    const exitCode = await runPackagedTerminalBrokerSmoke({
-      resultPath,
-      exchangeDir,
-    })
-    process.exit(exitCode)
   }
 
   // `freebuff doctor`: before sign-in or setup, so it still runs when those
@@ -440,10 +407,10 @@ async function main(): Promise<void> {
   process.on('unhandledRejection', earlyFatalHandler)
 
   // Last line of defense for uncatchable deaths (SIGKILL, native crashes,
-  // kill sweeps that also take out the npm wrapper): a detached process
-  // (sh on POSIX, PowerShell on Windows) that resets the terminal when this
-  // process disappears. Started before the renderer begins enabling terminal
-  // modes; the clean-shutdown path (renderer-cleanup) disarms it.
+  // kill sweeps that also take out the npm wrapper): a detached process that
+  // resets the terminal when this process disappears. Started before the
+  // renderer begins enabling terminal modes; the clean-shutdown path
+  // (renderer-cleanup) disarms it.
   startTerminalWatchdog()
   // Background, one-time; the descriptor reads `unknown` until it resolves.
   void startClientEnvironmentProbe()

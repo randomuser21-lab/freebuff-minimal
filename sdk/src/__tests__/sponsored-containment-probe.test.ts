@@ -8,7 +8,7 @@ describe('sponsored runtime capability probe', () => {
       '/nix/store/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-bubblewrap/bin/bwrap'
     const paths = new Set([bwrap, '/nix/store', '/bin', '/bin/sh', '/usr'])
     const calls: string[][] = []
-    const result = probeSponsoredContainment('linux', {
+    const result = probeSponsoredContainment({
       arch: 'x64',
       exists: (pathname) => paths.has(pathname),
       searchPath: '/home/user/.nix-profile/bin',
@@ -35,7 +35,7 @@ describe('sponsored runtime capability probe', () => {
 
   test('an installed but unusable Linux namespace boundary refuses before an offer', () => {
     const calls: string[][] = []
-    const result = probeSponsoredContainment('linux', {
+    const result = probeSponsoredContainment({
       arch: 'x64',
       exists: () => true,
       execute: (command, args) => {
@@ -53,10 +53,11 @@ describe('sponsored runtime capability probe', () => {
     )
     expect(calls[0]).toContain('--clearenv')
   })
+
   test("hands bwrap the run's seccomp filter on fd 3, and refuses a processor with none", () => {
     const seen: { args: string[]; seccomp?: Uint8Array }[] = []
     expect(
-      probeSponsoredContainment('linux', {
+      probeSponsoredContainment({
         arch: 'arm64',
         exists: () => true,
         execute: (_command, args, seccomp) => {
@@ -70,12 +71,11 @@ describe('sponsored runtime capability probe', () => {
     expect(at).toBeGreaterThan(-1)
     expect(args[at + 1]).toBe('3')
     expect(at).toBeLessThan(args.indexOf('--'))
-    // The filter a run gets, so a host that cannot apply it refuses here.
     expect(seen[0]!.seccomp).toEqual(sponsoredSeccompFilter('arm64')!)
 
     let executions = 0
     expect(
-      probeSponsoredContainment('linux', {
+      probeSponsoredContainment({
         arch: 'ia32',
         exists: () => true,
         execute: () => {
@@ -87,21 +87,7 @@ describe('sponsored runtime capability probe', () => {
     expect(executions).toBe(0)
   })
 
-  test('macOS requires a successful seatbelt execution', () => {
-    expect(
-      probeSponsoredContainment('darwin', {
-        exists: () => true,
-        execute: () => false,
-      }),
-    ).toEqual({ available: false, reason: 'containment-probe-failed' })
-    expect(
-      probeSponsoredContainment('darwin', {
-        exists: () => true,
-        execute: () => true,
-      }),
-    ).toEqual({ available: true, mechanism: 'sandbox-exec' })
-  })
-  test('missing bwrap and native Windows never attempt uncontained execution', () => {
+  test('missing bwrap never attempts uncontained execution', () => {
     let executions = 0
     const dependencies = {
       exists: () => false,
@@ -110,40 +96,10 @@ describe('sponsored runtime capability probe', () => {
         return true
       },
     }
-    expect(probeSponsoredContainment('linux', dependencies)).toEqual({
+    expect(probeSponsoredContainment(dependencies)).toEqual({
       available: false,
       reason: 'bubblewrap-missing',
     })
-    // COD-642: Windows is the floor arm now, and it is still never probed by
-    // EXECUTING anything -- there is no kernel boundary to exercise. With no
-    // Windows PowerShell at its system path the floor cannot start, and says
-    // so rather than reporting a capability it cannot honour.
-    expect(probeSponsoredContainment('win32', dependencies)).toEqual({
-      available: false,
-      reason: 'containment-probe-failed',
-    })
     expect(executions).toBe(0)
-  })
-
-  test('native Windows reports the floor when PowerShell is at its system path', () => {
-    const asked: string[] = []
-    let executions = 0
-    expect(
-      probeSponsoredContainment('win32', {
-        exists: (pathname) => {
-          asked.push(pathname)
-          return true
-        },
-        execute: () => {
-          executions++
-          return true
-        },
-      }),
-    ).toEqual({ containment: 'floor' })
-    expect(executions).toBe(0)
-    expect(asked).toHaveLength(1)
-    expect(asked[0]!.toLowerCase()).toEndWith(
-      '\\system32\\windowspowershell\\v1.0\\powershell.exe',
-    )
   })
 })

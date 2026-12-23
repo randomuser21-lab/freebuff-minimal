@@ -9,7 +9,7 @@ import { openFileAtPath } from '../open-file'
 import type { CliEnv } from '../../types/env'
 
 // The editor command runs through `shell: true`; these use POSIX `sh`.
-describe.skipIf(process.platform === 'win32')('openFileAtPath placeholders', () => {
+describe('openFileAtPath placeholders', () => {
   let dir: string
 
   beforeEach(() => {

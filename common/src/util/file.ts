@@ -265,7 +265,7 @@ export const ensureDirectoryExists = async (params: {
   } catch (error) {
     if (errorCode(error) !== 'EEXIST') throw error
 
-    // Windows cloud filesystem drivers can expose a new directory a few milliseconds late.
+    // A concurrent creator can expose a new directory a few milliseconds late.
     for (const delayMs of [0, 10, 50, 100]) {
       if (delayMs) await new Promise((resolve) => setTimeout(resolve, delayMs))
       if (await directoryExists({ path: baseDir, fs })) return
@@ -305,14 +305,6 @@ export async function isDir(params: {
 export function isSubdir(fromPath: string, toPath: string) {
   const resolvedFrom = path.resolve(fromPath)
   const resolvedTo = path.resolve(toPath)
-
-  if (process.platform === 'win32') {
-    const fromDrive = path.parse(resolvedFrom).root.toLowerCase()
-    const toDrive = path.parse(resolvedTo).root.toLowerCase()
-    if (fromDrive !== toDrive) {
-      return false
-    }
-  }
 
   return !path.relative(resolvedFrom, resolvedTo).startsWith('..')
 }

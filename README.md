@@ -10,7 +10,7 @@ English | [简体中文](./README.zh-CN.md)
 
 | Product | What it does | Get started |
 | --- | --- | --- |
-| **Freebuff Desktop** | Run parallel coding agents locally on macOS, Windows, and Linux | [Download Freebuff Desktop](https://freebuff.com) |
+| **Freebuff Desktop** | Run parallel coding agents locally on Linux | [Download Freebuff Desktop](https://freebuff.com) |
 | **Freebuff Code & CLI** | Code from desktop, phone, or any terminal beside your editor (fork: `curl -fsSL https://raw.githubusercontent.com/randomuser21-lab/freebuff-minimal/main/install.sh \| sh`) | [Explore Freebuff Code](https://freebuff.com/code) |
 | **Freebuff Browser Workspace** | Code, build and deploy apps, and chat with AI in your browser with zero install | [Open in browser](https://freebuff.com/app) |
 | **Freebuff Website & App Builder** | Build and host full-stack apps and websites for free with sign-in and a built-in database | [Build a website](https://freebuff.com/website-builder) |
@@ -39,7 +39,7 @@ Then describe what you want. Freebuff finds the relevant files, makes changes, a
 | Capability | Freebuff | Subscription IDE / CLI agents (Cursor, Claude Code, GitHub Copilot) | BYOK open-source CLI agents (Cline, OpenCode, Aider) | Hosted app builders (Bolt.new, Lovable, Replit) |
 | --- | --- | --- | --- | --- |
 | **Included coding models** | Free unlimited usage funded by ads — no credit card or API key | Monthly per-seat subscription or usage metering | Bring your own API key or local model | Monthly subscription or message caps |
-| **Surfaces** | Desktop (macOS, Windows, Linux), terminal CLI, browser workspace, iOS & Android | IDE or terminal only | IDE extension or terminal only | Browser only |
+| **Surfaces** | Desktop (Linux), terminal CLI, browser workspace, iOS & Android | IDE or terminal only | IDE extension or terminal only | Browser only |
 | **Full-stack hosting & deploy** | Built-in preview, production deploy, domains, auth, and database ([publish docs](https://freebuff.com/docs/publish)) | External hosting required | External hosting required | Built-in hosting behind paid tiers |
 | **Parallel agents & isolation** | Native git worktrees, cloud VMs, and cloud browsers | Varies by tool | Manual setup | Cloud workspace |
 | **Existing tools & accounts** | Run locally installed Claude Code & Codex tabs, connect ChatGPT subscription, or use MCP servers | Provider-locked | Multi-provider via your API keys | Platform-locked |

@@ -135,10 +135,9 @@ export type SponsoredAcceptPreview = {
 
 /**
  * The execution surface this machine reports, as the Accept route pairs it with
- * the row (`acceptClientSurfacePairsWithRow`). The CLI never runs on Windows
- * (`sponsored-cli-capability.ts`), so there is no `cli_windows`.
+ * the row (`acceptClientSurfacePairsWithRow`). The CLI reports `cli_linux`.
  */
-export type SponsoredCliExecutionSurface = 'cli_macos' | 'cli_linux' | 'cli_wsl'
+export type SponsoredCliExecutionSurface = 'cli_linux'
 
 /**
  * One transition, exactly as the state route takes it (COD-396).

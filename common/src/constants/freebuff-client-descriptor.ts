@@ -23,8 +23,6 @@ export const FREEBUFF_CLIENT_DESCRIPTOR_VERSION = 'v1'
 export const TERMINAL_PROGRAM_BUCKETS = [
   'none',
   'other',
-  'apple_terminal',
-  'iterm',
   'vscode',
   'ghostty',
   'wezterm',
@@ -34,7 +32,6 @@ export const TERMINAL_PROGRAM_BUCKETS = [
   'zed',
   'tabby',
   'rio',
-  'mintty',
   'jetbrains',
   'kitty',
   'alacritty',

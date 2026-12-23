@@ -136,7 +136,7 @@ describe('fork release launcher safety', () => {
         displayName: 'Freebuff',
       })
       expect(fromEnv.__testing.CONFIG.binaryPath).toBe(
-        join(fixtureRoot, process.platform === 'win32' ? 'freebuff.exe' : 'freebuff'),
+        join(fixtureRoot, 'freebuff'),
       )
 
       const explicitPath = join(fixtureRoot, 'custom-binary')

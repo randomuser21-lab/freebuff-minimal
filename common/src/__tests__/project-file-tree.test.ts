@@ -75,10 +75,9 @@ describe('getProjectFileTree', () => {
   })
 
   it('records file paths with forward slashes', async () => {
-    // `ignore` and the glob patterns the model writes are both POSIX-only, and
-    // `ignore` answers false for a backslash path rather than throwing. Storing
-    // anything but forward slashes here makes nested rules stop pruning on
-    // Windows, which is how build output ends up eating the maxFiles budget.
+    // `ignore` and the glob patterns the model writes are both POSIX-only.
+    // Storing anything but forward slashes here makes nested rules stop
+    // pruning, which is how build output ends up eating the maxFiles budget.
     const root = '/repo'
     const fs = createFsWithFiles(root, ['app/src/main/Inventory.kt'])
 

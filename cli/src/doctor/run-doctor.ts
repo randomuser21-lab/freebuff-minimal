@@ -10,7 +10,7 @@ import {
   clockFinding, dnsFindings, endpointFindings, environmentFindings, hostsFileEntries, hostsFilePath, hostsFinding,
   inspectTls, probeEndpoint, proxyFindings, readClockSkew, tlsFinding,
 } from '@codebuff/common/doctor/node/network'
-import { architectureFinding, diskFinding, longPathFinding, memoryFinding, syncProviderFor, tempDirFinding, watcherLimitFinding } from '@codebuff/common/doctor/node/system'
+import { diskFinding, memoryFinding, syncProviderFor, tempDirFinding, watcherLimitFinding } from '@codebuff/common/doctor/node/system'
 import { gitFolderFinding, gitFolderState, gitInstallFindings, runCommand, type RunCommand } from '@codebuff/common/doctor/node/git'
 import { processTable } from '@codebuff/common/doctor/node/processes'
 
@@ -74,15 +74,15 @@ export async function buildDoctorReport(input: {
   const apiHost = new URL(input.apiUrl).hostname
   const installDir = env.FREEBUFF_INSTALL_DIR || path.join(os.homedir(), '.local', 'bin')
   const binaryPaths = [
-    path.join(installDir, platform === 'win32' ? `${input.packageName}.exe` : input.packageName),
-    path.join(input.configDir, platform === 'win32' ? `${input.packageName}.exe` : input.packageName),
+    path.join(installDir, input.packageName),
+    path.join(input.configDir, input.packageName),
   ]
   const checks: DoctorCheck<Context>[] = [
-    { id: 'binary', area: 'install', run: () => binaryFindings({ configDir: input.configDir, installDir, packageName: input.packageName, platform, redact, run }) },
-    { id: 'path', area: 'install', run: () => shadowingFindings(input.packageName, commandsOnPath(input.packageName, env, platform), redact) },
+    { id: 'binary', area: 'install', run: () => binaryFindings({ configDir: input.configDir, installDir, packageName: input.packageName, redact, run }) },
+    { id: 'path', area: 'install', run: () => shadowingFindings(input.packageName, commandsOnPath(input.packageName, env), redact) },
     { id: 'leftovers', area: 'install', run: () => leftoverFindings({ configDir: input.configDir, now, isAlive: isPidAlive }) },
-    { id: 'node', area: 'install', run: () => nodeFindings({ run, env, platform }) },
-    { id: 'auth', area: 'auth', run: () => authFindings({ configDir: input.configDir, platform, redact, command: input.packageName }) },
+    { id: 'node', area: 'install', run: () => nodeFindings({ run, env }) },
+    { id: 'auth', area: 'auth', run: () => authFindings({ configDir: input.configDir, redact, command: input.packageName }) },
     { id: 'history', area: 'state', run: () => {
       const history = historyFindings({ configDir: input.configDir, now })
       return [...history.findings, ...logFindings(history.newestLog)]
@@ -93,22 +93,22 @@ export async function buildDoctorReport(input: {
         `${provider} can lock or rewrite its files while the CLI uses them.`, [`Exclude ${redact.path(input.configDir)} from ${provider}.`])] : []
     } },
     { id: 'processes', area: 'processes', run: async () => {
-      const table = await processTable(platform, run)
+      const table = await processTable(run)
       const pids = new Set(table.map(row => row.pid))
       const orphans = table.filter(row => row.pid !== process.pid && binaryPaths.some(binary => row.command.startsWith(binary)) && (row.ppid === 1 || !pids.has(row.ppid)))
       return orphans.length ? [finding('processes.orphaned-cli', 'info', 'processes', `${orphans.length} ${input.packageName} process${orphans.length === 1 ? ' is' : 'es are'} left from a closed terminal`,
         'They keep running after their terminal closed and can keep files open or use memory.',
-        [`End them in ${platform === 'win32' ? 'Task Manager' : platform === 'darwin' ? 'Activity Monitor' : 'your system monitor'} (process ${orphans.map(o => o.pid).join(', ')}).`])] : []
+        [`End them in your system monitor (process ${orphans.map(o => o.pid).join(', ')}).`])] : []
     } },
     { id: 'git', area: 'git', run: async c => {
-      const out = await gitInstallFindings(platform, run)
+      const out = await gitInstallFindings(run)
       const state = await gitFolderState(c.cwd, run)
       const folder = state === 'dubious' ? gitFolderFinding(state, 'this folder', c.cwd, redact) : null
       return folder ? [...out, { ...folder, steps: [`If this is your folder, run \`git config --global --add safe.directory ${redact.path(c.cwd)}\` (only for folders you own).`, ...folder.steps.slice(1)] }] : out
     } },
     { id: 'disk', area: 'disk', run: async () => [await diskFinding('the CLI\'s settings folder', fs.existsSync(input.configDir) ? input.configDir : os.homedir(), redact)] },
     { id: 'temp', area: 'system', run: async () => [await tempDirFinding(os.tmpdir(), redact)] },
-    { id: 'system', area: 'system', run: async c => [architectureFinding(platform), memoryFinding(), watcherLimitFinding(platform), await longPathFinding([c.cwd], platform)].filter(f => f !== null) },
+    { id: 'system', area: 'system', run: async () => [memoryFinding(), watcherLimitFinding()].filter(f => f !== null) },
     { id: 'network', area: 'network', timeoutMs: 10_000, run: async () => endpointFindings(await Promise.all([
       { id: 'api', label: 'the Freebuff API', url: input.apiUrl },
       { id: 'web', label: 'freebuff.com', url: 'https://freebuff.com' },
@@ -116,10 +116,10 @@ export async function buildDoctorReport(input: {
     ].map(endpoint => probeEndpoint(endpoint, { fetch: fetcher })))) },
     { id: 'tls', area: 'network', run: async () => [tlsFinding(apiHost, await inspectTls(apiHost))] },
     { id: 'dns', area: 'network', run: () => dnsFindings([apiHost, 'freebuff.com']) },
-    { id: 'hosts', area: 'network', run: () => { try { return [hostsFinding(hostsFileEntries(fs.readFileSync(hostsFilePath(platform, env), 'utf8')))] } catch { return [] } } },
+    { id: 'hosts', area: 'network', run: () => { try { return [hostsFinding(hostsFileEntries(fs.readFileSync(hostsFilePath(), 'utf8')))] } catch { return [] } } },
     { id: 'proxy', area: 'network', run: () => proxyFindings(env) },
     { id: 'environment', area: 'environment', run: () => environmentFindings(env) },
-    { id: 'clock', area: 'clock', run: async () => [clockFinding(await readClockSkew(input.apiUrl, { fetch: fetcher }), platform, 'cli')] },
+    { id: 'clock', area: 'clock', run: async () => [clockFinding(await readClockSkew(input.apiUrl, { fetch: fetcher }), 'cli')] },
   ]
   const { findings, checks: runs } = await runDoctorChecks(checks, { cwd: input.cwd })
   return {

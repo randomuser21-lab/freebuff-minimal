@@ -34,9 +34,8 @@ detect_target() {
 
   case "$uname_s" in
     Linux*) os=linux ;;
-    Darwin*) os=darwin ;;
     *)
-      fail "unsupported operating system: $uname_s (supported: Linux, macOS)"
+      fail "unsupported operating system: $uname_s (supported: Linux)"
       ;;
   esac
 
@@ -57,15 +56,10 @@ detect_target() {
     if ! grep -qw avx2 /proc/cpuinfo 2>/dev/null; then
       target="linux-x64-baseline"
     fi
-  elif [ "$target" = "darwin-x64" ] && command -v sysctl >/dev/null 2>&1; then
-    avx2="$(sysctl -n hw.optional.avx2_0 2>/dev/null || printf '1')"
-    if [ "$avx2" = "0" ]; then
-      target="darwin-x64-baseline"
-    fi
   fi
 
   case "$target" in
-    linux-x64|linux-x64-baseline|linux-arm64|darwin-x64|darwin-x64-baseline|darwin-arm64)
+    linux-x64|linux-x64-baseline|linux-arm64)
       ;;
     *)
       fail "unsupported binary target: $target"

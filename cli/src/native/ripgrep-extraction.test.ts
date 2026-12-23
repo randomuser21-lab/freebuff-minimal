@@ -37,13 +37,11 @@ describe('ripgrep extraction', () => {
     expect(result).toBe(path.join(installDir, 'rg'))
     expect(await fs.readFile(result)).toEqual(bytes)
     expect(existsSync(cacheDir)).toBe(false)
-    if (process.platform !== 'win32') {
-      expect((await fs.stat(result)).mode & 0o777).toBe(0o755)
-    }
+    expect((await fs.stat(result)).mode & 0o777).toBe(0o755)
     expect(await fs.readdir(installDir)).toEqual(['rg'])
   })
 
-  test.skipIf(process.platform === 'win32' || process.getuid?.() === 0)(
+  test.skipIf(process.getuid?.() === 0)(
     'runs the extracted binary when the real installation directory is read-only',
     async () => {
       await fs.chmod(installDir, 0o555)

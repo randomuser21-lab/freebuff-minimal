@@ -54,12 +54,9 @@ export type BaseCiEnv = {
 export type BaseEnv = {
   // Shell detection
   SHELL?: string
-  COMSPEC?: string // Windows command processor
 
   // Home directory
   HOME?: string
-  USERPROFILE?: string // Windows home
-  APPDATA?: string // Windows app data
   XDG_CONFIG_HOME?: string // Linux config home
 
   // Terminal detection

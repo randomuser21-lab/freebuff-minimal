@@ -150,13 +150,8 @@ function fakes(over: Partial<SponsoredRunDeps> = {}) {
       return { ok: true, status: 200 }
     },
     getToken: () => 'session-token',
-    platform: 'darwin',
-    // What the real probe answers, per platform, without starting a sandbox.
-    containment: (platform) =>
-      platform === 'win32'
-        ? { available: false, reason: 'windows-no-containment' }
-        : { available: true, mechanism: 'sandbox-exec' },
-    executionSurface: () => 'cli_macos',
+    containment: () => ({ available: true, mechanism: 'bubblewrap' }),
+    executionSurface: () => 'cli_linux',
     now: () => now,
     sleep: async (ms) => {
       sleeps.push(ms)
@@ -264,21 +259,18 @@ async function settle(): Promise<void> {
 }
 
 describe('availability decides whether anything can be offered at all', () => {
-  test('Windows refuses, and it refuses BEFORE the preview', async () => {
-    const f = fakes({ platform: 'win32' })
+  test('missing containment refuses BEFORE the preview', async () => {
+    const f = fakes({
+      containment: () => ({ available: false, reason: 'bubblewrap-missing' }),
+    })
     const consent = await f.service.consentFor(PROPOSAL, reviewedTask())
     expect(consent.ok).toBe(false)
     expect(f.previews).toHaveLength(0)
     expect(f.accepts).toHaveLength(0)
   })
 
-  test('the execution surface is macOS, Linux or WSL, and nothing on Windows', () => {
-    expect(cliExecutionSurface('darwin', '24.0.0')).toBe('cli_macos')
-    expect(cliExecutionSurface('linux', '6.8.0-generic')).toBe('cli_linux')
-    expect(
-      cliExecutionSurface('linux', '5.15.153.1-microsoft-standard-WSL2'),
-    ).toBe('cli_wsl')
-    expect(cliExecutionSurface('win32', '10.0')).toBeNull()
+  test('the execution surface is Linux', () => {
+    expect(cliExecutionSurface()).toBe('cli_linux')
   })
 })
 
@@ -290,7 +282,7 @@ describe('consent is a READ', () => {
     expect(f.previews).toEqual([
       {
         target: { kind: 'repo', repoFullName: 'acme/app' },
-        surface: 'cli_macos',
+        surface: 'cli_linux',
       },
     ])
     expect(f.accepts).toHaveLength(0)
@@ -334,7 +326,7 @@ describe('the funded accept', () => {
         runId: consent.runId,
         procedureSha256: PROCEDURE_SHA,
         target: { kind: 'repo', repoFullName: 'acme/app' },
-        clientExecutionSurface: 'cli_macos',
+        clientExecutionSurface: 'cli_linux',
       },
     ])
     // QUEUED, not running: chat starts the turn when the conversation is free.

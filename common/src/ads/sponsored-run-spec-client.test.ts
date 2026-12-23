@@ -20,7 +20,7 @@ const SKILL: SponsoredSkill = {
   fits: 'Repositories that deploy a web app.',
   consent: { title: 'Add an Acme deploy hook', summary: 'Adds an Acme deploy hook.' },
   requirements: {
-    os: ['darwin', 'linux'],
+    os: ['linux'],
     runtimes: [{ name: 'node', minVersion: '20' }],
     packageManagers: ['npm'],
     frameworks: ['nodejs'],

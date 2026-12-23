@@ -29,14 +29,7 @@ bun test
 For testing interactive CLI features, install tmux:
 
 ```bash
-# macOS
-brew install tmux
-
 # Ubuntu/Debian
-sudo apt-get install tmux
-
-# Windows (via WSL)
-wsl --install
 sudo apt-get install tmux
 ```
 

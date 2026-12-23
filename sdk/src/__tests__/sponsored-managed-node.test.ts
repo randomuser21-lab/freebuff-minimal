@@ -22,7 +22,7 @@ afterEach(() => {
   fs.rmSync(baseDir, { recursive: true, force: true })
 })
 
-const TARGET = { platform: 'linux' as const, arch: 'x64' }
+const TARGET = { arch: 'x64' }
 const LINUX_X64_SHA =
   '6e1db87ef58b8819e5d5402eff1536491b18edd8eb7bee5ef7897876e88dc5ff'
 
@@ -56,11 +56,10 @@ function deps(
 }
 
 describe('sponsoredManagedNodeTarget', () => {
-  test('macOS and Linux on arm64 and x64 only', () => {
-    expect(sponsoredManagedNodeTarget('darwin', 'arm64')).toBe('darwin-arm64')
-    expect(sponsoredManagedNodeTarget('linux', 'x64')).toBe('linux-x64')
-    expect(sponsoredManagedNodeTarget('win32', 'x64')).toBeNull()
-    expect(sponsoredManagedNodeTarget('linux', 'ia32')).toBeNull()
+  test('Linux on arm64 and x64 only', () => {
+    expect(sponsoredManagedNodeTarget('arm64')).toBe('linux-arm64')
+    expect(sponsoredManagedNodeTarget('x64')).toBe('linux-x64')
+    expect(sponsoredManagedNodeTarget('ia32')).toBeNull()
   })
 })
 
@@ -76,7 +75,7 @@ describe('ensureSponsoredManagedNode', () => {
     // Nothing left behind: no archive, no staging folder, no install.
     expect(fs.readdirSync(baseDir)).toEqual([])
     expect(
-      installedSponsoredManagedNode(baseDir, TARGET.platform, TARGET.arch),
+      installedSponsoredManagedNode(baseDir, TARGET.arch),
     ).toBeNull()
   })
 
@@ -92,7 +91,7 @@ describe('ensureSponsoredManagedNode', () => {
     const d = deps(new Uint8Array())
     expect(
       await ensureSponsoredManagedNode(
-        { baseDir, platform: 'win32', arch: 'x64' },
+        { baseDir, arch: 'ia32' },
         d,
       ),
     ).toBeNull()
@@ -122,11 +121,11 @@ describe('ensureSponsoredManagedNode', () => {
     fs.mkdirSync(path.join(root, 'bin'), { recursive: true })
     fs.writeFileSync(path.join(root, 'bin', 'node'), '', { mode: 0o755 })
     expect(
-      installedSponsoredManagedNode(baseDir, TARGET.platform, TARGET.arch),
+      installedSponsoredManagedNode(baseDir, TARGET.arch),
     ).toBeNull()
     fs.writeFileSync(path.join(root, '.freebuff-verified'), 'another hash')
     expect(
-      installedSponsoredManagedNode(baseDir, TARGET.platform, TARGET.arch),
+      installedSponsoredManagedNode(baseDir, TARGET.arch),
     ).toBeNull()
   })
 })
@@ -139,8 +138,8 @@ describe('the pinned hashes', () => {
       'utf8',
     )
     const hashes = [...source.matchAll(/'([0-9a-f]{64})'/g)].map((m) => m[1])
-    expect(hashes).toHaveLength(4)
-    expect(new Set(hashes).size).toBe(4)
+    expect(hashes).toHaveLength(2)
+    expect(new Set(hashes).size).toBe(2)
     expect(createHash('sha256').update('').digest('hex')).not.toBeOneOf(hashes)
   })
 })

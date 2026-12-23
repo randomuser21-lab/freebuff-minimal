@@ -74,8 +74,7 @@ export function createFreebuffDeviceKeyFileStore(
           mode: DEVICE_KEY_FILE_MODE,
         })
         // `mode` applies only on create; a leftover tmp keeps its own
-        if (process.platform !== 'win32')
-          await fs.promises.chmod(tmp, DEVICE_KEY_FILE_MODE)
+        await fs.promises.chmod(tmp, DEVICE_KEY_FILE_MODE)
         await fs.promises.rename(tmp, filePath)
       } catch (error) {
         await fs.promises.rm(tmp, { force: true }).catch(() => {})

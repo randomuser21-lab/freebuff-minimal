@@ -14,10 +14,9 @@ import { getBundledRgPath } from '../native/ripgrep'
  * Sponsored `code_search` with FIXED ripgrep arguments, spawned directly
  * (COD-642).
  *
- * Kept apart from `sponsored-sandbox.test.ts` so it can run on Windows CI
- * (`smoke-windows-bash`): nothing here needs a shell or an OS sandbox. The
- * sandboxed macOS/Linux search is exercised by the contained test in that
- * suite.
+ * Kept apart from `sponsored-sandbox.test.ts`: nothing here needs a shell or
+ * an OS sandbox. The sandboxed search is exercised by the contained test in
+ * that suite.
  */
 
 function workspace(): { root: string; runtime: string; parent: string } {
@@ -92,7 +91,7 @@ describe('sponsored code search: fixed arguments, no shell', () => {
     fs.symlinkSync(
       outside,
       path.join(root, '.github'),
-      process.platform === 'win32' ? 'junction' : 'dir',
+      'dir',
     )
     try {
       expect(
@@ -115,81 +114,29 @@ describe('sponsored code search: fixed arguments, no shell', () => {
     fs.mkdirSync(path.join(outside, '.github'), { recursive: true })
     const rgPath = getBundledRgPath(import.meta.url)
     try {
-      for (const platform of [process.platform, 'win32' as const]) {
-        const broker = createSponsoredCodeSearchBroker({
-          workspaceRoot: root,
-          runtimeDir: runtime,
-          platform,
-        })
-        expect(
-          () =>
-            broker.start({
-              executable: rgPath,
-              args: [
-                '--no-config',
-                '-n',
-                '--json',
-                '--pre',
-                'cat',
-                '--',
-                'x',
-                '.',
-                '.github',
-              ],
-              cwd: outside,
-              env: {},
-            }),
-          platform,
-        ).toThrow(/inside its own worktree/)
-      }
-    } finally {
-      fs.rmSync(parent, { recursive: true, force: true })
-    }
-  })
-
-  it('runs ripgrep directly, with no shell and no sandbox, on Windows', async () => {
-    // Windows has no OS sandbox and no `/bin/sh`, so a search there spawns the
-    // bundled binary itself. Exercised on every OS by naming the platform,
-    // since the direct spawn is the same code whatever binary it starts; on
-    // Windows CI it starts the real `rg.exe`.
-    const { root, runtime, parent } = workspace()
-    const outside = path.join(parent, 'outside')
-    fs.mkdirSync(outside)
-    fs.writeFileSync(path.join(outside, 'secret.ts'), 'NEEDLE_OUTSIDE\n')
-    fs.writeFileSync(
-      path.join(root, 'inside.ts'),
-      'export const NEEDLE = true\n',
-    )
-    try {
-      const processBroker = createSponsoredCodeSearchBroker({
+      const broker = createSponsoredCodeSearchBroker({
         workspaceRoot: root,
         runtimeDir: runtime,
-        platform: 'win32',
       })
-      const found = await codeSearch({
-        projectPath: root,
-        pattern: 'NEEDLE',
-        flags: '-g *.ts',
-        processBroker,
-      })
-      expect(JSON.stringify(found)).toContain('export const NEEDLE = true')
-      expect(JSON.stringify(found)).not.toContain('NEEDLE_OUTSIDE')
-
-      // The working directory is re-checked by the broker itself, not left to
-      // the surface that called it.
-      const refused = await codeSearch({
-        projectPath: root,
-        pattern: 'NEEDLE',
-        cwd: outside,
-        processBroker,
-      })
-      expect(JSON.stringify(refused)).toContain('inside its own worktree')
-      expect(JSON.stringify(refused)).not.toContain('NEEDLE_OUTSIDE')
-
-      // Nothing to stage for: the binary runs where it is installed.
       expect(
-        fs.readdirSync(runtime).filter((name) => name.startsWith('rg-')),
-      ).toEqual([])
+        () =>
+          broker.start({
+            executable: rgPath,
+            args: [
+              '--no-config',
+              '-n',
+              '--json',
+              '--pre',
+              'cat',
+              '--',
+              'x',
+              '.',
+              '.github',
+            ],
+            cwd: outside,
+            env: {},
+          }),
+      ).toThrow(/inside its own worktree/)
     } finally {
       fs.rmSync(parent, { recursive: true, force: true })
     }

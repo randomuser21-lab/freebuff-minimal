@@ -37,7 +37,7 @@ describe('getConfigDir', () => {
   })
 })
 
-describe.skipIf(process.platform === 'win32')('tightenConfigDirMode', () => {
+describe('tightenConfigDirMode', () => {
   let tempRoot = ''
 
   afterEach(() => {

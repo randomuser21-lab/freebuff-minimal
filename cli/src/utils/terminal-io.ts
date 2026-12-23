@@ -59,12 +59,12 @@ function stringifyFatalValue(value: unknown): string | undefined {
 
 /**
  * Write terminal control bytes synchronously to the controlling terminal.
- * OpenTUI may capture stdout, so control sequences use /dev/tty (or CON on
- * Windows) instead of the process.stdout stream.
+ * OpenTUI may capture stdout, so control sequences use /dev/tty instead of
+ * the process.stdout stream.
  */
 export function writeTerminalControlSync(
   value: string,
-  ttyPath = process.platform === 'win32' ? 'CON' : '/dev/tty',
+  ttyPath = '/dev/tty',
 ): boolean {
   let fd: number | null = null
 

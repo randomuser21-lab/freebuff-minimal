@@ -124,9 +124,8 @@ function launch(
       return { ok: true, status: 200 }
     },
     getToken: over.token ?? (() => 'session-token'),
-    platform: 'darwin',
-    containment: () => ({ available: true, mechanism: 'sandbox-exec' }),
-    executionSurface: () => 'cli_macos',
+    containment: () => ({ available: true, mechanism: 'bubblewrap' }),
+    executionSurface: () => 'cli_linux',
     now: Date.now,
     sleep: async () => {},
     terminalReports: {

@@ -36,8 +36,8 @@ test('the CLI exits cleanly when its package launcher disappears', async () => {
     signal: NodeJS.Signals | null
     output: string
   }>((resolve, reject) => {
-    // On this already-running Bun, not `node`: a fresh Windows VM can take
-    // seconds to start node for the first time, and no fixture clock covers it.
+    // Reuse the already-running Bun runtime instead of starting a fresh
+    // interpreter whose startup time is outside the fixture clock.
     const child = spawn(
       process.execPath,
       [LAUNCHER_FIXTURE, 'observe', RENDERER_FIXTURE],

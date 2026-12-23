@@ -445,7 +445,7 @@ function spellings(value: string, bytes: Uint8Array, hex: string): string[] {
     .sort((a, b) => b.length - a.length)
 }
 
-/** Leading dump address column (`od`, `hexdump`, `xxd`, PowerShell `Format-Hex`). */
+/** Leading dump address column (`od`, `hexdump`, `xxd`). */
 const DUMP_LINE_OFFSET = /^[ \t]*[0-9A-Fa-f]{6,16}(?::[ \t]+|[ \t]+)/
 /** Shortest 16-bit byte-swapped hex needle (6 complete bytes = 48 bits). */
 const SWAPPED_HEX_MIN = 12
@@ -617,7 +617,7 @@ function buildCharListProjection(text: string): Projection | null {
 /**
  * Extracts only the hex data columns from hex-dump lines (`hexdump -C`,
  * `hexdump`, `xxd`, `xxd -u`, `xxd -p`, `xxd -i`, `od -tx1`, `od -An -tx1`,
- * `od -x`, PowerShell `Format-Hex`), lowercasing ASCII `A-F` and dropping
+ * `od -x`), lowercasing ASCII `A-F` and dropping
  * offsets and trailing ASCII columns so multi-row two-column dumps stay
  * contiguous. Each offset-prefixed row maps its `endMap` to `lineEnd` so
  * matching hex clears the row's ASCII column in O(1) without rescanning.

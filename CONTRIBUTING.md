@@ -61,7 +61,7 @@ block merging but never close anything, and all three are fixable by editing
 the PR:
 
 1. **Title** — must actually describe the change. Branch names pasted in
-   (`Fix/windows-conpty-leak`), one-word stubs, and `WIP` markers are rejected;
+   (`Fix/terminal-ansi-leak`), one-word stubs, and `WIP` markers are rejected;
    there is no required prefix format.
 2. **Description** — must say what the change does and why. Accepted changes are
    ported by hand into a private source tree, so a PR that does not explain

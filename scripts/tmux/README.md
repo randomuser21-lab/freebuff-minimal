@@ -326,7 +326,6 @@ tmux has-session -t SESSION_NAME && echo "exists" || echo "not found"
 ## Prerequisites
 
 - **tmux** must be installed:
-  - macOS: `brew install tmux`
   - Ubuntu: `sudo apt-get install tmux`
   - Arch: `sudo pacman -S tmux`
 

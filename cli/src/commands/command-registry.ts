@@ -38,7 +38,7 @@ import { getSkillByName } from '../utils/skill-registry'
 
 import type { MultilineInputHandle } from '../components/multiline-input'
 import type { InputValue, PendingAttachment } from '../types/store'
-import { CLOUD_COMPACT_PROMPT } from '@codebuff/common/desktop-cloud/compact'
+import { CLOUD_COMPACT_PROMPT } from '@codebuff/common/util/compact'
 
 import type { ChatMessage } from '../types/chat'
 import type { SendMessageFn } from '../types/contracts/send-message'

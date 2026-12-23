@@ -309,9 +309,9 @@ describe('a locked row', () => {
 })
 
 describe('the chat picker', () => {
-  // The terminal bytes for Up and Down that the picker must act on. Windows
-  // consoles (conhost and Windows Terminal, VT input) send the CSI form, or
-  // the SS3 form while application cursor keys are on, like xterm.
+  // The terminal bytes for Up and Down that the picker must act on. Some
+  // terminals send the CSI form or the SS3 form while application cursor keys
+  // are on, like xterm.
   const ARROWS = [
     { label: 'CSI', up: '\x1b[A', down: '\x1b[B' },
     { label: 'SS3 (application cursor keys)', up: '\x1bOA', down: '\x1bOB' },

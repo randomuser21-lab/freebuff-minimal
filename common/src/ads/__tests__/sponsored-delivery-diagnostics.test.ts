@@ -2,20 +2,20 @@ import { describe, expect, test } from 'bun:test'
 import { sponsoredDeliveryClientDiagnostics } from '../sponsored-delivery-diagnostics'
 
 describe('sponsored delivery client diagnostics', () => {
-  test('legacy capability does not turn a Windows request into a Mac request', () => {
+  test('legacy Linux capability is reported consistently', () => {
     expect(
       sponsoredDeliveryClientDiagnostics({
         userAgent: 'Freebuff-Desktop/0.0.113',
-        reportedOs: 'windows',
+        reportedOs: 'linux',
         hasLegacyCapability: true,
         capabilityInspection: {
           status: 'unavailable',
-          reason: 'windows_no_containment',
+          reason: 'bubblewrap_missing',
         },
       }),
     ).toMatchObject({
-      execution_surface: 'desktop_windows',
-      client_os: 'windows',
+      execution_surface: 'desktop_linux',
+      client_os: 'linux',
       client_ua_version: '0.0.113',
       capability_contract: 'v2_inspection_only',
       capability_inspection: 'unavailable',
@@ -27,11 +27,11 @@ describe('sponsored delivery client diagnostics', () => {
       expect(
         sponsoredDeliveryClientDiagnostics({
           userAgent: `Freebuff-Desktop/${version}`,
-          reportedOs: 'macos',
+          reportedOs: 'linux',
           hasLegacyCapability: true,
         }),
       ).toMatchObject({
-        execution_surface: 'desktop_macos',
+        execution_surface: 'desktop_linux',
         client_ua_version: version,
         capability_contract: 'v1',
         capability_inspection: 'not_reported',

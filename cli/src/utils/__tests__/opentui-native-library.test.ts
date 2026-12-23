@@ -182,9 +182,9 @@ describe('ensureRenderLibrary', () => {
   test('only matches the renderer among embedded files', () => {
     const files = [
       embedded('tree-sitter-zig-e78zbjpm.wasm', new Uint8Array(1)),
-      embedded('opentui-c5en9p2g.dll', new Uint8Array(1)),
+      embedded('opentui-c5en9p2g.so', new Uint8Array(1)),
     ]
-    expect(findEmbeddedRenderLibrary(files)?.name).toBe('opentui-c5en9p2g.dll')
+    expect(findEmbeddedRenderLibrary(files)?.name).toBe('opentui-c5en9p2g.so')
     expect(findEmbeddedRenderLibrary(files.slice(0, 1))).toBeUndefined()
   })
 
@@ -212,7 +212,7 @@ describe('sweepLeakedRenderLibraryCopies', () => {
     tampered[tampered.length - 1] ^= 1
     const otherLibrary = write('.5bfffdbb0fbf5fc3-00000001.so', tampered)
     const otherName = write('libopentui-abc123.so', bytes)
-    const otherExt = write('.5bfffdeb1fb7e7d2-00000002.dylib', bytes)
+    const otherExt = write('.5bfffdeb1fb7e7d2-00000002.so.bak', bytes)
     const emptyFromFullDisk = write(
       '.3dffecff73ff7df6-00000000.so',
       new Uint8Array(0),

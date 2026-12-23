@@ -288,8 +288,8 @@ export type SponsoredProposalRow = {
   /** The accepted run owns the account question and conversion assessment. */
   agent_managed_conversion?: true
   /**
-   * The execution surface the offer was minted for (`desktop_macos`,
-   * `desktop_windows`, ...). A surface refuses to accept a row minted for a
+   * The execution surface the offer was minted for (`desktop_linux`,
+   * `cli_linux`, ...). A surface refuses to accept a row minted for a
    * different machine than its own (COD-642). Absent on older projections.
    */
   execution_surface?: string
@@ -424,8 +424,8 @@ export type SponsoredProposalMenuKey =
  * primary — a terminal at twenty columns has none — needs somewhere to put the
  * answer to the offer, and the only honest place is at the top of the list of
  * answers. It is passed in rather than derived from a row so that a surface
- * which cannot run a sponsored task (Windows, per COD-336 item 3) simply does
- * not offer it, instead of drawing a control that refuses.
+ * which cannot run a sponsored task simply does not offer it, instead of
+ * drawing a control that refuses.
  */
 export function sponsoredProposalMenu(
   advertiserName: string,

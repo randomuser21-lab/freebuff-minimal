@@ -29,18 +29,18 @@ function get(url: string, host?: string) {
 afterEach(() => stopLoginLoopback())
 
 describe('loginLoopbackSupported', () => {
-  test('macOS and Windows terminals, where the opened browser is on this machine', () => {
-    expect(loginLoopbackSupported(env(), 'darwin')).toBe(true)
-    expect(loginLoopbackSupported(env(), 'win32')).toBe(true)
+  test('a local Linux terminal, where the opened browser is on this machine', () => {
+    expect(loginLoopbackSupported(env(), 'linux')).toBe(true)
   })
 
-  test('not Linux, SSH sessions or cloud IDEs: the browser may be elsewhere', () => {
-    expect(loginLoopbackSupported(env(), 'linux')).toBe(false)
+  test('not another OS, SSH sessions or cloud IDEs: the browser may be elsewhere', () => {
+    expect(loginLoopbackSupported(env(), 'darwin')).toBe(false)
+    expect(loginLoopbackSupported(env(), 'win32')).toBe(false)
     expect(
-      loginLoopbackSupported(env({ SSH_CONNECTION: '1.2.3.4 5 6.7.8.9 22' }), 'darwin'),
+      loginLoopbackSupported(env({ SSH_CONNECTION: '1.2.3.4 5 6.7.8.9 22' }), 'linux'),
     ).toBe(false)
-    expect(loginLoopbackSupported(env({ SSH_TTY: '/dev/ttys001' }), 'win32')).toBe(false)
-    expect(loginLoopbackSupported(env({ CODESPACES: 'true' }), 'darwin')).toBe(false)
+    expect(loginLoopbackSupported(env({ SSH_TTY: '/dev/pts/0' }), 'linux')).toBe(false)
+    expect(loginLoopbackSupported(env({ CODESPACES: 'true' }), 'linux')).toBe(false)
   })
 })
 

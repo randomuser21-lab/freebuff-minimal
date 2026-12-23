@@ -425,7 +425,7 @@ export function parseSponsoredSkillFit(
   value: unknown,
   requirementsOs: readonly string[] | null,
 ): void {
-  const all = ['darwin', 'linux', 'win32']
+  const all = ['linux']
   if (!isRecord(value)) {
     errors.push({ path: 'fit', message: 'format 2 needs a fit object' })
     return
@@ -443,7 +443,7 @@ export function parseSponsoredSkillFit(
     )
       errors.push({
         path: 'fit.os',
-        message: 'must be a non-empty list of darwin, linux, win32',
+        message: 'must be a non-empty list of linux',
       })
   }
   if (requirementsOs) {
@@ -600,7 +600,7 @@ export function requirementsForFit(
   },
   nodeFrameworks: readonly string[],
 ): Record<string, unknown> {
-  const os = [...(fit.os ?? ['darwin', 'linux', 'win32'])]
+  const os = [...(fit.os ?? ['linux'])]
   if (Object.keys(fit.routes).some(isMobileFitEcosystem))
     return { ...requirements, os, runtimes: [], packageManagers: [], frameworks: [] }
   const runtimes = Array.isArray(requirements.runtimes)

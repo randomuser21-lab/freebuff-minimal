@@ -257,7 +257,7 @@ describe('atomic save and resilient load', () => {
     ).toHaveLength(1)
   })
 
-  test.skipIf(process.platform === 'win32')(
+  test(
     'saveChatState creates the chat dir and its files owner-only',
     () => {
       const freshDir = path.join(chatDir, 'fresh-chat')

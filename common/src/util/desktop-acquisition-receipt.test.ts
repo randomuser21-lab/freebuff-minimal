@@ -11,7 +11,7 @@ import {
 
 const ID = '9ba081d8-8090-489e-a445-5a604cd144af'
 const ISSUED = Math.floor(Date.parse('2026-10-18T20:00:00Z') / 1_000)
-const token = (platform = 'windows') =>
+const token = (platform = 'linux') =>
   `v1.${ID}.${ISSUED.toString(36)}.${platform}.${'a'.repeat(43)}`
 
 test('the public syntax parser accepts each release key without pretending to verify its HMAC', () => {
@@ -43,58 +43,46 @@ test('receipt syntax rejects identity strings, noncanonical timestamps and trail
   }
 })
 
-test('filename receipts survive browser collision suffixes across installer formats', () => {
-  for (const extension of ['exe', 'app', 'zip', 'AppImage', 'deb']) {
+test('filename receipts survive browser collision suffixes across Linux installer formats', () => {
+  for (const extension of ['AppImage', 'deb']) {
     for (const collision of ['', ' (1)', ' (42)']) {
       const basename = `Freebuff Installer--fb_${token()}${collision}.${extension}`
       expect(
         extractDesktopAcquisitionReceipt(`/downloads/${basename}`),
       ).toEqual(parseDesktopAcquisitionReceipt(token()))
-      expect(
-        extractDesktopAcquisitionReceipt(
-          `C:\\Users\\Person\\Downloads\\${basename}`,
-        ),
-      ).toEqual(parseDesktopAcquisitionReceipt(token()))
     }
   }
-  expect(extractDesktopAcquisitionReceipt('Freebuff Installer.exe')).toBeNull()
+  expect(extractDesktopAcquisitionReceipt('Freebuff Installer.AppImage')).toBeNull()
   expect(
-    extractDesktopAcquisitionReceipt(`Freebuff--fb_${token()}.exe.untrusted`),
+    extractDesktopAcquisitionReceipt(`Freebuff--fb_${token()}.AppImage.untrusted`),
   ).toBeNull()
 })
 
 test('short installer codes name each filename-only installer and parse back', () => {
-  expect(desktopInstallerCodeName('Freebuff-1.2.3-win-x64.exe', 'k7m2qx')).toBe(
-    'Freebuff-Setup-k7m2qx.exe',
-  )
-  expect(
-    desktopInstallerCodeName(
-      'Freebuff-Installer-1.2.3-mac-arm64.dmg',
-      'k7m2qx',
-    ),
-  ).toBe('Freebuff-Installer-k7m2qx.dmg')
   expect(
     desktopInstallerCodeName('Freebuff-1.2.3-linux-x86_64.AppImage', 'k7m2qx'),
   ).toBe('Freebuff-k7m2qx.AppImage')
   expect(
     desktopInstallerCodeName('Freebuff-1.2.3-linux-amd64.deb', 'k7m2qx'),
+  ).toBe('Freebuff-k7m2qx.deb')
+  expect(
+    desktopInstallerCodeName('Freebuff-1.2.3-win-x64.exe', 'k7m2qx'),
   ).toBeNull()
   expect(
-    desktopInstallerCodeName('Freebuff-1.2.3-win-x64.exe', 'k7m2q1'),
+    desktopInstallerCodeName('Freebuff-1.2.3-linux-x86_64.AppImage', 'k7m2q1'),
   ).toBeNull()
   for (const name of [
-    'C:\\Users\\a\\Downloads\\Freebuff-Setup-k7m2qx.exe',
-    'Freebuff-Setup-k7m2qx (12).exe',
-    '/tmp/Freebuff-Installer-k7m2qx.dmg',
-    'Freebuff-k7m2qx.AppImage',
+    '/tmp/Freebuff-k7m2qx.AppImage',
+    'Freebuff-k7m2qx (12).AppImage',
+    '/tmp/Freebuff-k7m2qx.deb',
   ])
     expect(extractDesktopInstallerCode(name)).toBe('k7m2qx')
   for (const name of [
-    'Freebuff-Setup-k7m2qx.exe.untrusted',
-    'Freebuff-Setup-k7m2qx copy.exe',
-    'Freebuff-Setup-K7M2QX.exe',
-    'Freebuff-Setup-k7m2qxx.exe',
-    'Freebuff-1.2.3-win-x64.exe',
+    'Freebuff-k7m2qx.AppImage.untrusted',
+    'Freebuff-k7m2qx copy.AppImage',
+    'Freebuff-K7M2QX.AppImage',
+    'Freebuff-k7m2qxx.AppImage',
+    'Freebuff-1.2.3-linux-x64.AppImage',
   ])
     expect(extractDesktopInstallerCode(name)).toBeNull()
   // Every alphabet symbol is a valid code character, and nothing else is.

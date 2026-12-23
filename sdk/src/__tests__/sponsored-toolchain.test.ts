@@ -54,7 +54,7 @@ function place(source: string, target: string): void {
  */
 function nodePrefix(prefix: string, hostPrefix: string): void {
   place(path.join(hostPrefix, 'bin', 'node'), path.join(prefix, 'bin', 'node'))
-  // A dynamically linked node (Homebrew) loads `../lib/libnode.*.dylib`.
+  // A dynamically linked node loads shared libraries from `../lib`.
   for (const entry of fs.readdirSync(path.join(hostPrefix, 'lib'), {
     withFileTypes: true,
   })) {
@@ -210,8 +210,8 @@ describe('sponsoredToolchainReadRoots', () => {
         { PATH: `${path.join(prefix, 'bin')}:/usr/bin:/bin` },
         home,
       )
-      // Real paths, plus their spelling when the temp folder is itself a
-      // link (macOS `/var` -> `/private/var`); never the prefix.
+      // Real paths, plus their spelling when the temp folder is itself a link;
+      // never the prefix.
       expect(roots).toContain(path.join(real, 'bin'))
       expect(roots).toContain(path.join(real, 'lib'))
       expect(roots.every((root) => /\/(bin|lib)$/.test(root))).toBe(true)
@@ -299,23 +299,6 @@ describe('sponsoredToolchainReadRoots', () => {
         'secret_location',
       ])
       expect(logged.length).toBe(skipped.length)
-    } finally {
-      fs.rmSync(parent, { recursive: true, force: true })
-    }
-  })
-
-  it("grants pnpm's macOS default under Library, and not Library", () => {
-    const { home, parent } = fakeHome()
-    try {
-      const pnpm = path.join(home, 'Library', 'pnpm')
-      fs.mkdirSync(pnpm, { recursive: true })
-      fs.mkdirSync(path.join(home, 'Library', 'Keychains'), { recursive: true })
-      const { roots } = sponsoredToolchainReadRoots(
-        { PATH: [pnpm, path.join(home, 'Library')].join(path.delimiter) },
-        home,
-      )
-      expect(roots).toContain(fs.realpathSync(pnpm))
-      expect(roots.every((root) => root.endsWith('/Library/pnpm'))).toBe(true)
     } finally {
       fs.rmSync(parent, { recursive: true, force: true })
     }

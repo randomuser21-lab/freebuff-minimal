@@ -94,9 +94,6 @@ describe('isSensitiveFile', () => {
     ['.ENV', true],
     ['.env.local', true],
     ['.env/./', true],
-    ['.env ', true],
-    ['.env:$DATA', true],
-    ['config\\.Env.Production', true],
     ['config/.env.production', true],
 
     // Env templates (allowed)

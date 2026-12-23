@@ -662,7 +662,7 @@ describe('height layout helpers', () => {
       expect(height.size).toBe('sm')
     })
 
-    test('macOS default ~50 rows is md', () => {
+    test('50-row terminal is md', () => {
       const { height } = computeTerminalLayout(DEFAULT_WIDTH, 50)
       expect(height.size).toBe('md')
     })

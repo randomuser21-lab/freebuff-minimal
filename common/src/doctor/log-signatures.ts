@@ -39,15 +39,14 @@ export const COMMON_LOG_SIGNATURES: LogSignature[] = [
   {
     id: 'log.permission-denied', pattern: /\bE(?:PERM|ACCES)\b|operation not permitted|permission denied/i,
     severity: 'warning', area: 'environment', title: 'Access to a file was denied',
-    detail: 'The system refused to let Freebuff read or write a file. On Windows this is usually antivirus or Controlled Folder Access blocking the app; elsewhere it is usually a file owned by another user.',
-    steps: ['If you use Windows Security, allow Freebuff under Ransomware protection > Controlled folder access > Allow an app.', 'If you use another antivirus, add an exclusion for Freebuff and your project folders.', 'Check that your user owns the project folder.'],
-    learnMore: LEARN_MORE.controlledFolderAccess,
+    detail: 'The system refused to let Freebuff read or write a file. This is usually a file owned by another user, or a read-only directory.',
+    steps: ['Check that your user owns the project folder and the files in it.', 'Fix the permissions with `chown` or `chmod`.'],
   },
   {
     id: 'log.file-busy', pattern: /\bEBUSY\b|resource busy or locked|being used by another process/i,
     severity: 'warning', area: 'environment', title: 'A file was locked by another program',
-    detail: 'Another program held a file Freebuff needed. Antivirus scanners and OneDrive sync are the usual cause on Windows.',
-    steps: ['Add an antivirus exclusion for Freebuff and your project folders.', 'Keep project folders and the Freebuff profile out of OneDrive or other sync folders.'],
+    detail: 'Another program held a file Freebuff needed. Sync clients and file indexers are the usual cause.',
+    steps: ['Keep project folders and the Freebuff profile out of Dropbox, OneDrive and other sync folders.', 'Close programs that might hold the folder open, then try again.'],
   },
   {
     id: 'log.illegal-instruction', pattern: /\bSIGILL\b|0xC000001D|illegal instruction/i,

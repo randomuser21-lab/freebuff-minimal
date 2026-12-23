@@ -11,20 +11,14 @@ import { getCliEnv } from './env'
 
 /** Device info sent to the ads API for targeting */
 export type AdDeviceInfo = {
-  os: 'macos' | 'windows' | 'linux'
+  os: 'linux'
   timezone: string
   locale: string
 }
 
 /** Get device info for ads API */
 export function getAdDeviceInfo(): AdDeviceInfo {
-  // Map Node.js platform to Gravity API os values
-  const platformToOs: Record<string, 'macos' | 'windows' | 'linux'> = {
-    darwin: 'macos',
-    win32: 'windows',
-    linux: 'linux',
-  }
-  const os = platformToOs[process.platform] ?? 'linux'
+  const os = 'linux' as const
 
   // Get IANA timezone (e.g., "America/New_York")
   const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone

@@ -171,8 +171,8 @@ const liveAdClickDeps: AdClickDeps = {
  *
  * A session over SSH never opens: the opener would run on the remote host,
  * where nobody is looking, and report success. There, and whenever opening
- * fails (no display server, WSL without Windows interop, a refused URL), no
- * click is reported and the landing URL is shown as a line to copy instead.
+ * fails (no display server, a refused URL), no click is reported and the
+ * landing URL is shown as a line to copy instead.
  */
 export async function openAdClick(
   ad: Pick<AdResponse, 'clickUrl' | 'url'>,

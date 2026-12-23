@@ -374,21 +374,6 @@ export type RunOptions = {
    * (`turn_review`) names it as `resolved_model`. Never pass the handle itself.
    */
   resolvedModel?: string
-  /**
-   * The shell this run's terminal commands actually execute in, when the host's
-   * broker picks one other than the default (the sponsored Windows floor runs
-   * Windows PowerShell 5.1). Reported to the model as `systemInfo.shell`, so it
-   * writes commands for the shell that will run them. Unset keeps the default.
-   */
-  terminalShell?: 'bash' | 'powershell'
-  /**
-   * The operating system of the computer this run's commands execute on,
-   * when that is not this process's: a hosted runner driving a user's
-   * Desktop computer. Reported to the model as `systemInfo.platform`, so on
-   * a Windows computer it gets the Windows note (Git Bash, forward slashes)
-   * instead of the runner's "linux". Unset keeps this process's platform.
-   */
-  hostPlatform?: 'darwin' | 'linux' | 'win32'
   /** Stable id of the project this run works on. Defaults to a hash of the
    *  repository root resolved from `cwd`. */
   projectKey?: string
@@ -423,38 +408,6 @@ export type RunOptions = {
    * `confineFileToolsToProject`.
    */
   refuseNonTextFileReads?: boolean
-}
-
-/**
- * Report the host broker's shell to the model (`RunOptions.terminalShell`).
- * Applied on every run, previous state or not: the shell is a fact about THIS
- * host's broker, and a resumed state must not carry another one's answer.
- */
-export function applyTerminalShell(
-  sessionState: SessionState,
-  terminalShell: RunOptions['terminalShell'],
-): void {
-  if (!terminalShell) return
-  sessionState.fileContext.systemInfo = {
-    ...sessionState.fileContext.systemInfo,
-    shell: terminalShell,
-  }
-}
-
-/**
- * Report the platform the run's commands execute on (`RunOptions.hostPlatform`).
- * Applied on every run, like the shell: a resumed state built on the runner
- * carries the runner's platform, and a thread can move between computers.
- */
-export function applyHostPlatform(
-  sessionState: SessionState,
-  hostPlatform: RunOptions['hostPlatform'],
-): void {
-  if (!hostPlatform) return
-  sessionState.fileContext.systemInfo = {
-    ...sessionState.fileContext.systemInfo,
-    platform: hostPlatform,
-  }
 }
 
 /** How often onStateSnapshot fires while a run is in flight. */
@@ -752,8 +705,6 @@ async function runOnce({
   onTurnReview,
   turnReviewPrompt,
   resolvedModel,
-  terminalShell,
-  hostPlatform,
   projectKey,
   traceSessionId: traceSessionIdOption,
   confineFileToolsToProject,
@@ -818,8 +769,6 @@ async function runOnce({
   }
   const traceSessionId =
     previousRun?.traceSessionId ?? traceSessionIdOption ?? crypto.randomUUID()
-  applyHostPlatform(sessionState, hostPlatform)
-  applyTerminalShell(sessionState, terminalShell)
   // Each its own user message, before the prompt's. The prompt classifier reads them with the
   // prompt as one text (prompt-classifier/turn.ts `isTurnLeadText`).
   if (leadMessages?.length) {

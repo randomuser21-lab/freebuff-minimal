@@ -1,7 +1,7 @@
 import { readFileSync, type StatsFs } from 'node:fs'
-import { mkdtemp, readdir, rm, statfs as statfsAsync } from 'node:fs/promises'
-import { cpus, freemem, tmpdir, totalmem } from 'node:os'
-import { join, sep } from 'node:path'
+import { mkdtemp, rm, statfs as statfsAsync } from 'node:fs/promises'
+import { freemem, tmpdir, totalmem } from 'node:os'
+import { join } from 'node:path'
 import { finding, type DoctorFinding } from '../types'
 import type { DoctorRedactor } from '../redact'
 import { LEARN_MORE } from '../help'
@@ -35,12 +35,10 @@ export async function diskFinding(label: string, dir: string, redact: DoctorReda
 // ---------------------------------------------------------------- synced folders
 
 const SYNC_PROVIDERS: Array<[RegExp, string]> = [
-  [/(?:^|[\\/])OneDrive(?: - [^\\/]+)?(?:[\\/]|$)/i, 'OneDrive'],
-  [/(?:^|[\\/])Dropbox(?: \([^\\/]+\))?(?:[\\/]|$)/i, 'Dropbox'],
-  [/(?:^|[\\/])(?:Google Drive|GoogleDrive-[^\\/]+|My Drive)(?:[\\/]|$)/i, 'Google Drive'],
-  [/[\\/]Library[\\/]Mobile Documents[\\/]|(?:^|[\\/])iCloud ?Drive(?:[\\/]|$)/i, 'iCloud Drive'],
-  [/(?:^|[\\/])Box(?: Sync)?(?:[\\/]|$)|[\\/]Library[\\/]CloudStorage[\\/]Box-/i, 'Box'],
-  [/[\\/]Library[\\/]CloudStorage[\\/](?:OneDrive|Dropbox|GoogleDrive)/i, 'a cloud storage provider'],
+  [/(?:^|\/)OneDrive(?: - [^/]+)?(?:\/|$)/i, 'OneDrive'],
+  [/(?:^|\/)Dropbox(?: \([^/]+\))?(?:\/|$)/i, 'Dropbox'],
+  [/(?:^|\/)(?:Google Drive|GoogleDrive-[^/]+|My Drive)(?:\/|$)/i, 'Google Drive'],
+  [/(?:^|\/)Box(?: Sync)?(?:\/|$)/i, 'Box'],
 ]
 
 /** The sync client that owns a path, or null. Recognises the default folder names only. */
@@ -59,24 +57,11 @@ export async function tempDirFinding(dir = tmpdir(), redact?: DoctorRedactor): P
   } catch {
     return finding('temp.unwritable', 'error', 'system', 'The temporary folder is not writable',
       `Freebuff could not create a file in ${redact ? redact.path(dir) : 'the temporary folder'}. Installs, downloads and tools that need scratch space fail.`,
-      ['Check that TMPDIR, TEMP or TMP points at a folder that exists and that you can write to.', 'Free up disk space if the drive is full.'])
+      ['Check that TMPDIR points at a folder that exists and that you can write to.', 'Free up disk space if the drive is full.'])
   }
 }
 
-// ---------------------------------------------------------------- architecture and memory
-
-/** macOS on Apple silicon running an x64 build under Rosetta: slower, and native modules mismatch. */
-export function architectureFinding(platform = process.platform, arch = process.arch, cpuModel = cpus()[0]?.model ?? '',
-  translated?: boolean): DoctorFinding | null {
-  const rosetta = translated ?? (platform === 'darwin' && arch === 'x64' && /Apple/i.test(cpuModel))
-  if (rosetta)
-    return finding('system.rosetta', 'warning', 'system', 'Running the Intel build on an Apple silicon Mac',
-      'This copy of Freebuff runs under Rosetta translation. It is slower, and tools it starts may not match your Mac.',
-      ['Download Freebuff again from freebuff.com and choose the Apple silicon build.'])
-  if (platform === 'win32' && arch === 'ia32')
-    return finding('system.32-bit', 'error', 'system', 'A 32-bit runtime is in use', 'Freebuff needs a 64-bit system and runtime.', ['Install the 64-bit version.'])
-  return null
-}
+// ---------------------------------------------------------------- memory
 
 export function memoryFinding(free = freemem(), total = totalmem()): DoctorFinding | null {
   if (total > 0 && free / total < 0.05 && free < 1024 ** 3)
@@ -87,8 +72,7 @@ export function memoryFinding(free = freemem(), total = totalmem()): DoctorFindi
 
 // ---------------------------------------------------------------- file watchers
 
-export function watcherLimitFinding(platform = process.platform, read: (path: string) => string = path => readFileSync(path, 'utf8')): DoctorFinding | null {
-  if (platform !== 'linux') return null
+export function watcherLimitFinding(read: (path: string) => string = path => readFileSync(path, 'utf8')): DoctorFinding | null {
   try {
     const watches = Number(read('/proc/sys/fs/inotify/max_user_watches').trim())
     if (Number.isFinite(watches) && watches < 65_536)
@@ -98,31 +82,4 @@ export function watcherLimitFinding(platform = process.platform, read: (path: st
         { learnMore: LEARN_MORE.linuxInotify })
   } catch { /* not exposed in this container */ }
   return null
-}
-
-// ---------------------------------------------------------------- Windows path length
-
-/** Counts files under `roots` whose full path passes Windows' 260-character limit. Bounded. */
-export async function longPathFinding(roots: string[], platform = process.platform, maxEntries = 20_000,
-  list: (dir: string) => Promise<Array<{ name: string; isDirectory(): boolean }>> | Array<{ name: string; isDirectory(): boolean }> = dir => readdir(dir, { withFileTypes: true })): Promise<DoctorFinding | null> {
-  if (platform !== 'win32') return null
-  let seen = 0
-  let over = 0
-  const stack = [...roots]
-  while (stack.length && seen < maxEntries) {
-    const dir = stack.pop()!
-    let entries: Array<{ name: string; isDirectory(): boolean }>
-    try { entries = await list(dir) } catch { continue }
-    for (const entry of entries) {
-      seen++
-      const full = `${dir}${sep}${entry.name}`
-      if (full.length >= 260) over++
-      if (entry.isDirectory() && entry.name !== 'node_modules' && entry.name !== '.git') stack.push(full)
-    }
-  }
-  if (!over) return null
-  return finding('system.long-paths', 'warning', 'system', `${over} file path${over === 1 ? ' is' : 's are'} longer than Windows allows by default`,
-    'Paths over 260 characters fail in many Windows tools unless long paths are enabled.',
-    ['Enable long paths: run `git config --global core.longpaths true`, and turn on "Enable Win32 long paths" in Group Policy (or the LongPathsEnabled registry value).', 'Keep projects in a short folder such as C:\\code.'],
-    { learnMore: LEARN_MORE.windowsLongPaths })
 }

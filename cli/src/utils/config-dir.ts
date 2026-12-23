@@ -45,11 +45,9 @@ const CONFIG_DIR_MODE = 0o700
  * dir first created by something other than login (prompt history, a chat
  * directory, an older CLI) can be 0755, leaving transcripts, run state and
  * prompt history under it readable by other users on a shared host. Run once
- * at startup. Does not create the directory. Skipped on Windows, where POSIX
- * mode bits do not apply. Never throws.
+ * at startup. Does not create the directory. Never throws.
  */
 export const tightenConfigDirMode = (configDir?: string): void => {
-  if (process.platform === 'win32') return
   try {
     // Resolved inside the try: a relative FREEBUFF_CONFIG_DIR throws here.
     const dir = configDir ?? getConfigDir()

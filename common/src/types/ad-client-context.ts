@@ -69,28 +69,16 @@ export type McpVendor = (typeof MCP_VENDORS)[number]
 // CLI (terminal) vocabularies. A terminal has no viewport to measure, so these describe whether an ad can be seen and
 // clicked at all: a link that cannot open (ssh, a container, no OSC 8) is a different impression from one that can.
 export const TERMINALS = [
-  'iterm',
-  'apple_terminal',
   'ghostty',
   'wezterm',
   'kitty',
   'alacritty',
   'warp',
-  'windows_terminal',
   'vscode',
   'cursor',
   'jetbrains',
   'zed',
   'tabby',
-  /** Git Bash, MSYS2, Cygwin */
-  'mintty',
-  /** ConEmu and Cmder */
-  'conemu',
-  /**
-   * A Windows console with no other terminal's marker: conhost (a cmd or PowerShell window), or Windows Terminal
-   * reached as the default terminal application, which does not set WT_SESSION
-   */
-  'windows_console',
   'gnome_terminal',
   'konsole',
   /** any other VTE-based terminal: Ptyxis, Tilix, Terminator, xfce4-terminal, ... */
@@ -100,11 +88,11 @@ export const TERMINALS = [
   'other',
 ] as const
 export const MULTIPLEXERS = ['none', 'tmux', 'screen', 'zellij'] as const
-export const REMOTE_KINDS = ['none', 'ssh', 'codespaces', 'gitpod', 'container', 'wsl'] as const
+export const REMOTE_KINDS = ['none', 'ssh', 'codespaces', 'gitpod', 'container'] as const
 export const TERMINAL_COLUMN_BUCKETS = ['<80', '80-119', '120-159', '160+'] as const
 export const COLOR_DEPTHS = ['16', '256', 'truecolor'] as const
 export const IMAGE_PROTOCOLS = ['none', 'iterm2', 'kitty', 'sixel'] as const
-export const SHELLS = ['zsh', 'bash', 'fish', 'pwsh', 'nu', 'other'] as const
+export const SHELLS = ['zsh', 'bash', 'fish', 'nu', 'other'] as const
 
 // Web (browser) vocabularies.
 export const BROWSERS = ['chrome', 'safari', 'firefox', 'edge', 'brave', 'arc', 'other'] as const
@@ -1297,24 +1285,20 @@ export function adVendorOfMcp(identifier: string): AdVendor | undefined {
 
 // ---- wave 2 collector helpers: shared by Desktop, CLI and web so every surface reduces raw input the same way ----
 
-/** A login shell path or name (`/bin/zsh`, `pwsh.exe`) to the closed shell vocabulary; the path never leaves. */
+/** A login shell path or name (`/bin/zsh`) to the closed shell vocabulary; the path never leaves. */
 export function shellOf(pathOrName: string | undefined): (typeof SHELLS)[number] | undefined {
   if (!pathOrName || !pathOrName.trim()) return undefined
   const name = pathOrName
     .trim()
-    .split(/[\\/]/)
+    .split('/')
     .pop()!
     .toLowerCase()
-    .replace(/\.exe$/, '')
   switch (name) {
     case 'zsh':
     case 'bash':
     case 'fish':
     case 'nu':
-    case 'pwsh':
       return name
-    case 'powershell':
-      return 'pwsh'
     default:
       return 'other'
   }
@@ -1330,7 +1314,7 @@ export function runtimeLabelOf(name: string, version: string | undefined): strin
   return RUNTIME_LABEL.test(label) ? label : undefined
 }
 
-/** `LANG` / `LC_ALL` / `LC_CTYPE` say UTF-8; undefined when none is set (unknown, e.g. Windows). */
+/** `LANG` / `LC_ALL` / `LC_CTYPE` say UTF-8; undefined when none is set. */
 export function utf8LocaleOf(env: Readonly<Record<string, string | undefined>>): boolean | undefined {
   const locale = env.LC_ALL || env.LC_CTYPE || env.LANG
   if (!locale) return undefined

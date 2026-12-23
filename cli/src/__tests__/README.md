@@ -24,14 +24,7 @@ bun test
 Install tmux for interactive CLI testing:
 
 ```bash
-# macOS
-brew install tmux
-
 # Ubuntu/Debian
-sudo apt-get install tmux
-
-# Windows (via WSL)
-wsl --install
 sudo apt-get install tmux
 ```
 

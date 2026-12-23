@@ -172,10 +172,9 @@ export async function copyTextToClipboard(
       // A local Linux session can fix this by installing a clipboard tool; an
       // SSH session cannot, because the clipboard to reach belongs to the
       // machine running the terminal, and so does the permission to write it.
-      const guidance =
-        !remoteSession && process.platform === 'linux'
-          ? LINUX_OSC52_ONLY_MESSAGE
-          : OSC52_UNVERIFIED_MESSAGE
+      const guidance = !remoteSession
+        ? LINUX_OSC52_ONLY_MESSAGE
+        : OSC52_UNVERIFIED_MESSAGE
       showClipboardMessage(
         copiedCandidate === primary
           ? guidance
@@ -205,11 +204,8 @@ export async function copyTextToClipboard(
       // reach is on this machine; over SSH it is the terminal's to allow.
       const defaultErrorMessage = remoteSession
         ? REMOTE_CLIPBOARD_ERROR_MESSAGE
-        : process.platform === 'linux'
-          ? LINUX_CLIPBOARD_ERROR_MESSAGE
-          : 'Failed to copy to clipboard'
-      const hasGuidance =
-        osc52Blocked || remoteSession || process.platform === 'linux'
+        : LINUX_CLIPBOARD_ERROR_MESSAGE
+      const hasGuidance = true
       showClipboardMessage(
         osc52Blocked
           ? OSC52_BLOCKED_MESSAGE
@@ -359,10 +355,6 @@ async function tryCopyViaPlatformTool(
   signal?: AbortSignal,
 ): Promise<boolean> {
   const commands: [string, string[]][] = (() => {
-    if (process.platform === 'darwin') return [['pbcopy', []]]
-    if (process.platform === 'win32') return [['clip', []]]
-    if (process.platform !== 'linux') return []
-
     const wlCopy: [string, string[]] = ['wl-copy', ['--type', 'text/plain']]
     const x11Commands: [string, string[]][] = [
       ['xclip', ['-selection', 'clipboard']],
@@ -439,7 +431,7 @@ function tryCopyViaTtyOsc52(text: string): boolean {
   const sequence = buildOsc52Sequence(text)
   if (!sequence) return false
 
-  const ttyPath = process.platform === 'win32' ? 'CON' : '/dev/tty'
+  const ttyPath = '/dev/tty'
   let fd: number | null = null
   try {
     fd = openSync(ttyPath, 'w')

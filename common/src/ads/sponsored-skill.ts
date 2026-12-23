@@ -70,7 +70,7 @@ export const SPONSORED_SKILL_STEP_KINDS = ['agent', 'user', 'check'] as const
  */
 export type SponsoredSkillStepKind = (typeof SPONSORED_SKILL_STEP_KINDS)[number]
 
-export const SPONSORED_SKILL_OS = ['darwin', 'linux', 'win32'] as const
+export const SPONSORED_SKILL_OS = ['linux'] as const
 export type SponsoredSkillOs = (typeof SPONSORED_SKILL_OS)[number]
 
 export const SPONSORED_SKILL_PACKAGE_MANAGERS = [
@@ -223,7 +223,7 @@ export function sponsoredPackageSpec(pkg: SponsoredSkillPackage): string {
 /**
  * A CLI the skill calls by `name` (in `command_succeeds` and its instructions).
  * - `npm`: run through the package runner at a pinned version (`npx --yes <package>@<version>`).
- * - `path`: a vendor binary installed outside npm (a curl installer, Homebrew).
+ * - `path`: a vendor binary installed outside npm (a curl or package-manager installer).
  *   It must already be on PATH, so the skill checks for it and the run stops
  *   at that check when it is missing. A path tool may also pin a `release`:
  *   checksummed release archives a harness that knows how (web's Linux VM)
@@ -249,7 +249,7 @@ export function sponsoredNpmToolCall(tool: {
   return `npx --yes ${tool.package}@${tool.version}`
 }
 
-export const SPONSORED_TOOL_RELEASE_OS = ['linux', 'darwin'] as const
+export const SPONSORED_TOOL_RELEASE_OS = ['linux'] as const
 export const SPONSORED_TOOL_RELEASE_ARCH = ['x64', 'arm64'] as const
 export const SPONSORED_TOOL_RELEASE_ARCHIVES = [
   'tar.gz',

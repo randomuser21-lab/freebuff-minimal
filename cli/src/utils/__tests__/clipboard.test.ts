@@ -7,6 +7,8 @@ import { describe, test, expect, beforeEach, afterEach, spyOn } from 'bun:test'
 
 import {
   copyTextToClipboard,
+  LINUX_CLIPBOARD_ERROR_MESSAGE,
+  LINUX_OSC52_ONLY_MESSAGE,
   OSC52_BLOCKED_MESSAGE,
   OSC52_UNVERIFIED_MESSAGE,
   REMOTE_CLIPBOARD_ERROR_MESSAGE,
@@ -28,12 +30,10 @@ import type { MockTimers } from '@codebuff/common/testing/mocks/timers'
  * - Empty/whitespace text handling (early return)
  * - Success message formatting (truncation, whitespace collapse, custom messages)
  * - Error handling when both copy methods fail
- * - macOS integration test (actual pbcopy when available)
+ * - Linux clipboard tool selection and fallback
  *
  * What is NOT fully tested (internal functions are not exported):
- * - SSH session detection logic (isRemoteSession)
  * - OSC52 sequence generation (buildOsc52Sequence) with tmux/screen wrapping
- * - Platform tool selection (tryCopyViaPlatformTool) for Linux/Windows
  * - OSC52 32KB payload size limit
  *
  * The copy priority behavior (local: platform tools first, remote: OSC52 first)
@@ -201,18 +201,29 @@ describe('clipboard', () => {
   })
 
   describe('copyTextToClipboard - success message formatting', () => {
-    // These tests run on macOS with actual pbcopy - skip on other platforms/CI
-    const shouldRun = process.platform === 'darwin' && !process.env.CI
+    let spawnSpy: ReturnType<typeof spyOn>
 
     beforeEach(() => {
       clearClipboardMessage()
+      spawnSpy = spyOn(childProcess, 'spawn').mockImplementation((() => {
+        const child = Object.assign(new EventEmitter(), {
+          pid: 4242,
+          kill: () => true,
+          stdin: {
+            once: () => {},
+            end: () => queueMicrotask(() => child.emit('close', 0)),
+          },
+        })
+        return child
+      }) as unknown as typeof childProcess.spawn)
     })
 
     afterEach(() => {
+      spawnSpy.mockRestore()
       clearClipboardMessage()
     })
 
-    test.skipIf(!shouldRun)('formats short text with quotes', async () => {
+    test('formats short text with quotes', async () => {
       const messages: (string | null)[] = []
       const unsubscribe = subscribeClipboardMessages((msg) => messages.push(msg))
 
@@ -223,7 +234,7 @@ describe('clipboard', () => {
       unsubscribe()
     })
 
-    test.skipIf(!shouldRun)('truncates long text with ellipsis', async () => {
+    test('truncates long text with ellipsis', async () => {
       const messages: (string | null)[] = []
       const unsubscribe = subscribeClipboardMessages((msg) => messages.push(msg))
 
@@ -238,7 +249,7 @@ describe('clipboard', () => {
       unsubscribe()
     })
 
-    test.skipIf(!shouldRun)('collapses whitespace in preview', async () => {
+    test('collapses whitespace in preview', async () => {
       const messages: (string | null)[] = []
       const unsubscribe = subscribeClipboardMessages((msg) => messages.push(msg))
 
@@ -249,7 +260,7 @@ describe('clipboard', () => {
       unsubscribe()
     })
 
-    test.skipIf(!shouldRun)('uses custom success message when provided', async () => {
+    test('uses custom success message when provided', async () => {
       const messages: (string | null)[] = []
       const unsubscribe = subscribeClipboardMessages((msg) => messages.push(msg))
 
@@ -260,7 +271,7 @@ describe('clipboard', () => {
       unsubscribe()
     })
 
-    test.skipIf(!shouldRun)('shows no message when successMessage is null', async () => {
+    test('shows no message when successMessage is null', async () => {
       const messages: (string | null)[] = []
       const unsubscribe = subscribeClipboardMessages((msg) => messages.push(msg))
       messages.length = 0 // Clear initial null
@@ -272,7 +283,7 @@ describe('clipboard', () => {
       unsubscribe()
     })
 
-    test.skipIf(!shouldRun)('suppresses message when suppressGlobalMessage is true', async () => {
+    test('suppresses message when suppressGlobalMessage is true', async () => {
       const messages: (string | null)[] = []
       const unsubscribe = subscribeClipboardMessages((msg) => messages.push(msg))
       messages.length = 0 // Clear initial null
@@ -288,16 +299,11 @@ describe('clipboard', () => {
   describe('copyTextToClipboard - error handling when both methods fail', () => {
     let mockTimers: MockTimers
     let loggerErrorSpy: ReturnType<typeof spyOn>
-    let originalPlatform: PropertyDescriptor | undefined
-    let originalEnv: { SSH_CLIENT?: string; SSH_TTY?: string; SSH_CONNECTION?: string; TERM?: string }
+    let originalEnv: { SSH_CLIENT?: string; SSH_TTY?: string; SSH_CONNECTION?: string; TERM?: string; PATH?: string }
 
     beforeEach(() => {
       mockTimers = createMockTimers()
       mockTimers.install()
-
-      originalPlatform = Object.getOwnPropertyDescriptor(process, 'platform')
-      // Use a platform that has no clipboard tool (freebsd)
-      Object.defineProperty(process, 'platform', { value: 'freebsd', configurable: true })
 
       // Save env vars
       originalEnv = {
@@ -305,7 +311,9 @@ describe('clipboard', () => {
         SSH_TTY: process.env.SSH_TTY,
         SSH_CONNECTION: process.env.SSH_CONNECTION,
         TERM: process.env.TERM,
+        PATH: process.env.PATH,
       }
+      process.env.PATH = '/nonexistent'
       // Clear SSH env vars to ensure local session detection
       delete process.env.SSH_CLIENT
       delete process.env.SSH_TTY
@@ -321,9 +329,6 @@ describe('clipboard', () => {
     afterEach(() => {
       mockTimers.restore()
       loggerErrorSpy.mockRestore()
-      if (originalPlatform) {
-        Object.defineProperty(process, 'platform', originalPlatform)
-      }
       // Restore env vars
       if (originalEnv.SSH_CLIENT !== undefined) process.env.SSH_CLIENT = originalEnv.SSH_CLIENT
       else delete process.env.SSH_CLIENT
@@ -333,6 +338,8 @@ describe('clipboard', () => {
       else delete process.env.SSH_CONNECTION
       if (originalEnv.TERM !== undefined) process.env.TERM = originalEnv.TERM
       else delete process.env.TERM
+      if (originalEnv.PATH !== undefined) process.env.PATH = originalEnv.PATH
+      else delete process.env.PATH
       clearClipboardMessage()
     })
 
@@ -342,7 +349,7 @@ describe('clipboard', () => {
 
       await expect(copyTextToClipboard('test text')).rejects.toThrow()
 
-      expect(messages).toContain('Failed to copy to clipboard')
+      expect(messages).toContain(LINUX_CLIPBOARD_ERROR_MESSAGE)
 
       unsubscribe()
     })
@@ -389,30 +396,11 @@ describe('clipboard', () => {
     })
   })
 
-  describe('copyTextToClipboard - integration test', () => {
-    // This test actually calls the real clipboard on macOS
-    // Skip on CI or non-macOS systems
-    const shouldRun = process.platform === 'darwin' && !process.env.CI
-
-    test.skipIf(!shouldRun)('actually copies text to system clipboard on macOS', async () => {
-      const testText = `clipboard-test-${Date.now()}`
-
-      await copyTextToClipboard(testText, { suppressGlobalMessage: true })
-
-      // Verify with pbpaste
-      const clipboardContent = childProcess.execSync('pbpaste', { encoding: 'utf8' })
-
-      expect(clipboardContent).toBe(testText)
-    })
-  })
-
   describe('registerClipboardRenderer and renderer-based copy', () => {
-    let originalPlatform: PropertyDescriptor | undefined
     let originalEnv: Record<string, string | undefined>
     let loggerErrorSpy: ReturnType<typeof spyOn>
 
     beforeEach(() => {
-      originalPlatform = Object.getOwnPropertyDescriptor(process, 'platform')
       originalEnv = {
         SSH_CLIENT: process.env.SSH_CLIENT,
         SSH_TTY: process.env.SSH_TTY,
@@ -420,12 +408,13 @@ describe('clipboard', () => {
         TERM: process.env.TERM,
         TMUX: process.env.TMUX,
         STY: process.env.STY,
+        PATH: process.env.PATH,
       }
+      process.env.PATH = '/nonexistent'
       loggerErrorSpy = spyOn(logger, 'error').mockImplementation(() => {})
 
-      // Use freebsd + dumb terminal to disable platform tools and OSC52,
-      // isolating the renderer path.
-      Object.defineProperty(process, 'platform', { value: 'freebsd', configurable: true })
+      // Use a dumb terminal to disable OSC52 and no PATH so clipboard tools
+      // are unavailable, isolating the renderer path.
       delete process.env.SSH_CLIENT
       delete process.env.SSH_TTY
       delete process.env.SSH_CONNECTION
@@ -439,9 +428,6 @@ describe('clipboard', () => {
 
     afterEach(() => {
       unregisterClipboardRenderer()
-      if (originalPlatform) {
-        Object.defineProperty(process, 'platform', originalPlatform)
-      }
       for (const [key, value] of Object.entries(originalEnv)) {
         if (value !== undefined) process.env[key] = value
         else delete process.env[key]
@@ -535,25 +521,23 @@ describe('clipboard', () => {
       const result = await copyTextToClipboard('Hello world')
 
       expect(result).toBe('unverified')
-      expect(messages).toContain(OSC52_UNVERIFIED_MESSAGE)
+      expect(messages).toContain(LINUX_OSC52_ONLY_MESSAGE)
       expect(messages).not.toContain('Copied: "Hello world"')
 
       unsubscribe()
     })
   })
 
-  describe('copyTextToClipboard - unconfirmed OSC 52 outside local Linux', () => {
+  describe('copyTextToClipboard - unconfirmed OSC 52 over SSH', () => {
     // Over SSH, OSC 52 is the only route to the clipboard of the machine the
     // terminal runs on, and the terminal never acknowledges it: many
     // terminals ignore the sequence or ship with clipboard writes disabled.
     // A bare "Copied" there claims something we cannot know, and nothing logs
     // it, because a false success looks exactly like a real one.
 
-    let originalPlatform: PropertyDescriptor | undefined
     let originalEnv: Record<string, string | undefined>
 
     beforeEach(() => {
-      originalPlatform = Object.getOwnPropertyDescriptor(process, 'platform')
       originalEnv = {
         SSH_CLIENT: process.env.SSH_CLIENT,
         SSH_TTY: process.env.SSH_TTY,
@@ -565,12 +549,8 @@ describe('clipboard', () => {
         CODESPACES: process.env.CODESPACES,
       }
 
-      // freebsd + TERM=dumb leaves the registered renderer as the only
-      // clipboard route, so the OSC 52 branch is the one under test.
-      Object.defineProperty(process, 'platform', {
-        value: 'freebsd',
-        configurable: true,
-      })
+      // TERM=dumb leaves the registered renderer as the only clipboard route,
+      // so the OSC 52 branch is the one under test.
       delete process.env.SSH_CLIENT
       delete process.env.SSH_TTY
       delete process.env.SSH_CONNECTION
@@ -586,9 +566,6 @@ describe('clipboard', () => {
 
     afterEach(() => {
       unregisterClipboardRenderer()
-      if (originalPlatform) {
-        Object.defineProperty(process, 'platform', originalPlatform)
-      }
       for (const [key, value] of Object.entries(originalEnv)) {
         if (value !== undefined) process.env[key] = value
         else delete process.env[key]
@@ -632,12 +609,11 @@ describe('clipboard', () => {
   })
 
   describe('copyTextToClipboard - SSH session detection behavior', () => {
-    // freebsd + TERM=dumb + no renderer leaves no clipboard route, so the
-    // failure message is what reveals whether the session counted as remote.
+    // PATH=/nonexistent + TERM=dumb + no renderer leaves no clipboard route, so
+    // the failure message is what reveals whether the session counted as remote.
     // The local counterpart is 'shows default error message when both methods fail'.
 
     let originalEnv: Record<string, string | undefined>
-    let originalPlatform: PropertyDescriptor | undefined
     let loggerErrorSpy: ReturnType<typeof spyOn>
 
     beforeEach(() => {
@@ -650,11 +626,12 @@ describe('clipboard', () => {
         STY: process.env.STY,
         TERM_PROGRAM: process.env.TERM_PROGRAM,
         CODESPACES: process.env.CODESPACES,
+        PATH: process.env.PATH,
+        WAYLAND_DISPLAY: process.env.WAYLAND_DISPLAY,
       }
-      originalPlatform = Object.getOwnPropertyDescriptor(process, 'platform')
+      process.env.PATH = '/nonexistent'
       loggerErrorSpy = spyOn(logger, 'error').mockImplementation(() => {})
 
-      Object.defineProperty(process, 'platform', { value: 'freebsd', configurable: true })
       delete process.env.SSH_CLIENT
       delete process.env.SSH_TTY
       delete process.env.SSH_CONNECTION
@@ -673,9 +650,6 @@ describe('clipboard', () => {
       for (const [key, value] of Object.entries(originalEnv)) {
         if (value !== undefined) process.env[key] = value
         else delete process.env[key]
-      }
-      if (originalPlatform) {
-        Object.defineProperty(process, 'platform', originalPlatform)
       }
       loggerErrorSpy.mockRestore()
       clearClipboardMessage()
@@ -701,7 +675,7 @@ describe('clipboard', () => {
     })
 
     test('no SSH env vars tries platform tools before OSC52', async () => {
-      Object.defineProperty(process, 'platform', { value: 'darwin', configurable: true })
+      process.env.WAYLAND_DISPLAY = 'wayland-0'
       process.env.TERM = 'xterm-256color'
       const spawned: { command: string; args: string[]; stdin?: string }[] = []
       const spawnSpy = spyOn(childProcess, 'spawn').mockImplementation(((
@@ -738,7 +712,13 @@ describe('clipboard', () => {
         const result = await copyTextToClipboard('local text')
 
         expect(result).toBeUndefined()
-        expect(spawned).toEqual([{ command: 'pbcopy', args: [], stdin: 'local text' }])
+        expect(spawned).toEqual([
+          {
+            command: 'wl-copy',
+            args: ['--type', 'text/plain'],
+            stdin: 'local text',
+          },
+        ])
         expect(rendererCalls).toEqual([])
         expect(messages).toContain('Copied: "local text"')
       } finally {
@@ -754,7 +734,6 @@ describe('clipboard', () => {
     // the user shown the Shift+drag workaround instead of a false "Copied".
 
     let originalEnv: Record<string, string | undefined>
-    let originalPlatform: PropertyDescriptor | undefined
     let loggerErrorSpy: ReturnType<typeof spyOn>
 
     beforeEach(() => {
@@ -767,12 +746,12 @@ describe('clipboard', () => {
         STY: process.env.STY,
         TERM_PROGRAM: process.env.TERM_PROGRAM,
         CODESPACES: process.env.CODESPACES,
+        PATH: process.env.PATH,
       }
-      originalPlatform = Object.getOwnPropertyDescriptor(process, 'platform')
+      process.env.PATH = '/nonexistent'
       loggerErrorSpy = spyOn(logger, 'error').mockImplementation(() => {})
 
-      // No platform clipboard tool available
-      Object.defineProperty(process, 'platform', { value: 'freebsd', configurable: true })
+      // No clipboard tool available
       delete process.env.SSH_CLIENT
       delete process.env.SSH_TTY
       delete process.env.SSH_CONNECTION
@@ -791,9 +770,6 @@ describe('clipboard', () => {
       for (const [key, value] of Object.entries(originalEnv)) {
         if (value !== undefined) process.env[key] = value
         else delete process.env[key]
-      }
-      if (originalPlatform) {
-        Object.defineProperty(process, 'platform', originalPlatform)
       }
       loggerErrorSpy.mockRestore()
       clearClipboardMessage()
@@ -887,7 +863,6 @@ describe('clipboard', () => {
     // OSC52 is used for clipboard access over SSH and in terminal multiplexers.
 
     let originalEnv: Record<string, string | undefined>
-    let originalPlatform: PropertyDescriptor | undefined
     let loggerErrorSpy: ReturnType<typeof spyOn>
 
     beforeEach(() => {
@@ -900,8 +875,9 @@ describe('clipboard', () => {
         STY: process.env.STY,
         TERM_PROGRAM: process.env.TERM_PROGRAM,
         CODESPACES: process.env.CODESPACES,
+        PATH: process.env.PATH,
       }
-      originalPlatform = Object.getOwnPropertyDescriptor(process, 'platform')
+      process.env.PATH = '/nonexistent'
       loggerErrorSpy = spyOn(logger, 'error').mockImplementation(() => {})
       ttySpies = []
       clearClipboardMessage()
@@ -913,9 +889,6 @@ describe('clipboard', () => {
       for (const [key, value] of Object.entries(originalEnv)) {
         if (value !== undefined) process.env[key] = value
         else delete process.env[key]
-      }
-      if (originalPlatform) {
-        Object.defineProperty(process, 'platform', originalPlatform)
       }
       loggerErrorSpy.mockRestore()
       clearClipboardMessage()
@@ -948,8 +921,7 @@ describe('clipboard', () => {
       delete process.env.TMUX
       delete process.env.STY
 
-      // Use freebsd so platform tools also fail
-      Object.defineProperty(process, 'platform', { value: 'freebsd', configurable: true })
+      // PATH is unavailable, so clipboard tools also fail.
 
       // Should fail because both methods are disabled
       await expect(
@@ -967,8 +939,7 @@ describe('clipboard', () => {
       delete process.env.TMUX
       delete process.env.STY
 
-      // Use freebsd so platform tools fail, only OSC52 available
-      Object.defineProperty(process, 'platform', { value: 'freebsd', configurable: true })
+      // PATH is unavailable, so only OSC52 would be available.
 
       // Create text that will exceed 32KB when base64 encoded
       // Base64 expands by ~4/3, so 25KB of text should exceed 32KB encoded
@@ -986,7 +957,6 @@ describe('clipboard', () => {
       process.env.TMUX = '/tmp/tmux-1000/default,12345,0'
       delete process.env.STY
       delete process.env.TERM_PROGRAM
-      Object.defineProperty(process, 'platform', { value: 'freebsd', configurable: true })
       const tty = captureTtyWrites()
 
       const result = await copyTextToClipboard('test', { suppressGlobalMessage: true })
@@ -1002,7 +972,6 @@ describe('clipboard', () => {
       delete process.env.TMUX
       process.env.STY = '12345.pts-0.hostname'
       delete process.env.TERM_PROGRAM
-      Object.defineProperty(process, 'platform', { value: 'freebsd', configurable: true })
       const tty = captureTtyWrites()
 
       const result = await copyTextToClipboard('test', { suppressGlobalMessage: true })

@@ -25,7 +25,7 @@ const ENV_TEMPLATE_BASENAMES: ReadonlySet<string> = new Set(
 
 function basename(filePath: string): string {
   const segments: string[] = []
-  for (const segment of filePath.replaceAll('\\', '/').split('/')) {
+  for (const segment of filePath.split('/')) {
     if (!segment || segment === '.') continue
     if (segment === '..') {
       segments.pop()
@@ -33,10 +33,7 @@ function basename(filePath: string): string {
     }
     segments.push(segment)
   }
-  const name = segments.at(-1)?.toLowerCase() ?? ''
-  // `C:.env` is a drive-relative path on Windows, not a file literally named
-  // `C:.env`. Full drive paths already split at their slash above.
-  return /^[a-z]:/.test(name) ? name.slice(2) : name
+  return segments.at(-1)?.toLowerCase() ?? ''
 }
 
 export function isEnvTemplateFilePath(filePath: string): boolean {
@@ -45,13 +42,7 @@ export function isEnvTemplateFilePath(filePath: string): boolean {
 
 export function isEnvFilePath(filePath: string): boolean {
   const name = basename(filePath)
-  // Win32 strips trailing spaces/dots from ordinary path components, and NTFS
-  // alternate data streams append `:<stream>` to the underlying filename.
-  // Classify those aliases as env files, but keep the template exemption exact.
-  const windowsBaseName = name.split(':', 1)[0]!.replace(/[ .]+$/g, '')
-  return (
-    windowsBaseName === '.env' || windowsBaseName.startsWith('.env.')
-  )
+  return name === '.env' || name.startsWith('.env.')
 }
 
 export function isSensitiveEnvFilePath(filePath: string): boolean {

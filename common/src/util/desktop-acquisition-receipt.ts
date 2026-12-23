@@ -1,10 +1,5 @@
 /** Public, noncredential receipt syntax shared by delivery and Desktop. HMAC verification is server-only. */
 export const DESKTOP_RECEIPT_PLATFORMS = [
-  'mac-arm64',
-  'mac-intel',
-  'windows',
-  'windows-arm64',
-  'windows-baseline',
   'linux',
   'linux-arm64',
   'linux-appimage',
@@ -39,18 +34,18 @@ export function parseDesktopAcquisitionReceipt(value: unknown) {
 
 export function extractDesktopAcquisitionReceipt(filename: unknown) {
   if (typeof filename !== 'string') return null
-  const name = filename.split(/[\\/]/).pop() ?? ''
+  const name = filename.split('/').pop() ?? ''
   const marker = name.lastIndexOf('--fb_')
   if (marker < 0) return null
   const token = name
     .slice(marker + 5)
-    .replace(/(?: \([0-9]+\))?\.(?:exe|app|zip|AppImage|deb)$/, '')
+    .replace(/(?: \([0-9]+\))?\.(?:AppImage|deb)$/, '')
   return parseDesktopAcquisitionReceipt(token)
 }
 
 /**
  * A short download code stands in for the receipt in an installer's name, so
- * a download reads `Freebuff-Setup-k7m2qx.exe` instead of carrying ~100
+ * a download reads `Freebuff-k7m2qx.AppImage` instead of carrying ~100
  * characters of token. freebuff.com keeps the receipt it stands for, and the
  * first launch trades the code back for it. 32 symbols with no 0/1/l/o, so a
  * random byte maps to one without bias and a retyped name stays unambiguous.
@@ -61,7 +56,7 @@ export const DESKTOP_INSTALLER_CODE_LENGTH = 6
 const CODE = `[a-km-np-z2-9]{${DESKTOP_INSTALLER_CODE_LENGTH}}`
 const CODE_PATTERN = new RegExp(`^${CODE}$`)
 const CODE_NAME = new RegExp(
-  `^Freebuff-(?:Setup-|Installer-)?(${CODE})(?: \\([0-9]{1,9}\\))?\\.(?:exe|dmg|AppImage)$`,
+  `^Freebuff-(${CODE})(?: \\([0-9]{1,9}\\))?\\.(?:AppImage|deb)$`,
 )
 
 export function isDesktopInstallerCode(value: unknown): value is string {
@@ -71,15 +66,14 @@ export function isDesktopInstallerCode(value: unknown): value is string {
 /** The name a code-carrying installer downloads under, by its asset's extension. */
 export function desktopInstallerCodeName(assetName: string, code: string) {
   if (!isDesktopInstallerCode(code)) return null
-  if (assetName.endsWith('.exe')) return `Freebuff-Setup-${code}.exe`
-  if (assetName.endsWith('.dmg')) return `Freebuff-Installer-${code}.dmg`
   if (assetName.endsWith('.AppImage')) return `Freebuff-${code}.AppImage`
+  if (assetName.endsWith('.deb')) return `Freebuff-${code}.deb`
   return null
 }
 
 /** The code in a downloaded installer's name, allowing a browser's ` (1)` duplicate suffix. */
 export function extractDesktopInstallerCode(filename: unknown) {
   if (typeof filename !== 'string') return null
-  const name = filename.split(/[\\/]/).pop() ?? ''
+  const name = filename.split('/').pop() ?? ''
   return CODE_NAME.exec(name)?.[1] ?? null
 }

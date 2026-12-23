@@ -4,7 +4,7 @@ import { handleCopyConversationCommand } from '../copy-conversation'
 import { useChatStore } from '../../state/chat-store'
 import {
   clearClipboardMessage,
-  OSC52_UNVERIFIED_MESSAGE,
+  LINUX_OSC52_ONLY_MESSAGE,
   registerClipboardRenderer,
   subscribeClipboardMessages,
   unregisterClipboardRenderer,
@@ -37,7 +37,9 @@ describe('/copy OSC 52 fallback', () => {
       SSH_CLIENT: process.env.SSH_CLIENT,
       SSH_TTY: process.env.SSH_TTY,
       SSH_CONNECTION: process.env.SSH_CONNECTION,
+      PATH: process.env.PATH,
     }
+    process.env.PATH = '/nonexistent'
     Object.defineProperty(process, 'platform', {
       value: 'freebsd',
       configurable: true,
@@ -84,7 +86,7 @@ describe('/copy OSC 52 fallback', () => {
     expect(clipboardWrites[0]).toContain('truncated to fit clipboard')
     // Only OSC 52 ran, so the status is guidance and names no copy.
     expect(statusMessages).toContain(
-      `Text shortened to fit the terminal. ${OSC52_UNVERIFIED_MESSAGE}`,
+      `Text shortened to fit the terminal. ${LINUX_OSC52_ONLY_MESSAGE}`,
     )
     expect(
       statusMessages.some((message) => message?.startsWith('Copied')),

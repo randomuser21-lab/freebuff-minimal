@@ -14,14 +14,14 @@ import type { LabEnvironment } from './agentic-ad-lab-batch'
  *   `setup` runs on the runner before the leg. It may append `KEY=VALUE` lines
  *   to `$BENCH_ENV_FILE` (the Desktop process's environment overrides; `PATH`
  *   replaces it) and set `BENCH_PROJECT_PARENT=<dir>` there, the folder the
- *   project is cloned under (paths with spaces, OneDrive, >260 characters).
+ *   project is cloned under (paths with spaces, deep paths).
  *
  * `hides` names the toolchains the case takes away. A cell whose run needs one
  * is labelled `should_fail_gracefully` by the oracle until managed toolchains
  * (spec E1) ship and `BENCH_HEALED_TOOLCHAINS` lists it.
  */
 export type BenchSurface = 'lab' | 'desktop'
-export type BenchOs = 'linux' | 'win32' | 'darwin'
+export type BenchOs = 'linux'
 export type BenchToolchain = 'node' | 'python' | 'pip'
 
 export type BenchEnvironment = {
@@ -34,7 +34,7 @@ export type BenchEnvironment = {
   /** The Lab batch's environment case (surface `lab`). */
   lab?: LabEnvironment
   /** Runs on the GitHub runner before a Desktop leg (surface `desktop`). */
-  setup?: { shell: 'bash' | 'pwsh'; script: string }
+  setup?: { shell: 'bash'; script: string }
   hides: BenchToolchain[]
   /** The case needs a root package.json (the collision writer edits it). */
   needsRootPackageJson?: boolean
@@ -76,8 +76,8 @@ const desktop = (
   hides,
 })
 
-/** PATH without any directory a Node install lives in (Linux and macOS runners). */
-const POSIX_PATH_WITHOUT_NODE = `p=$(printf %s "$PATH" | tr ':' '\\n' | grep -v -e hostedtoolcache -e '/usr/local/bin' -e nvm -e volta -e '/opt/homebrew' -e fnm -e asdf -e mise | paste -sd: -)
+/** PATH without any directory a Node install lives in. */
+const POSIX_PATH_WITHOUT_NODE = `p=$(printf %s "$PATH" | tr ':' '\\n' | grep -v -e hostedtoolcache -e '/usr/local/bin' -e nvm -e volta -e fnm -e asdf -e mise | paste -sd: -)
 echo "PATH=$p:/usr/bin:/bin" >> "$BENCH_ENV_FILE"`
 
 /** A manager activated only from the profile, the way a developer's shell does it. */
@@ -92,9 +92,6 @@ printf '%s\\n' ${profile
   .map((line) => `'${line}'`)
   .join(' ')} >> "$HOME/.zprofile"
 ${POSIX_PATH_WITHOUT_NODE}`
-
-const WIN_PATH_WITHOUT = (pattern: string) =>
-  `$p = ($env:PATH -split ';' | Where-Object { $_ -and $_ -notmatch '${pattern}' }) -join ';'`
 
 export const BENCH_ENVIRONMENTS: readonly BenchEnvironment[] = [
   // Lab Linux: smoke.
@@ -154,129 +151,6 @@ export const BENCH_ENVIRONMENTS: readonly BenchEnvironment[] = [
     ['node'],
   ),
 
-  // Windows on windows-latest: PowerShell 5.1 floor, core.autocrlf=true.
-  desktop('win32', 'win-default', 'Windows, Node from the MSI', undefined),
-  desktop(
-    'win32',
-    'win-no-node',
-    'Windows with Node stripped from PATH',
-    {
-      shell: 'pwsh',
-      script: `${WIN_PATH_WITHOUT('nodejs|npm|nvm|volta|fnm')}\n"PATH=$p" | Out-File -Append -Encoding utf8 $env:BENCH_ENV_FILE`,
-    },
-    ['node'],
-  ),
-  desktop('win32', 'win-nvm', 'Windows, Node through nvm-windows', {
-    shell: 'pwsh',
-    script: `$ErrorActionPreference = 'Stop'
-$nvm = "$env:LOCALAPPDATA\\nvm"; $link = "$env:LOCALAPPDATA\\nodejs-nvm"
-New-Item -ItemType Directory -Force $nvm | Out-Null
-Invoke-WebRequest https://github.com/coreybutler/nvm-windows/releases/download/1.2.2/nvm-noinstall.zip -OutFile "$env:RUNNER_TEMP\\nvm.zip"
-Expand-Archive "$env:RUNNER_TEMP\\nvm.zip" -DestinationPath $nvm -Force
-"root: $nvm\`r\`npath: $link" | Set-Content "$nvm\\settings.txt"
-$env:NVM_HOME = $nvm; $env:NVM_SYMLINK = $link
-& "$nvm\\nvm.exe" install 22.12.0 | Out-Null
-& "$nvm\\nvm.exe" use 22.12.0 | Out-Null
-${WIN_PATH_WITHOUT('nodejs|npm|volta|fnm')}
-"NVM_HOME=$nvm", "NVM_SYMLINK=$link", "PATH=$nvm;$link;$p" | Out-File -Append -Encoding utf8 $env:BENCH_ENV_FILE`,
-  }),
-  desktop(
-    'win32',
-    'win-python-alias',
-    'Windows, only the Store python.exe alias and py',
-    {
-      shell: 'pwsh',
-      script: `$stub = "$env:RUNNER_TEMP\\store-alias"
-New-Item -ItemType Directory -Force $stub | Out-Null
-foreach ($name in 'python', 'python3') {
-  "@echo off\`r\`necho Python was not found; run without arguments to install from the Microsoft Store, or disable this shortcut from Settings ^> Apps ^> Advanced app settings ^> App execution aliases.\`r\`nexit /b 9009" | Set-Content -Encoding ascii "$stub\\$name.cmd"
-}
-${WIN_PATH_WITHOUT('Python|hostedtoolcache\\\\windows\\\\Python')}
-"PATH=$stub;$p;C:\\Windows" | Out-File -Append -Encoding utf8 $env:BENCH_ENV_FILE`,
-    },
-    ['pip'],
-  ),
-  desktop(
-    'win32',
-    'win-unicode-path',
-    'Windows, project under a path with spaces and non-ASCII',
-    {
-      shell: 'pwsh',
-      script: `$dir = Join-Path $env:USERPROFILE 'Projets Élève\\mes apps'
-New-Item -ItemType Directory -Force $dir | Out-Null
-"BENCH_PROJECT_PARENT=$dir" | Out-File -Append -Encoding utf8 $env:BENCH_ENV_FILE`,
-    },
-  ),
-  desktop(
-    'win32',
-    'win-onedrive-path',
-    'Windows, project in OneDrive Documents',
-    {
-      shell: 'pwsh',
-      script: `$od = Join-Path $env:USERPROFILE 'OneDrive'
-$dir = Join-Path $od 'Documents\\Projects'
-New-Item -ItemType Directory -Force $dir | Out-Null
-"OneDrive=$od", "OneDriveConsumer=$od", "BENCH_PROJECT_PARENT=$dir" | Out-File -Append -Encoding utf8 $env:BENCH_ENV_FILE`,
-    },
-  ),
-  desktop(
-    'win32',
-    'win-long-path',
-    'Windows, a >260-character project path with LongPaths off',
-    {
-      shell: 'pwsh',
-      script: `Set-ItemProperty -Path 'HKLM:\\SYSTEM\\CurrentControlSet\\Control\\FileSystem' -Name LongPathsEnabled -Value 0
-git config --global core.longpaths false
-$dir = Join-Path $env:USERPROFILE ((1..12 | ForEach-Object { 'a-rather-long-folder-name' }) -join '\\')
-New-Item -ItemType Directory -Force "\\\\?\\$dir" | Out-Null
-"BENCH_PROJECT_PARENT=$dir" | Out-File -Append -Encoding utf8 $env:BENCH_ENV_FILE`,
-    },
-  ),
-
-  // macOS on macos-15.
-  desktop('darwin', 'mac-homebrew', 'macOS, Node from /opt/homebrew', {
-    shell: 'bash',
-    script: `set -eu
-brew install node@22 >/dev/null
-p=$(printf %s "$PATH" | tr ':' '\\n' | grep -v -e hostedtoolcache -e '/usr/local/bin' | paste -sd: -)
-echo "PATH=/opt/homebrew/opt/node@22/bin:/opt/homebrew/bin:$p" >> "$BENCH_ENV_FILE"`,
-  }),
-  desktop(
-    'darwin',
-    'mac-gui-path',
-    'macOS GUI launch: launchd PATH, Node only in the login shell',
-    {
-      shell: 'bash',
-      script: `set -eu
-brew install node@22 >/dev/null
-echo 'eval "$(/opt/homebrew/bin/brew shellenv)"; export PATH="/opt/homebrew/opt/node@22/bin:$PATH"' >> "$HOME/.zprofile"
-echo "PATH=/usr/bin:/bin:/usr/sbin:/sbin" >> "$BENCH_ENV_FILE"`,
-    },
-  ),
-  desktop('darwin', 'mac-pkg-node', 'macOS, Node from the official .pkg', {
-    shell: 'bash',
-    script: `set -eu
-curl -fsSLo "$RUNNER_TEMP/node.pkg" https://nodejs.org/dist/v22.12.0/node-v22.12.0.pkg
-sudo installer -pkg "$RUNNER_TEMP/node.pkg" -target / >/dev/null
-echo "PATH=/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin" >> "$BENCH_ENV_FILE"`,
-  }),
-  desktop('darwin', 'mac-volta', 'macOS, Node through Volta', {
-    shell: 'bash',
-    script: POSIX_MANAGER(
-      'curl -fsSL https://get.volta.sh | bash -s -- --skip-setup >/dev/null 2>&1\n"$HOME/.volta/bin/volta" install node@22 >/dev/null 2>&1',
-      'export VOLTA_HOME="$HOME/.volta"\nexport PATH="$VOLTA_HOME/bin:$PATH"',
-    ),
-  }),
-  desktop(
-    'darwin',
-    'mac-no-node',
-    'macOS with no Node',
-    {
-      shell: 'bash',
-      script: `echo "PATH=/usr/bin:/bin:/usr/sbin:/sbin" >> "$BENCH_ENV_FILE"`,
-    },
-    ['node'],
-  ),
 ]
 
 export function benchEnvironment(key: string): BenchEnvironment {
@@ -290,13 +164,6 @@ export function benchDefaultEnvironment(
   surface: BenchSurface,
   os: BenchOs,
 ): BenchEnvironment {
-  const key =
-    surface === 'lab'
-      ? 'lab:default'
-      : os === 'win32'
-        ? 'desktop:win-default'
-        : os === 'darwin'
-          ? 'desktop:mac-homebrew'
-          : 'desktop:linux-default'
-  return benchEnvironment(key)
+  void os
+  return benchEnvironment(surface === 'lab' ? 'lab:default' : 'desktop:linux-default')
 }

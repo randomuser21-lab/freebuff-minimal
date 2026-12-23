@@ -11,9 +11,7 @@ async function extractTo(outPath: string, bytes: Uint8Array): Promise<string> {
   try {
     const temporaryPath = path.join(temporaryDir, path.basename(outPath))
     await fs.writeFile(temporaryPath, bytes)
-    if (process.platform !== 'win32') {
-      await fs.chmod(temporaryPath, 0o755)
-    }
+    await fs.chmod(temporaryPath, 0o755)
     await fs.rename(temporaryPath, outPath)
     return outPath
   } finally {

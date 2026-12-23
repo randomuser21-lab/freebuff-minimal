@@ -131,56 +131,14 @@ ${truncationNote}
 `.trim()
 }
 
-/**
- * Windows runs whose commands go through Git Bash: the CLI, and Desktop chats
- * on a connected Windows computer (web/src/server/desktop-cloud/agent.ts).
- * The second to fourth points are the failures the daily trace report filed under
- * C5 (the daily trace report, retired 2026-12): PowerShell in bash double quotes, which
- * bash rewrites before PowerShell runs it (`$_` became `/usr/bin/bash`);
- * native `/switch` arguments turned into paths; long scripts broken in a
- * heredoc. Windows-only tasks (services, scheduled tasks, the registry) still
- * need PowerShell, so it says how to run it rather than forbidding it. The
- * Store-placeholder `python` and missing `lsof` failures are handled by the
- * hint on the failed command's result (shell-mismatch-hint.ts), not here.
- */
-export const windowsNote = `
-Note: terminal commands run in Git Bash on Windows, not cmd.exe or PowerShell.
-- Use POSIX syntax — \`ls\`, \`mv\`, \`rm\`, \`cp\`, \`grep\` — never \`dir\`, \`move\`, \`del\`, \`copy\` or \`findstr\`. Write paths with forward slashes: bash treats \`\\\` as an escape, so \`C:\\Users\\me\` becomes \`C:Usersme\`.
-- When a Windows-only task needs PowerShell, write the script to a \`.ps1\` file and run \`powershell.exe -NoProfile -ExecutionPolicy Bypass -File script.ps1\`. A short command with no quotes inside it can go in single quotes: \`powershell.exe -NoProfile -Command 'Get-Process node'\`. Never put PowerShell in bash double quotes: bash replaces \`$_\`, \`$env:NAME\` and backticks before PowerShell sees them.
-- Git Bash turns an argument that starts with \`/\` into a Windows path, so native switches such as \`/nologo\` break. Run such a command as \`MSYS2_ARG_CONV_EXCL='*' tool /switch\`, or from a \`.cmd\` or \`.ps1\` file.
-- Write a script longer than a few lines (Python, SQL, PowerShell) to a file and run the file, not through a heredoc or a \`-c\` one-liner.
-`.trim()
-
-/**
- * A host whose terminal broker runs Windows PowerShell 5.1 says so with
- * `systemInfo.shell: 'powershell'` (the sponsored Windows floor, COD-642). It
- * replaces the bash note: telling the model "bash" there turns `a && b`,
- * `rm -rf` and `2>/dev/null` into errors on every command.
- */
-export const powershellNote = `
-Note: terminal commands run in Windows PowerShell 5.1, not bash or cmd.exe.
-- \`&&\` and \`||\` do not exist here. Chain with \`;\` and check the last native command with \`if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }\`.
-- Environment variables are \`$env:NAME\` (\`$env:NODE_ENV = 'test'\`), not \`NAME=value cmd\` or \`export\`.
-- Remove with \`Remove-Item -Recurse -Force path\`, not \`rm -rf\`. Discard output with \`> $null\` or \`2> $null\`, never \`/dev/null\`.
-- Native tools (\`git\`, \`node\`, \`npm\`, \`npx\`) work as usual; quote arguments with single quotes.
-`.trim()
-
 export const getSystemInfoPrompt = (fileContext: ProjectFileContext) => {
   const { fileTree, shellConfigFiles, systemInfo } = fileContext
   const flattenedNodes = flattenTree(fileTree)
   const lastReadFilePaths = getLastReadFilePaths(flattenedNodes, 20)
-  const shellNote =
-    systemInfo.shell === 'powershell'
-      ? powershellNote + '\n'
-      : systemInfo.platform === 'win32'
-        ? windowsNote + '\n'
-        : ''
-
   return `
 # System Info
 
 Operating System: ${systemInfo.platform}
-${shellNote}
 Shell: ${systemInfo.shell}
 Chrome: ${systemInfo.chromeAvailable ? 'installed' : 'not found'}
 

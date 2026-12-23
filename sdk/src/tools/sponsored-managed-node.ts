@@ -25,7 +25,7 @@
  *  - It is complete or absent. It unpacks into a staging folder and is renamed
  *    into place, then marked; a folder without the marker is not used.
  *
- * Out of scope: Windows (the floor has its own runtime story), Bun and Python.
+ * Out of scope: Bun and Python.
  */
 import { spawn } from 'child_process'
 import { createHash, randomUUID } from 'crypto'
@@ -37,15 +37,11 @@ import path from 'path'
 export const SPONSORED_MANAGED_NODE_VERSION = 'v24.21.0'
 
 /**
- * `SHASUMS256.txt` of {@link SPONSORED_MANAGED_NODE_VERSION}, for the four
+ * `SHASUMS256.txt` of {@link SPONSORED_MANAGED_NODE_VERSION}, for the Linux
  * builds a sandboxed run can use (`https://nodejs.org/dist/<version>/`).
  */
 const SPONSORED_MANAGED_NODE_SHA256: Readonly<Record<string, string>> =
   Object.freeze({
-    'darwin-arm64':
-      'bed7eea5325e1108f32ce5228ddd6a5f0f08a499ee42aa7442aea583702f6057',
-    'darwin-x64':
-      '1462cb3b3046b815cf8ea436d3da450ec1a9f11dac7e5a46b0ada5305d7e8097',
     'linux-arm64':
       '724282c3b43aec998aa9527380465b45d229e021b58035f5f4f63095eabfe5d5',
     'linux-x64':
@@ -64,12 +60,11 @@ export type SponsoredManagedNode = {
   binDir: string
 }
 
-/** `darwin-arm64` and the like, or null where none is installed. */
+/** `linux-arm64` and the like, or null where none is installed. */
 export function sponsoredManagedNodeTarget(
-  platform: NodeJS.Platform = process.platform,
   arch: string = process.arch,
 ): string | null {
-  const target = `${platform}-${arch}`
+  const target = `linux-${arch}`
   return SPONSORED_MANAGED_NODE_SHA256[target] ? target : null
 }
 
@@ -92,10 +87,9 @@ function managedNodeAt(root: string): SponsoredManagedNode {
  */
 export function installedSponsoredManagedNode(
   baseDir: string = sponsoredToolchainsDir(),
-  platform: NodeJS.Platform = process.platform,
   arch: string = process.arch,
 ): SponsoredManagedNode | null {
-  const target = sponsoredManagedNodeTarget(platform, arch)
+  const target = sponsoredManagedNodeTarget(arch)
   if (!target) return null
   const root = path.join(baseDir, nodeDirName(target))
   try {
@@ -153,18 +147,16 @@ const inFlight = new Map<string, Promise<SponsoredManagedNode | null>>()
 export function ensureSponsoredManagedNode(
   options: {
     baseDir?: string
-    platform?: NodeJS.Platform
     arch?: string
     timeoutMs?: number
   } = {},
   deps: SponsoredManagedNodeDeps = DEFAULT_DEPS,
 ): Promise<SponsoredManagedNode | null> {
   const baseDir = options.baseDir ?? sponsoredToolchainsDir()
-  const platform = options.platform ?? process.platform
   const arch = options.arch ?? process.arch
-  const installed = installedSponsoredManagedNode(baseDir, platform, arch)
+  const installed = installedSponsoredManagedNode(baseDir, arch)
   if (installed) return Promise.resolve(installed)
-  const target = sponsoredManagedNodeTarget(platform, arch)
+  const target = sponsoredManagedNodeTarget(arch)
   if (!target) return Promise.resolve(null)
   const key = path.join(baseDir, target)
   const pending = inFlight.get(key)
