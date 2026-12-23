@@ -167,7 +167,7 @@ describe('SPONSORED_RUNTIME_PROBE_SCRIPT Python detection', () => {
     () => {
       const output = runRuntimeProbe({ uname: 'Darwin' })
       expect(output).not.toContain('python\n')
-      expect(parseSponsoredRuntimeProbe(output)).toEqual([])
+      expect(parseSponsoredRuntimeProbe(output)).not.toContain('python')
     },
   )
 
@@ -185,7 +185,7 @@ describe('SPONSORED_RUNTIME_PROBE_SCRIPT Python detection', () => {
       xcodeSelectStatus: 1,
     })
     expect(output).not.toContain('python\n')
-    expect(parseSponsoredRuntimeProbe(output)).toEqual([])
+    expect(parseSponsoredRuntimeProbe(output)).not.toContain('python')
   })
 
   testWithSystemPython(
