@@ -27,7 +27,7 @@ jobs:
     # Not keys: the schema only needs non-empty strings.
     env:
       NEXT_PUBLIC_CB_ENVIRONMENT: prod
-      NEXT_PUBLIC_CODEBUFF_APP_URL: https://codebuff.com
+      NEXT_PUBLIC_CODEBUFF_APP_URL: https://www.codebuff.com
       NEXT_PUBLIC_SUPPORT_EMAIL: support@freebuff.com
       NEXT_PUBLIC_POSTHOG_API_KEY: ci-not-a-key
       NEXT_PUBLIC_POSTHOG_HOST_URL: https://us.i.posthog.com
