@@ -2,7 +2,7 @@
 
 **The largest free AI coding agent, used by over a million developers.** Free unlimited usage of powerful coding models funded by ads — no subscription, no credit card, no API key. Start in seconds.
 
-An AI coding agent that runs in your terminal, on [Desktop](https://freebuff.com) (macOS, Windows, Linux), in your [browser](https://freebuff.com/app), and on [iOS](https://apps.apple.com/us/app/freebuff/id6808416358) and [Android](https://play.google.com/store/apps/details?id=com.freebuff.app) — describe what you want, and Freebuff edits your code, runs commands, tests changes, and deploys full-stack apps with [Freebuff Website Builder](https://freebuff.com/website-builder).
+An AI coding agent that runs in your terminal, on [Desktop](https://freebuff.com) (Linux), in your [browser](https://freebuff.com/app), and on [iOS](https://apps.apple.com/us/app/freebuff/id6808416358) and [Android](https://play.google.com/store/apps/details?id=com.freebuff.app) — describe what you want, and Freebuff edits your code, runs commands, tests changes, and deploys full-stack apps with [Freebuff Website Builder](https://freebuff.com/website-builder).
 
 ## Install
 
@@ -19,16 +19,16 @@ cd ~/my-project
 freebuff
 ```
 
-### Older Intel Macs (without AVX2)
+### Older Intel CPUs (without AVX2)
 
-The installer selects the `darwin-x64-baseline` build automatically when the
+The installer selects the `linux-x64-baseline` build automatically when the
 CPU has no AVX2. To force a target:
 
 ```bash
-FREEBUFF_BINARY_TARGET=darwin-x64-baseline curl -fsSL https://raw.githubusercontent.com/randomuser21-lab/freebuff-minimal/main/install.sh | sh
+FREEBUFF_BINARY_TARGET=linux-x64-baseline curl -fsSL https://raw.githubusercontent.com/randomuser21-lab/freebuff-minimal/main/install.sh | sh
 ```
 
-For manual installation, download `freebuff-darwin-x64-baseline.tar.gz` from the
+For manual installation, download `freebuff-linux-x64-baseline.tar.gz` from the
 [fork releases](https://github.com/randomuser21-lab/freebuff-minimal/releases)
 and keep the extracted `freebuff` binary and `tree-sitter.wasm` together.
 

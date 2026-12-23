@@ -19,10 +19,7 @@ import type { BaseEnv, ProcessEnv } from './types/contracts/env'
  */
 export const getBaseEnv = (): BaseEnv => ({
   SHELL: process.env.SHELL,
-  COMSPEC: process.env.COMSPEC,
   HOME: process.env.HOME,
-  USERPROFILE: process.env.USERPROFILE,
-  APPDATA: process.env.APPDATA,
   XDG_CONFIG_HOME: process.env.XDG_CONFIG_HOME,
   TERM: process.env.TERM,
   TERM_PROGRAM: process.env.TERM_PROGRAM,

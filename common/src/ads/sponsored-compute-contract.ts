@@ -5,10 +5,6 @@ import type {
   SponsoredExecutionSurface,
   SponsoredLocalTarget,
 } from './sponsored-capability'
-import type {
-  SPONSORED_WINDOWS_EXECUTION_SURFACE,
-  SponsoredExecutionContainment,
-} from './sponsored-windows'
 import type { SPONSORED_IN_PLACE_VERSION } from './sponsored-in-place'
 import type { SPONSORED_RUN_SPEC_VERSION } from './sponsored-run-spec'
 import type { SPONSORED_CONVERSION_TOOLS_VERSION } from './sponsored-conversion'
@@ -35,13 +31,11 @@ export type SponsoredAcceptRequest = {
   procedureSha256: string
   target?: SponsoredLocalTarget
   /**
-   * The ACCEPTING CLIENT's own execution surface (COD-642): `desktop_windows`
-   * from Windows Desktop, `desktop_macos` / `desktop_linux` otherwise. The
-   * row's `execution_surface` says which machine the offer was minted for;
-   * this says which machine is about to run it, so the two can be paired and
-   * a client is never charged for a run it cannot execute (a Windows client
-   * accepting a `desktop_macos` row, or the reverse). Optional on the wire
-   * because an older client does not send it.
+   * The ACCEPTING CLIENT's own execution surface: `desktop_linux` or
+   * `cli_linux`. The row's `execution_surface` says which machine the offer
+   * was minted for; this says which machine is about to run it, so the two can
+   * be paired and a client is never charged for a run it cannot execute.
+   * Optional on the wire because an older client does not send it.
    */
   clientExecutionSurface?: SponsoredExecutionSurface
   /**
@@ -100,31 +94,15 @@ export function sponsoredAcceptSurfaceMatchesRow(
 }
 
 /**
- * The pairing the funded Accept applies, on the server and on Desktop alike
- * (COD-642). The row's `execution_surface` says which machine the offer was
- * minted for; `clientExecutionSurface` says which machine is about to run it.
- *
- *  - Absent (a client older than the field, and the CLI, which never sends
- *    it): any row it could accept before COD-642, and NEVER a
- *    `desktop_windows` row, whose only legitimate client sends it.
- *  - `desktop_windows`: only a `desktop_windows` row. An unrecorded row is
- *    never one, so it is refused too.
- *  - Anything else: exactly the row's own surface when the row recorded one
- *    ({@link sponsoredAcceptSurfaceMatchesRow}).
- *
- * Linux (COD-655) needs no arm of its own: it follows macOS. `desktop_linux`
- * pairs only with a `desktop_linux` row, a macOS or Windows client is refused
- * on one, and an absent field is admitted exactly as it is on a macOS row,
- * since released Linux builds already run sponsored work under bubblewrap.
+ * The pairing the funded Accept applies. A recorded row surface must be
+ * exactly the client's own.
  */
 export function acceptClientSurfacePairsWithRow(
   clientSurface: SponsoredExecutionSurface | null | undefined,
   rowSurface: string | null | undefined,
 ): boolean {
-  const windows = 'desktop_windows' satisfies SponsoredExecutionSurface
   if (clientSurface === undefined || clientSurface === null)
-    return rowSurface !== windows
-  if (clientSurface === windows && rowSurface !== windows) return false
+    return rowSurface === undefined || rowSurface === null
   return sponsoredAcceptSurfaceMatchesRow(clientSurface, rowSurface)
 }
 
@@ -337,15 +315,6 @@ export type SponsoredComputeGrant = Readonly<{
    */
   expiresAtMs: number
   allowanceUsdMicros: number
-  /**
-   * Present ONLY on a grant for a Windows offer (COD-642), and then both are:
-   * the surface the server granted and the containment that applies — the
-   * floor, not an OS sandbox. A client selects its floor-only broker only
-   * when it runs on Windows AND this grant names `desktop_windows`; never as
-   * a fallback. Absent means the client's own OS sandbox (macOS/Linux).
-   */
-  executionSurface?: typeof SPONSORED_WINDOWS_EXECUTION_SURFACE
-  containment?: SponsoredExecutionContainment
 }>
 
 /**

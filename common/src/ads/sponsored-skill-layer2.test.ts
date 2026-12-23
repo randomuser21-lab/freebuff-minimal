@@ -199,7 +199,7 @@ describe('buildLayer2Skill', () => {
     expect('fit' in skill).toBe(false)
     expect(skill.preflight).toEqual([])
     expect(skill.requirements).toEqual({
-      os: ['darwin', 'linux', 'win32'],
+      os: ['linux'],
       runtimes: [{ name: 'node' }],
       frameworks: ['nodejs'],
       packageManagers: ['npm', 'pnpm', 'bun'],

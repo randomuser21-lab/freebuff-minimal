@@ -610,14 +610,11 @@ export async function getGitChanges(params: {
       return stdout
     }
 
-  // spawn can THROW rather than emit 'error': on Windows, when `git` resolves
-  // to a .cmd/.bat shim, any argument carrying a cmd.exe special character
-  // (the `%` in the history --format) is refused synchronously. That throw
-  // skipped every .catch below and failed the whole turn, on every prompt.
-  // The error listener must attach in the same tick as spawn (hence the
-  // callback, not a promise of the child): a child that fails to start emits
-  // 'error' on the next tick, and with no listener yet that is an unhandled
-  // error event.
+  // spawn can THROW rather than emit 'error'. That throw would skip every
+  // .catch below and fail the whole turn. The error listener must attach in
+  // the same tick as spawn (hence the callback, not a promise of the child):
+  // a child that fails to start emits 'error' on the next tick, and with no
+  // listener yet that is an unhandled error event.
   const spawnSafely = <T>(
     command: string,
     args: string[],

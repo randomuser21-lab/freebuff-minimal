@@ -74,7 +74,7 @@ const RAW_SKILL = {
     summary: 'Adds an Acme deploy hook and wires it into the app.',
   },
   requirements: {
-    os: ['darwin', 'linux'],
+    os: ['linux'],
     runtimes: [{ name: 'node', minVersion: '20' }],
     packageManagers: ['npm'],
     frameworks: ['nodejs'],
@@ -234,9 +234,8 @@ function fakes(options: {
       return { ok: true, status: 200 }
     },
     getToken: () => 'session-token',
-    platform: 'darwin',
-    containment: () => ({ available: true, mechanism: 'sandbox-exec' }),
-    executionSurface: () => 'cli_macos',
+    containment: () => ({ available: true, mechanism: 'bubblewrap' }),
+    executionSurface: () => 'cli_linux',
     now: () => now,
     sleep: async () => {},
     terminalReports: {
@@ -710,7 +709,7 @@ describe('the CLI preflight', () => {
       ...RAW_SKILL,
       requirements: { ...RAW_SKILL.requirements, os },
       tools: [
-        { name: 'acme', source: 'path', installHint: 'brew install acme' },
+        { name: 'acme', source: 'path', installHint: 'sudo apt install acme' },
       ],
       preflight: [
         {
@@ -737,7 +736,7 @@ describe('the CLI preflight', () => {
   }
 
   test('a missing tool fails the run before the turn: no plan, a blocker and the reason reported', async () => {
-    const skill = preflighted(['darwin', 'linux'])
+    const skill = preflighted(['linux'])
     const w = world()
     const f = fakes({
       procedure: renderSponsoredSkillProcedure(skill),
@@ -771,27 +770,12 @@ describe('the CLI preflight', () => {
       blocking: true,
       category: 'missing_toolchain',
     })
-    expect(f.friction[0]!.detail).toContain('Install `acme`: brew install acme')
+    expect(f.friction[0]!.detail).toContain('Install `acme`: sudo apt install acme')
     expect(f.service.state.phase).toBe('failed')
   })
 
-  test('a skill for another OS fails without running its tool', async () => {
-    const skill = preflighted(['linux'])
-    const w = world()
-    const f = fakes({
-      procedure: renderSponsoredSkillProcedure(skill),
-      skill,
-      stepCheckContext: w.stepCheckContext,
-    })
-    // The fake machine is darwin.
-    expect(await begin(f)).toBeNull()
-    expect(w.commands).toEqual([])
-    await settle()
-    expect(f.friction[0]).toMatchObject({ category: 'project_mismatch' })
-  })
-
   test('a passing preflight hands chat the plan as before', async () => {
-    const skill = preflighted(['darwin', 'linux'])
+    const skill = preflighted(['linux'])
     const w = world()
     const f = fakes({
       procedure: renderSponsoredSkillProcedure(skill),

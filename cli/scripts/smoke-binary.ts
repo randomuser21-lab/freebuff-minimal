@@ -14,8 +14,7 @@
  * output. Negative pattern matches are kept only for clearer diagnostics
  * when a known regression recurs.
  *
- * Designed to run on every supported platform (Linux, macOS, Windows) without
- * third-party deps. The binary doesn't need a TTY: OpenTUI emits ANSI escapes
+ * Designed to run on Linux without third-party deps. The binary doesn't need a TTY: OpenTUI emits ANSI escapes
  * to stdout regardless, and the static text we look for renders contiguously.
  *
  * It also proves the binary ignores dotenv files in the working directory
@@ -54,11 +53,6 @@ import {
 //     runners with anonymized-network egress like GitHub Actions land here)
 //   - "Enter a coding task" — chat input prompt
 //   - OpenTUI terminal handshakes such as alternate-screen / Kitty keyboard
-//     protocol enablement. On Windows GitHub Actions, the compiled binary can
-//     emit the OpenTUI setup escape stream but not flush static React text
-//     before the smoke timeout; that still proves the renderer reached the
-//     post-init terminal surface. Tree-sitter is checked separately above, and
-//     fatal markers below still fail the smoke if async startup breaks later.
 const BOOT_SIGNAL_PATTERNS = [
   /will run commands on your behalf/,
   /Pick a model to start/,
@@ -98,15 +92,6 @@ const FATAL_PATTERNS = [
 // the renderer is up).
 const DEFAULT_RUN_SECONDS = 10
 
-// Windows GitHub Actions runners intermittently hang the binary's startup
-// *before any output* — the renderer never reaches its first write, so the
-// run captures 0 bytes and trips the boot-signal gate. Healthy runs stream
-// ~17KB (alt-screen escapes + the login screen) within the window. This is a
-// runner-side flake, not a product regression: the same binary boots on the
-// next attempt. Retry the boot attempt a few times so a single transient
-// hang doesn't fail the build. Regression detection is preserved — a known
-// fatal marker fails immediately (no retry), and a genuine boot failure
-// still fails after exhausting every attempt.
 const MAX_BOOT_ATTEMPTS = 3
 
 // Upper bound for the one-shot probes (--smoke-tree-sitter, --smoke-api-url),
@@ -148,9 +133,8 @@ type Capture = {
 
 /**
  * Spawn the binary, collect stdout+stderr, and SIGKILL it if it is still
- * running after `timeoutMs`. SIGKILL is the only signal that's portable across
- * Linux/macOS/Windows here; SIGTERM may be ignored by the renderer on some
- * platforms. `env` replaces the inherited environment when given.
+ * running after `timeoutMs`. SIGTERM may be ignored by the renderer, so
+ * SIGKILL is used. `env` replaces the inherited environment when given.
  */
 function spawnAndCapture(
   binary: string,
@@ -394,7 +378,7 @@ async function main(): Promise<void> {
     }
 
     // no-signal: the binary produced no recognizable boot screen. This is the
-    // transient-Windows-hang shape; retry before giving up.
+    // retry the boot attempt before giving up.
     lastNoSignal = outcome
     console.error(
       `smoke-binary: attempt ${attempt}/${MAX_BOOT_ATTEMPTS} produced no boot signal ` +

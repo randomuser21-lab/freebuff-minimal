@@ -17,8 +17,8 @@ import path from 'path'
 import { getCliEnv } from './env'
 
 /**
- * OpenTUI's renderer is a native library (.so/.dylib/.dll) that `bun build
- * --compile` embeds in the binary. Bun cannot dlopen from its virtual
+ * OpenTUI's renderer is a native library (.so) that `bun build --compile`
+ * embeds in the binary. Bun cannot dlopen from its virtual
  * filesystem, so on every launch it copies the library into the temp
  * directory (TMPDIR) and dlopens the copy. Two things follow:
  *
@@ -28,8 +28,8 @@ import { getCliEnv } from './env'
  *   be mapped ("failed to map segment from shared object"). Either way the
  *   CLI died at startup with no hint that the temp directory was the cause.
  * - Bun never deletes the copy. Every launch leaves another full-size
- *   `.<16 hex>-<8 hex>.<ext>` file behind (measured: 3.3 MB per launch on
- *   macOS arm64), which is itself a way to fill a small tmpfs.
+ *   `.<16 hex>-<8 hex>.so` file behind (measured: 3.3 MB per launch),
+ *   which is itself a way to fill a small tmpfs.
  *
  * So: when the bundled load fails, install the library once into the CLI's
  * own config directory (content-addressed, reused across launches) and load
@@ -37,8 +37,8 @@ import { getCliEnv } from './env'
  * start, delete stale byte-identical copies Bun left in the temp directory.
  */
 
-const EMBEDDED_LIBRARY_NAME = /^(?:lib)?opentui-[0-9a-z]+\.(?:so|dylib|dll)$/
-const BUN_EXTRACTED_COPY_NAME = /^\.[0-9a-f]{16}-[0-9a-f]{8}\.(?:so|dylib|dll)$/
+const EMBEDDED_LIBRARY_NAME = /^(?:lib)?opentui-[0-9a-z]+\.so$/
+const BUN_EXTRACTED_COPY_NAME = /^\.[0-9a-f]{16}-[0-9a-f]{8}\.so$/
 const CACHED_LIBRARY_PREFIX = 'opentui-'
 /** A copy younger than this may belong to a launch that has not dlopened yet. */
 const STALE_COPY_AGE_MS = 10 * 60 * 1000
@@ -128,9 +128,7 @@ export function describeRenderLibraryFailure(
     '',
     cause,
     `Free up space there, or start Freebuff with TMPDIR pointing at a writable directory that allows programs, for example:`,
-    process.platform === 'win32'
-      ? '  set the TMPDIR environment variable to a folder such as %USERPROFILE%\\freebuff-tmp'
-      : '  mkdir -p "$HOME/.cache/freebuff-tmp" && TMPDIR="$HOME/.cache/freebuff-tmp" freebuff',
+    '  mkdir -p "$HOME/.cache/freebuff-tmp" && TMPDIR="$HOME/.cache/freebuff-tmp" freebuff',
     '',
     `Details: ${detail}`,
   ]
@@ -163,15 +161,7 @@ export async function installRenderLibrary(
   const staging = `${target}.${process.pid}.tmp`
   try {
     writeFileSync(staging, bytes, { mode: 0o755 })
-    try {
-      renameSync(staging, target)
-    } catch (error) {
-      // Windows refuses to replace a DLL another Freebuff has loaded; that
-      // copy is the same content-addressed bytes, so use it.
-      if (!existsSync(target) || statSync(target).size !== bytes.byteLength) {
-        throw error
-      }
-    }
+    renameSync(staging, target)
   } finally {
     try {
       rmSync(staging, { force: true })
@@ -264,9 +254,8 @@ function sameBytes(a: Uint8Array, b: Uint8Array): boolean {
  * Bun's extraction name and extension, is older than ten minutes, and is
  * either empty (an extraction that hit a full disk) or the embedded library's
  * exact size with identical first and last 64 KiB. Removing one is safe
- * even while a running process has it loaded: POSIX keeps the mapping alive,
- * and Windows refuses to delete a loaded DLL (the error is ignored). Bun never
- * reuses a copy, so nothing ever reads these files again.
+ * even while a running process has it loaded: POSIX keeps the mapping alive.
+ * Bun never reuses a copy, so nothing ever reads these files again.
  */
 export async function sweepLeakedRenderLibraryCopies({
   library,
@@ -332,7 +321,7 @@ export async function sweepLeakedRenderLibraryCopies({
       removed++
       reclaimed += size
     } catch {
-      // In use (Windows), raced with another sweep, or unreadable: skip it.
+      // Raced with another sweep, or unreadable: skip it.
     }
   }
   return { removed, bytes: reclaimed }

@@ -469,7 +469,7 @@ describe('Local Agent Integration', () => {
     expect(uiAgent!.displayName).toBe('UI Display Agent')
     expect(uiAgent!.id).toBe('test-ui-agent')
     // File path should be populated for "Open file" UI links
-    // Use realpathSync to normalize paths (on macOS, /var is a symlink to /private/var)
+    // Use realpathSync to normalize temporary-directory symlinks
     expect(realpathSync(uiAgent!.filePath!)).toBe(
       realpathSync(path.join(agentsDir, 'ui-agent.ts')),
     )

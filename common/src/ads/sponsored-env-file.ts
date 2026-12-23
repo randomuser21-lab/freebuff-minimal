@@ -120,7 +120,6 @@ export async function sponsoredEnvFileFor(
 async function plainFile(
   path: string,
 ): Promise<{ text: string; mode: number } | null | 'not_a_file'> {
-  // Windows has no O_NOFOLLOW, so a link is refused by name first there too.
   const seen = await entry(path)
   if (seen && !seen.isFile()) return 'not_a_file'
   let handle

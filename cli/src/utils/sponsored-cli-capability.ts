@@ -5,12 +5,8 @@ import {
   type SponsoredCapabilityReason,
 } from '@codebuff/common/ads/sponsored-capability'
 import { repoFullNameFromRemote } from '@codebuff/common/ads/sponsored-proposal-target'
-import {
-  sponsoredLocalContainmentIsFloor,
-  type SponsoredLocalContainment,
-} from '@codebuff/common/ads/sponsored-local-execution'
+import { type SponsoredLocalContainment } from '@codebuff/common/ads/sponsored-local-execution'
 import { existsSync, readFileSync } from 'fs'
-import { release } from 'node:os'
 import { join } from 'path'
 
 import { sponsoredContainment } from '../../../sdk/src/tools/sponsored-sandbox'
@@ -113,18 +109,9 @@ function workspaceId(root: string): string | null {
 }
 
 function execution(
-  platform: NodeJS.Platform,
-  containment: (platform: NodeJS.Platform) => SponsoredLocalContainment,
+  containment: () => SponsoredLocalContainment,
 ): SponsoredCapability['execution'] | SponsoredCapabilityReason {
-  if (platform === 'win32') return 'windows_no_containment'
-  if (platform !== 'darwin' && platform !== 'linux')
-    return 'unsupported_platform'
-  const contained = containment(platform)
-  // The Windows floor (COD-642) is Desktop's arm, answered only for win32,
-  // which returned above. A probe that claims it here is not believed, and
-  // the CLI never offers the floor at all.
-  if (sponsoredLocalContainmentIsFloor(contained))
-    return 'containment_probe_failed'
+  const contained = containment()
   if (!contained.available)
     return contained.reason === 'bubblewrap-missing'
       ? 'bubblewrap_missing'
@@ -132,14 +119,9 @@ function execution(
         ? 'containment_probe_failed'
         : 'unsupported_platform'
   return {
-    surface:
-      platform === 'darwin'
-        ? 'cli_macos'
-        : release().toLowerCase().includes('microsoft')
-          ? 'cli_wsl'
-          : 'cli_linux',
+    surface: 'cli_linux',
     status: 'available',
-    ...(platform === 'linux' ? { outboundNetwork: true } : {}),
+    outboundNetwork: true,
   }
 }
 
@@ -152,13 +134,10 @@ function execution(
 export async function sponsoredCliCapability(
   root: string,
   git: GitRunner = bunGitRunner,
-  platform: NodeJS.Platform = process.platform,
-  containment: (
-    platform: NodeJS.Platform,
-  ) => SponsoredLocalContainment = sponsoredContainment,
+  containment: () => SponsoredLocalContainment = sponsoredContainment,
   trackedFiles: TrackedFilesCache | null = null,
 ): Promise<SponsoredCliCapabilityResult> {
-  const runtime = execution(platform, containment)
+  const runtime = execution(containment)
   if (typeof runtime === 'string') return unavailable(runtime)
   try {
     const { inside, remote, tracked, head } = await sponsoredGitProbes(
@@ -228,7 +207,6 @@ export function cachedSponsoredCliCapability(
   // `undefined` takes each default, so they are stated once, above.
   return sponsoredCliCapability(
     root,
-    undefined,
     undefined,
     undefined,
     sharedTrackedFilesCache,

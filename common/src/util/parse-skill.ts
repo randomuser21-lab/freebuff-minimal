@@ -132,8 +132,7 @@ const MATTER_OPTIONS = {
  * Line endings are normalised first. gray-matter hands the engine the block
  * up to the closing `\n---`, so a CRLF file's last line keeps its `\r`, and
  * `yaml` (unlike js-yaml) keeps that in the value: `name: x\r` fails the name
- * rule and a quoted last value fails to parse, silently dropping every skill
- * saved on Windows.
+ * rule and a quoted last value fails to parse, silently dropping the skill.
  */
 function parseFrontmatter(content: string): {
   frontmatter: Record<string, unknown>

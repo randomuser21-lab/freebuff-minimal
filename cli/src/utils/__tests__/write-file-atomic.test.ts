@@ -48,7 +48,7 @@ describe('writeFileAtomic', () => {
   })
 
   test('cleans up the temp file and rethrows on failure', () => {
-    // Renaming a file over an existing directory fails on all platforms
+    // Renaming a file over an existing directory fails.
     const target = path.join(tempDir, 'target-dir')
     fs.mkdirSync(target)
 
@@ -300,8 +300,7 @@ describe('durability', () => {
   })
 })
 
-// POSIX mode bits only; Windows has no owner/group/other split to assert.
-describe.skipIf(process.platform === 'win32')('private file mode', () => {
+describe('private file mode', () => {
   const modeOf = (file: string) => fs.statSync(file).mode & 0o777
 
   beforeEach(() => {

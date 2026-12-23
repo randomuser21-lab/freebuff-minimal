@@ -96,7 +96,7 @@ The CLI runs with its own `FREEBUFF_CONFIG_DIR`, so your real profile is untouch
 
 ## Prerequisites
 
-- **tmux** must be installed: `brew install tmux` (macOS) or `sudo apt-get install tmux` (Ubuntu)
+- **tmux** must be installed: `sudo apt-get install tmux` (Ubuntu/Debian)
 - **Freebuff binary** must be built: `bun freebuff/cli/build.ts 0.0.0-dev`
 - **SDK built** (for agent tests): `cd sdk && bun run build`
 - **CODEBUFF_API_KEY** (for agent tests only): Set this environment variable
@@ -145,7 +145,6 @@ The `.github/workflows/freebuff-e2e.yml` workflow:
 1. **Builds** the Freebuff binary once (linux-x64) and smoke-boots it
 2. **Runs each suite as its own step** in that same job, against that binary
 3. **Uploads tmux session logs** on failure for debugging
-4. **Builds and smoke-boots on Windows** in a separate job (no tmux there)
 
 Triggers: pull requests to `main`, `great-db-merge-v2`, `great-db-merge-v3`, or
 `agentic-ads-revamp`; pushes to `main`; manual `workflow_dispatch`; and

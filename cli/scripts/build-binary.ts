@@ -86,21 +86,6 @@ function getTargetInfo(): TargetInfo {
       platform: 'linux',
       arch: 'arm64',
     },
-    'darwin-x64': {
-      bunTarget: 'bun-darwin-x64',
-      platform: 'darwin',
-      arch: 'x64',
-    },
-    'darwin-arm64': {
-      bunTarget: 'bun-darwin-arm64',
-      platform: 'darwin',
-      arch: 'arm64',
-    },
-    'win32-x64': {
-      bunTarget: 'bun-windows-x64',
-      platform: 'win32',
-      arch: 'x64',
-    },
   }
 
   const key = `${platform}-${arch}`
@@ -153,8 +138,7 @@ async function main() {
 
   prepareOpenTuiNativeBundle(targetInfo)
 
-  const outputFilename =
-    targetInfo.platform === 'win32' ? `${binaryName}.exe` : binaryName
+  const outputFilename = binaryName
   const outputFile = join(binDir, outputFilename)
 
   // Collect all NEXT_PUBLIC_* environment variables
@@ -168,7 +152,7 @@ async function main() {
     ['process.env.CODEBUFF_CLI_VERSION', `"${version}"`],
     ['process.env.CODEBUFF_CLI_TARGET', `"${getCliTargetLabel(targetInfo)}"`],
     // Releases build on GitHub Actions. A binary built anywhere else keeps its
-    // token out of the macOS Keychain (auth-token-store.ts).
+    // token out of the OS credential store (auth-token-store.ts).
     [
       'process.env.CODEBUFF_LOCAL_BUILD',
       process.env.GITHUB_ACTIONS === 'true' ? '""' : '"true"',
@@ -208,22 +192,14 @@ async function main() {
 
   runCommand('bun', buildArgs, { cwd: cliRoot })
 
-  // Ship tree-sitter.wasm as a sibling file next to the binary. Bun
-  // --compile asset embedding is unreliable on Windows (every JS-level
-  // retrieval mechanism we tried — `with { type: 'file' }`, base64 string
-  // literals, chunked base64, function-wrapped chunked base64 — got
-  // tree-shaken, minified away, or returned an undefined binding even
-  // when the bytes were in the binary). The pre-init reads it from
-  // `dirname(process.execPath)`, which works the same on every platform
-  // because it's a normal disk read, not a bunfs lookup.
+  // Ship tree-sitter.wasm as a sibling file next to the binary. The pre-init
+  // reads it from `dirname(process.execPath)`.
   const sourceWasm = findWebTreeSitterWasm()
   const siblingWasm = join(binDir, 'tree-sitter.wasm')
   writeFileSync(siblingWasm, readFileSync(sourceWasm))
   logAlways(`Copied tree-sitter.wasm sibling: ${sourceWasm} → ${siblingWasm}`)
 
-  if (targetInfo.platform !== 'win32') {
-    chmodSync(outputFile, 0o755)
-  }
+  chmodSync(outputFile, 0o755)
 
   logAlways(`✅ Built ${outputFilename} (${getCliTargetLabel(targetInfo)})`)
 }
@@ -239,9 +215,7 @@ main().catch((error: unknown) => {
 
 /**
  * Find web-tree-sitter's tree-sitter.wasm in any plausible node_modules
- * layout — bun hoists differently across platforms and `bun install`
- * variants, and CI Windows lays it out differently than monorepo-root
- * installs.
+ * layout — bun hoists differently across `bun install` variants.
  */
 function findWebTreeSitterWasm(): string {
   const candidates = [
@@ -279,9 +253,7 @@ function findWebTreeSitterWasm(): string {
  * sibling counts too: 0.3.4 added `-linux-x64-musl` / `-linux-arm64-musl`
  * (0.2.2 had neither), and because only the glibc package was installed, every
  * Linux target stopped building the moment that upgrade landed — "Could not
- * resolve @opentui/core-linux-arm64-musl". Windows and macOS were unaffected
- * because they have no musl variant, which is why the breakage looked like a
- * flaky arm64 runner rather than a missing dependency.
+ * resolve @opentui/core-linux-arm64-musl".
  *
  * Each variant is returned as its own target rather than a bare folder name:
  * the bundle helper validates an install by comparing the package's own
@@ -290,9 +262,7 @@ function findWebTreeSitterWasm(): string {
  * "incomplete or incompatible".
  */
 function openTuiNativeTargets(targetInfo: TargetInfo): OpenTuiNativeTarget[] {
-  return targetInfo.platform === 'linux'
-    ? [targetInfo, { ...targetInfo, libc: 'musl' }]
-    : [targetInfo]
+  return [targetInfo, { ...targetInfo, libc: 'musl' }]
 }
 
 function openTuiNativePackageFolder(target: OpenTuiNativeTarget): string {

@@ -49,10 +49,6 @@ export function findEnvrcDirectory(startDir: string): string | null {
 
 /** @internal */
 export function isDirenvAvailable(): boolean {
-  if (os.platform() === 'win32') {
-    return false
-  }
-
   try {
     const result = spawnSync('sh', ['-c', 'command -v direnv'], {
       encoding: 'utf-8',
@@ -132,7 +128,6 @@ export const STEERING_ENV_VAR_PATTERNS: readonly RegExp[] = [
   /^SSL_CERT_(FILE|DIR)$/,
   /^BUN_(CONFIG|OPTIONS|INSTALL)/,
   /^LD_(PRELOAD|LIBRARY_PATH)$/,
-  /^DYLD_/,
 ]
 
 /** @internal */

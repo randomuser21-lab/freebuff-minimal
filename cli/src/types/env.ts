@@ -13,9 +13,6 @@ import type { BaseEnv } from '@codebuff/common/types/contracts/env'
  * CLI-specific env vars for terminal/IDE detection and editor preferences.
  */
 export type CliEnv = BaseEnv & {
-  // Windows system paths
-  SystemRoot?: string
-
   // Terminal detection (for tmux/screen passthrough)
   TERM?: string
   TMUX?: string
@@ -33,8 +30,6 @@ export type CliEnv = BaseEnv & {
   GITPOD_WORKSPACE_ID?: string
   CLOUD_SHELL?: string
   CODER?: string
-  // Windows Subsystem for Linux (reported as `wsl`)
-  WSL_DISTRO_NAME?: string
 
   // Where Bun extracts embedded native libraries (the terminal renderer)
   BUN_TMPDIR?: string
@@ -89,7 +84,7 @@ export type CliEnv = BaseEnv & {
   CODEBUFF_TRACE?: string
   CODEBUFF_LAUNCHER_PID?: string
   // Set to 1/true to suppress the terminal-reset watchdog on machines where
-  // the PowerShell process shape conflicts with endpoint-security policy.
+  // its process checks conflict with local policy.
   CODEBUFF_NO_TERMINAL_WATCHDOG?: string
   // Set to 1/true to load repository `.agents` files and mcp.json without the
   // interactive trust prompt (CI opt-in; see utils/agent-dir-trust.ts).

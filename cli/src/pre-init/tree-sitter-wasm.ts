@@ -4,11 +4,11 @@
 // reads what we publish here on `globalThis` and via the env var.
 //
 // Final approach after several attempts to embed the wasm into the bun
-// --compile binary all failed on Windows (the bytes ended up in the
-// binary, but every JS-level retrieval mechanism — `with { type: 'file' }`
-// import binding, base64 string literals, chunked base64 in a generated
-// module, function-export wrappers — was either tree-shaken, transformed
-// by the minifier, or otherwise stripped):
+// --compile binary failed (the bytes ended up in the binary, but every
+// JS-level retrieval mechanism — `with { type: 'file' }` import binding,
+// base64 string literals, chunked base64 in a generated module,
+// function-export wrappers — was either tree-shaken, transformed by the
+// minifier, or otherwise stripped):
 //
 //   ship tree-sitter.wasm as a sibling file next to the binary.
 //
@@ -24,10 +24,9 @@ import { dirname, isAbsolute, join, resolve } from 'path'
 
 // Where to look for the sibling tree-sitter.wasm. We can't just use
 // `dirname(process.execPath)`: at pre-init time inside a bun --compile
-// binary on Windows, `process.execPath` returns the *bunfs* internal
-// path (`B:\~BUN\root\<binary>.exe`) rather than the on-disk path of
-// the .exe the user invoked. By the time main() runs it switches to
-// the disk path, but pre-init has long since bailed out.
+// binary, `process.execPath` can still be the *bunfs* internal path rather
+// than the on-disk path of the binary the user invoked. By the time main()
+// runs it switches to the disk path, but pre-init has long since bailed out.
 //
 // Try several sources in order; the first whose sibling .wasm exists
 // wins. argv[0] is normally the path the binary was invoked with —
@@ -43,10 +42,8 @@ const candidates = (
 const siblingPath = candidates.find((p) => existsSync(p))
 
 // Pre-init diagnostic — only fires when --smoke-tree-sitter is set so we
-// don't spam every run. We need to see what argv[0] / execPath looked
-// like at this exact phase on Windows: the round-7 main() diag showed
-// disk paths, but pre-init silently bailed, meaning module-init time
-// gives different values. argv[0] alone wasn't enough to fix it.
+// don't spam every run. We need to see what argv[0] / execPath looked like
+// at this exact phase: by main() time they can differ from module-init time.
 if (process.argv.includes('--smoke-tree-sitter')) {
   console.error(
     `[pre-init diag] argv[0]=${process.argv[0]}\n` +

@@ -94,8 +94,7 @@ type InstallMethod = (typeof INSTALL_METHODS)[number]
 export type AdTermEnv = Readonly<Record<string, string | undefined>>
 
 export interface AdTermHost {
-  platform: string
-  /** `os.release()`: WSL kernels carry `microsoft` in it. */
+  /** `os.release()`. */
   release: string
   fileExists: (path: string) => boolean
 }
@@ -119,42 +118,11 @@ const set = (value: string | undefined): boolean =>
   typeof value === 'string' && value.length > 0
 
 /**
- * macOS puts the launching app's bundle id in `__CFBundleIdentifier`, and
- * every shell it starts inherits it, a tmux server included. Matched against
- * this fixed list only.
- */
-const MAC_BUNDLE_TERMINALS: readonly (readonly [RegExp, Terminal])[] = [
-  [/^com\.apple\.terminal$/, 'apple_terminal'],
-  [/^com\.googlecode\.iterm2$/, 'iterm'],
-  [/^com\.mitchellh\.ghostty/, 'ghostty'],
-  [/^com\.github\.wez\.wezterm$/, 'wezterm'],
-  [/^net\.kovidgoyal\.kitty$/, 'kitty'],
-  [/^(org|io)\.alacritty$/, 'alacritty'],
-  [/^dev\.warp\./, 'warp'],
-  [/^com\.todesktop\.230313mzl4w4u92$/, 'cursor'],
-  [/^com\.microsoft\.vscode/, 'vscode'],
-  [/^dev\.zed\.zed/, 'zed'],
-  [/^com\.jetbrains\.|^com\.google\.android\.studio$/, 'jetbrains'],
-  [/^org\.tabby$/, 'tabby'],
-]
-
-function terminalOfMacBundle(bundleId: string | undefined): Terminal | undefined {
-  const id = (bundleId ?? '').trim().toLowerCase()
-  if (!id) return undefined
-  for (const [pattern, terminal] of MAC_BUNDLE_TERMINALS)
-    if (pattern.test(id)) return terminal
-  return undefined
-}
-
-/**
  * Inside a multiplexer `TERM_PROGRAM` names the multiplexer, so the emulator's
  * own markers are the fallback; over ssh only `TERM` and `LC_TERMINAL` usually
  * survive. `other` is a terminal nothing here identifies.
  */
-export function detectTerminal(
-  env: AdTermEnv,
-  platform: string = '',
-): Terminal {
+export function detectTerminal(env: AdTermEnv): Terminal {
   const program = (env.TERM_PROGRAM ?? '').trim().toLowerCase()
   const term = (env.TERM ?? '').toLowerCase()
   const isCursor =
@@ -164,11 +132,6 @@ export function detectTerminal(
     /cursor/i.test(env.VSCODE_GIT_ASKPASS_NODE ?? '')
 
   switch (program) {
-    case 'iterm.app':
-    case 'iterm2':
-      return 'iterm'
-    case 'apple_terminal':
-      return 'apple_terminal'
     case 'ghostty':
       return 'ghostty'
     case 'wezterm':
@@ -187,11 +150,8 @@ export function detectTerminal(
       return 'zed'
     case 'tabby':
       return 'tabby'
-    case 'mintty':
-      return 'mintty'
   }
   if (/jetbrains/i.test(env.TERMINAL_EMULATOR ?? '')) return 'jetbrains'
-  if (set(env.WT_SESSION)) return 'windows_terminal'
   if (set(env.GHOSTTY_RESOURCES_DIR) || term.includes('ghostty'))
     return 'ghostty'
   if (set(env.KITTY_WINDOW_ID) || term === 'xterm-kitty') return 'kitty'
@@ -207,16 +167,10 @@ export function detectTerminal(
     term === 'alacritty'
   )
     return 'alacritty'
-  if (set(env.ITERM_SESSION_ID) || /^iterm2?$/i.test(env.LC_TERMINAL ?? ''))
-    return 'iterm'
   if (set(env.WARP_IS_LOCAL_SHELL_SESSION)) return 'warp'
   if (isCursor) return 'cursor'
   if (set(env.VSCODE_PID) || set(env.VSCODE_GIT_IPC_HANDLE)) return 'vscode'
   if (set(env.ZED_TERM)) return 'zed'
-  const bundled = terminalOfMacBundle(env.__CFBundleIdentifier)
-  if (bundled) return bundled
-  if (set(env.ConEmuPID) || set(env.ConEmuANSI) || set(env.ConEmuBuild))
-    return 'conemu'
   if (set(env.KONSOLE_VERSION) || set(env.KONSOLE_DBUS_SESSION))
     return 'konsole'
   if (set(env.GNOME_TERMINAL_SCREEN) || set(env.GNOME_TERMINAL_SERVICE))
@@ -224,16 +178,6 @@ export function detectTerminal(
   if (set(env.VTE_VERSION)) return 'vte'
   if (term === 'foot' || term.startsWith('foot-')) return 'foot'
   if (set(env.XTERM_VERSION)) return 'xterm'
-  // A Windows console that names no other terminal. Over ssh the client's
-  // terminal is unknowable, so that stays `other`.
-  if (
-    platform === 'win32' &&
-    !program &&
-    !set(env.SSH_CONNECTION) &&
-    !set(env.SSH_CLIENT) &&
-    !set(env.SSH_TTY)
-  )
-    return 'windows_console'
   return 'other'
 }
 
@@ -254,12 +198,6 @@ export function detectRemote(env: AdTermEnv, host: AdTermHost): RemoteKind {
   if (set(env.SSH_CONNECTION) || set(env.SSH_CLIENT) || set(env.SSH_TTY))
     return 'ssh'
   if (
-    set(env.WSL_DISTRO_NAME) ||
-    set(env.WSL_INTEROP) ||
-    (host.platform === 'linux' && /microsoft/i.test(host.release))
-  )
-    return 'wsl'
-  if (
     (env.REMOTE_CONTAINERS ?? '').toLowerCase() === 'true' ||
     set(env.container) ||
     host.fileExists('/.dockerenv') ||
@@ -271,24 +209,19 @@ export function detectRemote(env: AdTermEnv, host: AdTermHost): RemoteKind {
 
 /**
  * Emulators that render OSC 8 hyperlinks. Absent here means unknown, not "no":
- * `windows_console` may be Windows Terminal (links) or conhost (none), and
  * Konsole renders them only when a setting is on.
  */
 const OSC8_LINKS: Partial<Record<Terminal, boolean>> = {
-  iterm: true,
   ghostty: true,
   wezterm: true,
   kitty: true,
   alacritty: true,
-  windows_terminal: true,
   vscode: true,
   cursor: true,
   // VTE has rendered them since 0.50 (2018)
   gnome_terminal: true,
   vte: true,
   foot: true,
-  mintty: true,
-  apple_terminal: false,
   xterm: false,
 }
 
@@ -307,12 +240,10 @@ export function detectLinks(
 }
 
 const TRUECOLOR_TERMINALS: ReadonlySet<Terminal> = new Set([
-  'iterm',
   'ghostty',
   'wezterm',
   'kitty',
   'alacritty',
-  'windows_terminal',
   'vscode',
   'cursor',
   'warp',
@@ -321,7 +252,6 @@ const TRUECOLOR_TERMINALS: ReadonlySet<Terminal> = new Set([
   'vte',
   'konsole',
   'foot',
-  'mintty',
 ])
 
 export function detectColors(
@@ -335,9 +265,8 @@ export function detectColors(
   if (/truecolor|24bit|-direct/.test(term)) return 'truecolor'
   // A multiplexer re-renders everything through its own TERM, so the outer
   // emulator's depth says nothing about what reaches the screen.
-  if (multiplexer === 'none') {
-    if (terminal === 'apple_terminal') return '256'
-    if (TRUECOLOR_TERMINALS.has(terminal)) return 'truecolor'
+  if (multiplexer === 'none' && TRUECOLOR_TERMINALS.has(terminal)) {
+    return 'truecolor'
   }
   if (term.includes('256color')) return '256'
   if (term && term !== 'dumb') return '16'
@@ -351,7 +280,6 @@ export function detectImages(
   multiplexer: Multiplexer,
 ): ImageProtocol {
   if (multiplexer !== 'none') return 'none'
-  if (terminal === 'iterm') return 'iterm2'
   if (terminal === 'kitty') return 'kitty'
   if ((env.TERM ?? '').includes('sixel') || env.SIXEL_SUPPORT === 'true')
     return 'sixel'
@@ -380,7 +308,7 @@ export function detectStaticTermFacts(
   env: AdTermEnv,
   host: AdTermHost,
 ): StaticTermFacts {
-  const terminal = detectTerminal(env, host.platform)
+  const terminal = detectTerminal(env)
   const multiplexer = detectMultiplexer(env)
   const facts: StaticTermFacts = {
     terminal,
@@ -404,7 +332,6 @@ let cachedStaticFacts: StaticTermFacts | null = null
 
 function staticTermFacts(): StaticTermFacts {
   cachedStaticFacts ??= detectStaticTermFacts(getSystemProcessEnv(), {
-    platform: process.platform,
     release: os.release(),
     fileExists: (path) => {
       try {
@@ -419,19 +346,10 @@ function staticTermFacts(): StaticTermFacts {
 
 /**
  * The OS major version, as a user would name it: the same mapping Desktop uses
- * (Darwin 20-24 are macOS 11-15, Darwin 25 is macOS 26, earlier is 10.x).
  */
-export function osMajorOf(
-  platform: string,
-  release: string,
-): string | undefined {
+export function osMajorOf(release: string): string | undefined {
   const major = Number.parseInt(release.split('.')[0] ?? '', 10)
   if (!Number.isFinite(major) || major < 0) return undefined
-  if (platform === 'darwin') {
-    if (major >= 25) return String(major + 1)
-    if (major >= 20) return String(major - 9)
-    return '10'
-  }
   return String(major)
 }
 
@@ -479,24 +397,21 @@ export function releaseChannelOf(
 /**
  * The install method a path to the npm wrapper reveals, matched against fixed
  * patterns only; undefined when it reveals none. Pass the REAL path where
- * there is one: a global bin is usually a symlink (`/opt/homebrew/bin/x`,
- * `/usr/local/bin/x`) whose own name says nothing, while its target
- * (`…/lib/node_modules/x/index.js`) does.
+ * there is one: a global bin is usually a symlink (`/usr/local/bin/x`) whose
+ * own name says nothing, while its target (`…/lib/node_modules/x/index.js`)
+ * does.
  */
 export function installMethodOfPath(
   path: string | undefined,
 ): InstallMethod | undefined {
-  const p = (path ?? '').toLowerCase().replace(/\\/g, '/')
+  const p = (path ?? '').toLowerCase()
   if (!p) return undefined
   if (p.includes('/_npx/')) return 'npx'
   if (/\/bunx-/.test(p)) return 'bunx'
   if (p.includes('/.bun/')) return 'bun'
   if (p.includes('pnpm')) return 'pnpm'
   if (p.includes('yarn')) return 'yarn'
-  if (p.includes('/cellar/')) return 'brew'
-  // npm's global prefixes: `lib/node_modules` (unix), `%APPDATA%\npm`
-  // (Windows), a node install dir (nvm-windows, scoop) and the version
-  // managers that install globals with npm
+  // npm's global prefixes and the version managers that install globals with npm
   if (
     /node_modules\/|\/npm\/|\/nodejs\/|\/node\/|\/\.?nvm(4w)?\/|\/\.?fnm\/|fnm_multishells|\/\.?volta\/|\/\.asdf\/|\/\.nodenv\/|\/n\/versions\//.test(
       p,
@@ -538,13 +453,11 @@ export function installMethodOf(
 export const LAUNCHER_BIN_NAMES: readonly string[] = ['freebuff']
 
 const binNameOf = (path: string): string =>
-  (path.split(/[\\/]/).pop() ?? '')
-    .toLowerCase()
-    .replace(/\.(cmd|exe|ps1|bat)$/, '')
+  (path.split('/').pop() ?? '').toLowerCase()
 
 /**
  * `_` when it names the wrapper (bash and zsh export the full path of the
- * command they ran; cmd, PowerShell and fish do not), symlinks resolved.
+ * command they ran; fish does not), symlinks resolved.
  * Synchronous on purpose: it is the path the shell just executed, so it is
  * local and present.
  */
@@ -567,40 +480,34 @@ const LAUNCHER_PATH_SCAN_MAX = 64
 
 /**
  * The wrapper the shell would run, found as `which` would find it: the first
- * PATH entry holding one of `names` (with Windows' shim extensions), symlinks
- * resolved. For shells that do not export `_`. Asynchronous, so a slow PATH
- * entry (a network share) never blocks an ad request.
+ * PATH entry holding one of `names`, symlinks resolved. For shells that do
+ * not export `_`. Asynchronous, so a slow PATH entry (a network share) never
+ * blocks an ad request.
  */
 export async function findLauncherOnPath(
   env: AdTermEnv,
-  platform: string,
   names: readonly string[],
   fs: {
     access: (path: string) => Promise<unknown>
     realpath: (path: string) => Promise<string>
   },
 ): Promise<string | undefined> {
-  const windows = platform === 'win32'
-  const dirs = (env.PATH ?? env.Path ?? '')
-    .split(windows ? ';' : ':')
+  const dirs = (env.PATH ?? '')
+    .split(':')
     .filter((dir) => dir.trim().length > 0)
     .slice(0, LAUNCHER_PATH_SCAN_MAX)
-  const extensions = windows ? ['.cmd', '.exe', '.ps1', ''] : ['']
-  const sep = windows ? '\\' : '/'
   for (const dir of dirs) {
     for (const name of names) {
-      for (const extension of extensions) {
-        const candidate = `${dir.replace(/[\\/]+$/, '')}${sep}${name}${extension}`
-        try {
-          await fs.access(candidate)
-        } catch {
-          continue
-        }
-        try {
-          return await fs.realpath(candidate)
-        } catch {
-          return candidate
-        }
+      const candidate = `${dir.replace(/\/+$/, '')}/${name}`
+      try {
+        await fs.access(candidate)
+      } catch {
+        continue
+      }
+      try {
+        return await fs.realpath(candidate)
+      } catch {
+        return candidate
       }
     }
   }
@@ -660,7 +567,6 @@ export const AD_TURN_INDEX_READ_CAP = 21
 const AGENT_LABEL_MAX = 64
 
 export type AdContextSystem = {
-  platform: string
   release: string
   arch: string
   totalmem: number
@@ -784,13 +690,12 @@ function systemSection(system: AdContextSystem) {
   const uptime = finite(system.uptimeSec)
   const disk = finite(system.diskFreeBytes)
   return section({
-    osMajor: osMajorOf(system.platform, system.release),
+    osMajor: osMajorOf(system.release),
     arch: bucketArch(system.arch),
     ram: total !== undefined ? bucketRam(total) : undefined,
     uptime: uptime !== undefined && uptime >= 0 ? bucketUptime(uptime * 1000) : undefined,
-    // Windows has no load average: os.loadavg() is always [0, 0, 0] there.
     load:
-      system.platform !== 'win32' && load1 !== undefined && load1 >= 0 && cores
+      load1 !== undefined && load1 >= 0 && cores
         ? bucketLoad(load1, cores)
         : undefined,
     freeMemory:
@@ -1036,7 +941,6 @@ const configDirBirth = createLazyAsyncValue<number>(async () => {
 
 function liveSystem(): AdContextSystem {
   const system: AdContextSystem = {
-    platform: process.platform,
     release: os.release(),
     arch: process.arch,
     totalmem: os.totalmem(),
@@ -1045,7 +949,7 @@ function liveSystem(): AdContextSystem {
   try {
     system.uptimeSec = os.uptime()
     system.freemem = os.freemem()
-    if (process.platform !== 'win32') system.load1 = os.loadavg()[0]
+    system.load1 = os.loadavg()[0]
   } catch {
     // unknown
   }
@@ -1066,7 +970,6 @@ function launcherOnPath(env: AdTermEnv): { done: boolean; path?: string } {
   try {
     started = findLauncherOnPath(
       env,
-      process.platform,
       LAUNCHER_BIN_NAMES,
       { access: fsPromises.access, realpath: fsPromises.realpath },
     )
@@ -1088,8 +991,8 @@ function launcherOnPath(env: AdTermEnv): { done: boolean; path?: string } {
 
 /**
  * Cached once known. Undefined (unknown) only while the PATH lookup for a
- * shell that exports no `_` (Windows, fish) is still running, which is the
- * first ad request of such a process at most.
+ * shell that exports no `_` (fish) is still running, which is the first ad
+ * request of such a process at most.
  */
 function liveInstallMethod(): InstallMethod | undefined {
   if (cachedInstallMethod) return cachedInstallMethod

@@ -144,11 +144,11 @@ describe('cli/utils/env', () => {
       const env = createTestCliEnv({
         CODEBUFF_IS_BINARY: 'true',
         CODEBUFF_CLI_VERSION: '2.0.0',
-        CODEBUFF_CLI_TARGET: 'darwin-arm64',
+        CODEBUFF_CLI_TARGET: 'linux-arm64',
       })
       expect(env.CODEBUFF_IS_BINARY).toBe('true')
       expect(env.CODEBUFF_CLI_VERSION).toBe('2.0.0')
-      expect(env.CODEBUFF_CLI_TARGET).toBe('darwin-arm64')
+      expect(env.CODEBUFF_CLI_TARGET).toBe('linux-arm64')
     })
 
     test('allows overriding default values', () => {

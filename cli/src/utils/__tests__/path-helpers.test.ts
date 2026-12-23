@@ -21,12 +21,6 @@ describe('formatCwd', () => {
     expect(formatCwd('/opt/other/project', env)).toBe('/opt/other/project')
   })
 
-  test('falls back to USERPROFILE when HOME is unset', () => {
-    const env = { USERPROFILE: 'C:\\Users\\foo' } as CliEnv
-    expect(formatCwd('C:\\Users\\foo\\project', env)).toBe(
-      '~\\project',
-    )
-  })
 })
 
 describe('getRelativePath', () => {

@@ -126,17 +126,12 @@ export async function sponsoredPackageManagerFromLockfiles(
 }
 
 /** One argv as a command line, quoted for the shell the broker runs. */
-export function sponsoredStepCommandLine(
-  argv: readonly string[],
-  shell: 'posix' | 'powershell',
-): string {
+export function sponsoredStepCommandLine(argv: readonly string[]): string {
   return argv
     .map((arg) =>
       /^[A-Za-z0-9_@%+=:,./-]+$/.test(arg)
         ? arg
-        : shell === 'powershell'
-          ? `'${arg.replaceAll("'", "''")}'`
-          : `'${arg.replaceAll("'", `'\\''`)}'`,
+        : `'${arg.replaceAll("'", `'\\''`)}'`,
     )
     .join(' ')
 }
@@ -151,7 +146,6 @@ export function sponsoredStepCheckContext(deps: {
     commandLine: string,
     timeoutSeconds: number,
   ) => Promise<SponsoredSkillCommandResult>
-  shell: 'posix' | 'powershell'
   credentialNames: () => readonly string[]
   /**
    * The user answered Yes to the run's signup handoff. A run has one, so it
@@ -197,13 +191,13 @@ export function sponsoredStepCheckContext(deps: {
       if (typeof scripts[script] !== 'string') return 'missing'
       const pm = await packageManagerOf(fs, root)
       return deps.runCommand(
-        sponsoredStepCommandLine([pm, 'run', script], deps.shell),
+        sponsoredStepCommandLine([pm, 'run', script]),
         timeoutSeconds,
       )
     },
     runCommand: (argv, timeoutSeconds) =>
       deps.runCommand(
-        sponsoredStepCommandLine(argv, deps.shell),
+        sponsoredStepCommandLine(argv),
         timeoutSeconds,
       ),
     credentialProvided: (env) => deps.credentialNames().includes(env),

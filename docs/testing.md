@@ -402,10 +402,7 @@ the first gets an empty database of its own (`scripts/ci/fresh-test-database.ts`
 
 Give a suite its own lane when its runtime is a real fraction of the critical
 path (the big four: `freebuff/web`, `freebuff-desktop`, `web`, `cli`), and add
-it to `small` otherwise. The Windows suites are one `test-windows` job for
-the same reason (setup was 75–95% of each area), split into two matrix legs,
-`process` and `bash`, once the suites alone outgrew the setup: as one leg it
-ran every step in sequence for ~250s (COD-1870).
+it to `small` otherwise.
 
 ### Big suites are sharded
 
@@ -552,10 +549,8 @@ the backstop for an edge the scanner misses.
 
 ### Known remaining cost
 
-What is left on the critical path is not test time. `test-windows` used to
-spend ~130s of its ~264s restoring the whole monorepo's `node_modules`; it now
-installs only the workspaces its suites load (see "Windows installs" below).
-Typecheck is three lanes, `rest`, `web` and `freebuff-web` (see "Typecheck
+What is left on the critical path is not test time. Typecheck is three lanes,
+`rest`, `web` and `freebuff-web` (see "Typecheck
 runs in lanes"). `web` left `rest` because a cold `rest` was ~480s of
 one-at-a-time `tsc` (COD-1899). `typecheck-freebuff-web` was 24 slices: 5-7
 min cold, 2-4 min with build info and no source change, the latter nearly all
@@ -583,28 +578,6 @@ Migration CI installed cold in 23s, while its warm restores took 18–41s. The a
 17s on a miss and then spent another 24s compressing and saving the cache.
 `setup-project` consequently skips dependency caching on Linux, and standalone
 Ubicloud workflows use that action instead of carrying their own cache blocks.
-The Windows and macOS cache remains until those runners have their own cold/warm
-comparison; this measurement says nothing about their install performance.
-
-### Windows installs
-
-Measured on `windows-latest` on 2026-10-07 (Bun 1.4.2, Defender already off):
-
-| Install | Time |
-| --- | --- |
-| `setup-project`, warm 1.05 GB cache (278k files) | ~110s restore, 95s of it tar unpacking, + 5s install |
-| Whole monorepo, cold, Bun cache on its default C: | 647s |
-| Whole monorepo, cold, Bun cache on D: | 187s |
-| `test-windows`'s workspaces only, cold, cache on D: | 36–54s |
-| The same, warm 400 MB cache (~51k files) | 24–27s restore + 5–7s install |
-
-Two separate costs. File count dominates a restore, so `test-windows` installs
-with `bun install --filter` for the workspaces its suites load. And the
-checkout is on D: while Bun's install cache defaults to C:, so every package
-is copied across volumes; pointing `BUN_INSTALL_CACHE_DIR` at `runner.temp`
-(on D:) cut a cold install 3–4x. Every other Windows job still uses
-`setup-project`, which leaves the cache on C:, so its cold path (a lockfile
-change) is the 647s row.
 
 Keep the caches whose transfer cost is materially smaller than the work they
 avoid. `sdk/dist` is a roughly 17 MB restore instead of an ~18s build.

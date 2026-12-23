@@ -12,7 +12,7 @@ const [brokerEntry, childEntry, brokerPidPath, commandPidPath] =
 if (!brokerEntry || !childEntry || !brokerPidPath || !commandPidPath) {
   process.exit(2)
 }
-const shellExecutable = process.execPath.replaceAll('\\', '/')
+const shellExecutable = process.execPath
 const shellChildEntry = childEntry.replaceAll('\\', '/')
 const shellCommandPidPath = commandPidPath.replaceAll('\\', '/')
 

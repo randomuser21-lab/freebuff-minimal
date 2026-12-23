@@ -196,15 +196,13 @@ fi
 
 # Paste clipboard content if --paste flag is set
 if [[ "$PASTE_CLIPBOARD" == true ]]; then
-    # Get clipboard content using pbpaste (macOS) or xclip (Linux)
-    if command -v pbpaste &>/dev/null; then
-        CLIPBOARD_CONTENT=$(pbpaste)
-    elif command -v xclip &>/dev/null; then
+    # Get clipboard content using xclip or xsel
+    if command -v xclip &>/dev/null; then
         CLIPBOARD_CONTENT=$(xclip -selection clipboard -o)
     elif command -v xsel &>/dev/null; then
         CLIPBOARD_CONTENT=$(xsel --clipboard --output)
     else
-        echo "❌ No clipboard utility found (pbpaste, xclip, or xsel)" >&2
+        echo "❌ No clipboard utility found (xclip or xsel)" >&2
         exit 1
     fi
     

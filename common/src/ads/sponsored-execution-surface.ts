@@ -8,20 +8,10 @@
  * `freebuff/web/convex/ads/__tests__/` fails if zod re-enters that bundle.
  */
 
-/**
- * Where a local sponsored run executes. `desktop_windows` (COD-642) runs on
- * the portable floor (`SPONSORED_WINDOWS_CONTAINMENT` in
- * `./sponsored-windows`). A Windows value on the wire admits nothing by
- * itself — the server serves it only behind its server-side switch, every
- * agentic campaign alike when on.
- */
+/** Where a local sponsored run executes. */
 export const SPONSORED_EXECUTION_SURFACES = [
-  'desktop_macos',
   'desktop_linux',
-  'desktop_windows',
-  'cli_macos',
   'cli_linux',
-  'cli_wsl',
 ] as const
 export type SponsoredExecutionSurface =
   (typeof SPONSORED_EXECUTION_SURFACES)[number]
@@ -71,25 +61,16 @@ export function isSponsoredRunExecutionSurface(
   )
 }
 
-/** The Desktop execution surfaces, one per OS a Desktop client reports. */
+/** The Desktop execution surfaces. */
 export const SPONSORED_DESKTOP_EXECUTION_SURFACES = [
-  'desktop_macos',
   'desktop_linux',
-  'desktop_windows',
 ] as const satisfies readonly SponsoredExecutionSurface[]
 export type SponsoredDesktopExecutionSurface =
   (typeof SPONSORED_DESKTOP_EXECUTION_SURFACES)[number]
 
-/**
- * The CLI execution surfaces. macOS runs under the Seatbelt sandbox, Linux and
- * WSL under bubblewrap; the CLI never runs sponsored work on native Windows
- * (its capability reports `windows_no_containment`), so there is no
- * `cli_windows`.
- */
+/** The CLI execution surfaces. */
 export const SPONSORED_CLI_EXECUTION_SURFACES = [
-  'cli_macos',
   'cli_linux',
-  'cli_wsl',
 ] as const satisfies readonly SponsoredExecutionSurface[]
 export type SponsoredCliExecutionSurface =
   (typeof SPONSORED_CLI_EXECUTION_SURFACES)[number]
@@ -106,15 +87,7 @@ export function isSponsoredCliExecutionSurface(
 /**
  * The CLI execution surface a request PROVES it can run a paid sponsored
  * procedure on, or null. The proof is the request's own v2 capability: it must
- * name a CLI surface that belongs to the reported OS (`cli_macos` on macOS,
- * `cli_linux` or `cli_wsl` on Linux -- WSL reports `linux`) with execution
- * `available` and no reason. The CLI reports `available` only when its
- * containment probe passed, so a Linux CLI without `bwrap` is never offered a
- * task whose Accept could only fail.
- *
- * The same OS pairing `/api/ads` applies to a CLI capability
- * (`sponsoredCapabilityMatchesRequest`), and the answer is also what tells
- * `cli_linux` from `cli_wsl`: the reported OS cannot.
+ * name `cli_linux` with execution `available` and no reason.
  */
 export function sponsoredCliExecutionSurfaceForRequest(
   reportedOs: string | null | undefined,
@@ -136,13 +109,8 @@ export function sponsoredCliExecutionSurfaceForRequest(
     execution.reason !== undefined
   )
     return null
-  if (reportedOs === 'macos')
-    return execution.surface === 'cli_macos' ? 'cli_macos' : null
-  if (reportedOs === 'linux')
-    return execution.surface === 'cli_linux' || execution.surface === 'cli_wsl'
-      ? execution.surface
-      : null
-  return null
+  if (reportedOs !== 'linux') return null
+  return execution.surface === 'cli_linux' ? 'cli_linux' : null
 }
 
 /**
@@ -153,14 +121,10 @@ export function sponsoredCliExecutionSurfaceForRequest(
 export function sponsoredDesktopExecutionSurfaceForPlatform(
   platform: string,
 ): SponsoredDesktopExecutionSurface | null {
-  if (platform === 'darwin') return 'desktop_macos'
-  if (platform === 'linux') return 'desktop_linux'
-  if (platform === 'win32') return 'desktop_windows'
-  return null
+  return platform === 'linux' ? 'desktop_linux' : null
 }
 
 export const SUPABASE_FOUNDATION_MODES = [
-  'foundation-mac',
   'foundation-desktop',
   'foundation-backend-desktop',
   'foundation-local',

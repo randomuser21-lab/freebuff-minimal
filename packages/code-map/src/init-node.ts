@@ -28,9 +28,7 @@ const WASM_DOWNLOAD_URLS = [
  *
  * Path-based fallback for environments that can't pre-load the wasm bytes (e.g.
  * external SDK consumers using a custom layout). The CLI binary instead pre-loads
- * bytes onto `globalThis.__CODEBUFF_TREE_SITTER_WASM_BINARY__` because Windows
- * bunfs paths (`B:\~BUN\root\...`) round-trip inconsistently through
- * `fs.existsSync` even when `fs.readFileSync` succeeds.
+ * bytes onto `globalThis.__CODEBUFF_TREE_SITTER_WASM_BINARY__`.
  *
  * Stored on `process.env` (not a module-level var) so the value reaches every
  * copy of this module — the SDK pre-built bundle inlines its own copy of
@@ -99,10 +97,7 @@ function downloadWasmTo(targetPath: string): string | null {
 
 function resolveTreeSitterWasm(scriptDir: string): string {
   // Only return paths that fs.existsSync confirms — emscripten will
-  // fs.readFile whatever we hand it, and bunfs internal paths (the
-  // `B:\~BUN\root\...` form on Windows) ENOENT under that read even
-  // though they look right. An earlier `isBunEmbeddedPath` shortcut
-  // assumed those paths were readable; they aren't.
+  // fs.readFile whatever we hand it.
 
   const override = process.env[TREE_SITTER_WASM_ENV_VAR]
   if (override && fs.existsSync(override)) {
@@ -114,14 +109,12 @@ function resolveTreeSitterWasm(scriptDir: string): string {
     return scriptDirFallback
   }
 
-  // Sibling file next to the running binary. The CLI ships
-  // tree-sitter.wasm alongside `freebuff.exe` / `codebuff.exe` because
-  // bun --compile asset embedding was unreliable on Windows. We do this
-  // lookup *here* (not in pre-init) on purpose: inside a bun --compile
-  // binary on Windows, `process.execPath` returns the bunfs internal
-  // path during early module evaluation and only switches to the disk
-  // path later. emscripten calls this locateFile callback during
-  // Parser.init's async work, by which time execPath has stabilized.
+  // Sibling file next to the running binary. We do this lookup *here* (not in
+  // pre-init) on purpose: inside a bun --compile binary, `process.execPath`
+  // can still be the bunfs internal path during early module evaluation and
+  // only switches to the disk path later. emscripten calls this locateFile
+  // callback during Parser.init's async work, by which time execPath has
+  // stabilized.
   try {
     const siblingDir = path.dirname(process.execPath)
     const sibling = path.join(siblingDir, 'tree-sitter.wasm')

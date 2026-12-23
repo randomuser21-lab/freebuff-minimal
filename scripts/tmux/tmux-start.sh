@@ -187,7 +187,7 @@ output_success() {
 
 # Check if tmux is available
 if ! command -v tmux &> /dev/null; then
-    output_error "tmux not found. Install with: brew install tmux (macOS) or apt-get install tmux (Ubuntu)"
+    output_error "tmux not found. Install with: sudo apt-get install tmux (Ubuntu)"
     exit 1
 fi
 

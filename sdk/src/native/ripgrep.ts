@@ -7,20 +7,13 @@ import { getSdkEnv } from '../env'
 import type { SdkEnv } from '../types/env'
 
 const PLATFORM_DIRS: Record<string, string> = {
-  'darwin-arm64': 'arm64-darwin',
-  'darwin-x64': 'x64-darwin',
   'linux-arm64': 'arm64-linux',
   'linux-x64': 'x64-linux',
-  'win32-arm64': 'arm64-win32',
-  'win32-x64': 'x64-win32',
 }
 
-export function ripgrepPlatformDir(
-  platform: NodeJS.Platform = process.platform,
-  arch: string = process.arch,
-): string {
-  const platformDir = PLATFORM_DIRS[`${platform}-${arch}`]
-  if (!platformDir) throw new Error(`Unsupported platform: ${platform}-${arch}`)
+export function ripgrepPlatformDir(arch: string = process.arch): string {
+  const platformDir = PLATFORM_DIRS[`linux-${arch}`]
+  if (!platformDir) throw new Error(`Unsupported platform: linux-${arch}`)
   return platformDir
 }
 
@@ -38,11 +31,9 @@ export function getBundledRgPath(
     return env.CODEBUFF_RG_PATH
   }
 
-  const platform = process.platform
   const arch = process.arch
-  const platformDir = ripgrepPlatformDir(platform, arch)
-
-  const binaryName = platform === 'win32' ? 'rg.exe' : 'rg'
+  const platformDir = ripgrepPlatformDir(arch)
+  const binaryName = 'rg'
 
   // Try to find the bundled binary relative to this module
   let vendorPath: string | undefined
@@ -137,7 +128,7 @@ export function getBundledRgPath(
 
   // No fallback available - bundled binaries are required
   throw new Error(
-    `Ripgrep binary not found for ${platform}-${arch}. ` +
+    `Ripgrep binary not found for linux-${arch}. ` +
       `Expected at: ${vendorPath} or ${distVendorPath}. ` +
       `Please run 'npm run fetch-ripgrep' or set CODEBUFF_RG_PATH environment variable.`,
   )

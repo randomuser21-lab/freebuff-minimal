@@ -4,8 +4,6 @@ export const FREEBUCKS_TIMEZONE_HEADER = 'x-fb-timezone'
 export type FreebucksTimeZoneRuntime = {
   /** The zone the runtime resolved (`Intl…resolvedOptions().timeZone`). */
   zone: string | undefined
-  /** `process.platform`, when there is one (absent in a browser). */
-  platform?: string
   /** The process environment, when there is one (absent in a browser). */
   env?: Record<string, string | undefined>
 }
@@ -42,8 +40,8 @@ const ETC_OFFSET_ZONE = /^Etc\/GMT[+-]\d{1,2}$/
  * (`Etc/GMT±N`, `Etc/Unknown`). The server never lets one replace a named
  * zone on an existing schedule (`observeFreebucksDay`): released clients
  * that predate `freebucksDeviceTimeZone`, and every browser (which has no
- * `process` to tell a remote host or Windows from anything else), still
- * report them next to the user's real zone.
+ * `process` to tell a remote host from anything else), still report them next
+ * to the user's real zone.
  */
 export function isNonGeographicFreebucksTimeZone(zone: string): boolean {
   return isUtcZone(zone) || zone.startsWith('Etc/')
@@ -77,10 +75,6 @@ function isRemoteHost(env: Record<string, string | undefined>): boolean {
  *   like `GMT-1`, `:/etc/localtime`, a misspelled name), whatever the OS zone is.
  * - UTC on a remote host (SSH, Codespaces, dev containers): a server's
  *   default, not the zone of the person at the keyboard.
- * - `Etc/GMT±N` on Windows: ICU's answer when "Adjust for daylight saving
- *   time automatically" is off, a fixed offset in place of the named zone
- *   (Europe/Budapest becomes `Etc/GMT-1`). It disagrees with the named zone
- *   the same user's other devices (WSL, a browser, a Mac) report.
  *
  * Never falls back to UTC: unknown is omitted.
  */
@@ -97,7 +91,6 @@ export function freebucksDeviceTimeZone(
     if (tzSet && !isUtcZone(tz)) return null
     if (isRemoteHost(env)) return null
   }
-  if (runtime.platform === 'win32' && ETC_OFFSET_ZONE.test(zone)) return null
   return zone
 }
 
@@ -111,12 +104,11 @@ function currentRuntime(): FreebucksTimeZoneRuntime {
   const proc = (
     globalThis as {
       process?: {
-        platform?: string
         env?: Record<string, string | undefined>
       }
     }
   ).process
-  return { zone, platform: proc?.platform, env: proc?.env }
+  return { zone, env: proc?.env }
 }
 
 /** Evaluate on every request so travelling does not require an app restart. */

@@ -118,17 +118,14 @@ describe('runSponsoredInstallTool', () => {
     await runSponsoredInstallTool(tooluv.deps, { ecosystem: 'pypi', name: 'requests' })
     expect(tooluv.ran).toEqual(['uv add --no-build requests==2.32.3'])
 
-    const win = harness(
-      { 'api/.venv/pyvenv.cfg': '', 'api/.venv/Scripts': '' },
-      pypi,
-    )
-    await runSponsoredInstallTool(win.deps, {
+    const subfolder = harness({ 'api/.venv/pyvenv.cfg': '' }, pypi)
+    await runSponsoredInstallTool(subfolder.deps, {
       ecosystem: 'pypi',
       name: 'requests',
       dir: 'api',
     })
-    expect(win.ran).toEqual([
-      './api/.venv/Scripts/python.exe -m pip install --only-binary=:all: requests==2.32.3',
+    expect(subfolder.ran).toEqual([
+      './api/.venv/bin/python -m pip install --only-binary=:all: requests==2.32.3',
     ])
 
     const venv = harness({ '.venv/pyvenv.cfg': '' }, pypi)

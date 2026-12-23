@@ -10,10 +10,9 @@
  * stays the plain one: a browser on another machine never reaches this
  * server, so it keeps the network rule and the button.
  *
- * Only where the browser the CLI opens runs on this machine: macOS and
- * Windows, outside SSH and cloud IDEs. Linux is left out on purpose for now:
- * containers, WSL and forwarded X sessions open a browser that cannot reach
- * this loopback, and a failed launch would hide the login page.
+ * Linux is left out on purpose for now: containers, forwarded X sessions and
+ * remote shells open a browser that cannot reach this loopback, and a failed
+ * launch would hide the login page.
  */
 import { randomBytes } from 'node:crypto'
 
@@ -44,7 +43,7 @@ export function loginLoopbackSupported(
   env: CliEnv,
   platform: NodeJS.Platform,
 ): boolean {
-  if (platform !== 'darwin' && platform !== 'win32') return false
+  if (platform !== 'linux') return false
   if (env.SSH_CONNECTION || env.SSH_CLIENT || env.SSH_TTY) return false
   return cloudIdeOf(env) === 'none'
 }

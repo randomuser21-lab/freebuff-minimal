@@ -269,9 +269,9 @@ export const SponsoredProposalBlock: React.FC<{
   const openAdvertiser = sponsoredProposalAction(view, 'open-advertiser')
   const answered = block.answered === true
   const busy = block.busy === true
-  // The refusal sentence, shown only where an Accept would otherwise be: a
-  // terminal that explained the Windows containment story on a `failed` card
-  // would be answering a question nobody asked.
+  // The refusal sentence, shown only where an Accept would otherwise be: an
+  // unavailable-card explanation on a `failed` card would answer a question
+  // nobody asked.
   const unavailable =
     view.state === 'offered' && !canRun ? sponsoredCliUnavailableCopy() : null
   const namelessOffer =
@@ -755,7 +755,7 @@ export function hintMode(
  * the span where the dock owns the keyboard, and the hint says so.
  *
  * IT NAMES ACCEPT only where there is one: `acceptable` is false on a machine
- * that cannot contain a run, so a Windows card never says the word.
+ * that cannot contain a run, so an unavailable card never says the word.
  */
 export function hintFor(mode: ProposalHintMode, width = Infinity): string {
   // KEPT SHORT ON PURPOSE. `inner` is the content width less the border, but

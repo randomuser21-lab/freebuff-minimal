@@ -1,4 +1,4 @@
-const { spawn, spawnSync } = require('child_process')
+const { spawn } = require('child_process')
 const { existsSync, readFileSync, rmSync } = require('fs')
 const { tmpdir } = require('os')
 const { join } = require('path')
@@ -47,13 +47,7 @@ if (mode === 'launch') {
   const forceKill = (child) => {
     if (!child.pid || child.exitCode !== null) return
     try {
-      if (process.platform === 'win32') {
-        spawnSync('taskkill', ['/PID', String(child.pid), '/F'], {
-          stdio: 'ignore',
-        })
-      } else {
-        child.kill('SIGKILL')
-      }
+      child.kill('SIGKILL')
     } catch {}
   }
 
@@ -137,24 +131,7 @@ if (mode === 'launch') {
     if (launcherKillRequested) return
     if (existsSync(rendererReadyMarkerPath)) {
       launcherKillRequested = true
-      if (process.platform === 'win32') {
-        const result = spawnSync(
-          'taskkill',
-          ['/PID', String(launcher.pid), '/F'],
-          { stdio: 'inherit' },
-        )
-        if (result.error || result.status !== 0) {
-          forceKill(cli)
-          removeMarkers()
-          console.error(
-            'failed to kill launcher fixture:',
-            result.error ?? `taskkill exited ${result.status}`,
-          )
-          process.exit(5)
-        }
-      } else {
-        launcher.kill('SIGKILL')
-      }
+      launcher.kill('SIGKILL')
       // The survival clock starts now — the launcher is dead, and the CLI's
       // 500ms PID poll should notice within a cycle or two. Anchoring this at
       // fixture start instead meant a slow bun boot consumed the whole window.

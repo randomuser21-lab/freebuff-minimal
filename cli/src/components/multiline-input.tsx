@@ -625,7 +625,7 @@ export const MultilineInput = forwardRef<
       const hasBackslashBeforeCursor =
         currentCursor > 0 && currentValue[currentCursor - 1] === '\\'
 
-      // Plain Enter: no modifiers, sequence is '\r' (macOS) or '\n' (Linux)
+      // Plain Enter: no modifiers, sequence is '\r' or '\n'
       const isPlainEnter =
         isEnterKey &&
         !key.shift &&

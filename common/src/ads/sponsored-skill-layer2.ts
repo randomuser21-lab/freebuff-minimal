@@ -348,7 +348,7 @@ export function compileLayer2Skill(
   // Format 1 has no fit block, so `frameworks` must be non-empty even for a
   // Python-only skill; it is informational there, like the archil skill's.
   const requirements: SponsoredSkill['requirements'] = {
-    os: ['darwin', 'linux', 'win32'],
+    os: ['linux'],
     runtimes: [
       // Native HTTP skills have no packages; retain a valid informational runtime.
       ...(npm.length || !pypi.length ? [{ name: 'node' as const }] : []),

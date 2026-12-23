@@ -11,7 +11,6 @@ import {
   readProcessInfo,
   zoneFromZoneinfo,
   containerOf,
-  isWsl,
   virtualizationOf,
   type MachineFacts,
 } from '../client-environment'
@@ -29,8 +28,8 @@ const noCi: CiEnv = {
 
 describe('bucketTerminalProgram', () => {
   test('maps known programs and never passes free text through', () => {
-    expect(bucketTerminalProgram('iTerm.app')).toBe('iterm')
-    expect(bucketTerminalProgram('Apple_Terminal')).toBe('apple_terminal')
+    expect(bucketTerminalProgram('ghostty')).toBe('ghostty')
+    expect(bucketTerminalProgram('wezterm')).toBe('wezterm')
     expect(bucketTerminalProgram('vscode')).toBe('vscode')
     expect(bucketTerminalProgram('WarpTerminal')).toBe('warp')
     expect(bucketTerminalProgram(undefined)).toBe('none')
@@ -47,7 +46,7 @@ describe('bucketProcessName', () => {
     ['tmux: server', 'mux'],
     ['/usr/sbin/sshd', 'sshd'],
     ['sshd-session', 'sshd'],
-    ['/Applications/iTerm.app/Contents/MacOS/iTerm2', 'terminal'],
+    ['/usr/bin/gnome-terminal', 'terminal'],
     ['gnome-terminal-', 'terminal'],
     ['Code Helper (Plugin)', 'editor'],
     ['node', 'node'],
@@ -71,10 +70,9 @@ describe('lookupProcessAncestry', () => {
     const ancestry = await lookupProcessAncestry({
       ppid: 10,
       launcherPid: undefined,
-      platform: 'darwin',
       read: fakeTable({
         10: { ppid: 20, name: '-zsh' },
-        20: { ppid: 1, name: 'iTerm2' },
+        20: { ppid: 1, name: 'gnome-terminal' },
       }),
     })
     expect(ancestry).toEqual({
@@ -88,7 +86,6 @@ describe('lookupProcessAncestry', () => {
     const ancestry = await lookupProcessAncestry({
       ppid: 10,
       launcherPid: '10',
-      platform: 'linux',
       read: fakeTable({
         10: { ppid: 20, name: 'node' },
         20: { ppid: 30, name: 'python3' },
@@ -106,7 +103,6 @@ describe('lookupProcessAncestry', () => {
     const ancestry = await lookupProcessAncestry({
       ppid: 10,
       launcherPid: '99',
-      platform: 'linux',
       read: fakeTable({ 10: { ppid: 20, name: 'node' } }),
     })
     expect(ancestry.launcher).toBe(false)
@@ -118,7 +114,6 @@ describe('lookupProcessAncestry', () => {
     const ancestry = await lookupProcessAncestry({
       ppid: 10,
       launcherPid: undefined,
-      platform: 'darwin',
       read: async () => {
         throw new Error('ps: not found')
       },
@@ -134,33 +129,11 @@ describe('lookupProcessAncestry', () => {
     const ancestry = await lookupProcessAncestry({
       ppid: 10,
       launcherPid: undefined,
-      platform: 'darwin',
       read: async () => null,
     })
     expect(ancestry.parent).toBe('unknown')
   })
 
-  test('Windows is not looked up', async () => {
-    let calls = 0
-    const ancestry = await lookupProcessAncestry({
-      ppid: 10,
-      launcherPid: undefined,
-      platform: 'win32',
-      read: async () => {
-        calls++
-        return null
-      },
-    })
-    expect(calls).toBe(0)
-    expect(ancestry).toEqual({
-      launcher: false,
-      parent: 'na',
-      grandparent: 'na',
-    })
-  })
-})
-
-describe('readProcessInfo', () => {
   test('never throws, and rejects nonsense pids without spawning', async () => {
     expect(await readProcessInfo(-1)).toBeNull()
     expect(await readProcessInfo(Number.NaN)).toBeNull()
@@ -176,7 +149,7 @@ describe('formatClientEnvironment', () => {
     const out = formatClientEnvironment(
       {
         env: createTestCliEnv({
-          TERM_PROGRAM: 'iTerm.app',
+          TERM_PROGRAM: 'ghostty',
           TERM: 'xterm-256color',
           COLORTERM: 'truecolor',
           SSH_TTY: undefined,
@@ -192,7 +165,7 @@ describe('formatClientEnvironment', () => {
       'yes',
     )
     expect(out).toBe(
-      'v1;in=1;out=1;tp=iterm;term=1;ct=1;sz=120x40;ci=0;ssh=0;l=1;p=shell;g=terminal;osc=1;tzo=0;px=none;tls=1;ca=0;cde=none;ctr=unk;vm=unk;wsl=0',
+      'v1;in=1;out=1;tp=ghostty;term=1;ct=1;sz=120x40;ci=0;ssh=0;l=1;p=shell;g=terminal;osc=1;tzo=0;px=none;tls=1;ca=0;cde=none;ctr=unk;vm=unk',
     )
     // No raw environment value survives.
     expect(out).not.toContain('xterm')
@@ -218,7 +191,7 @@ describe('formatClientEnvironment', () => {
       'na',
     )
     expect(out).toBe(
-      'v1;in=0;out=0;tp=none;term=0;ct=0;sz=0x0;ci=1;ssh=1;l=0;p=unknown;g=unknown;osc=na;tzo=0;px=none;tls=1;ca=0;cde=none;ctr=unk;vm=unk;wsl=0',
+      'v1;in=0;out=0;tp=none;term=0;ct=0;sz=0x0;ci=1;ssh=1;l=0;p=unknown;g=unknown;osc=na;tzo=0;px=none;tls=1;ca=0;cde=none;ctr=unk;vm=unk',
     )
     expect(out).not.toContain('1.2.3.4')
   })
@@ -264,7 +237,7 @@ describe('formatClientEnvironment', () => {
       grandparent: 'terminal',
     } as const
     const out = formatClientEnvironment(inputs, ancestry, 'yes', 'Asia/Kolkata')
-    expect(out.endsWith(';tzo=1;px=loopback;tls=0;ca=1;cde=none;ctr=unk;vm=unk;wsl=0;stz=Asia/Kolkata')).toBe(
+    expect(out.endsWith(';tzo=1;px=loopback;tls=0;ca=1;cde=none;ctr=unk;vm=unk;stz=Asia/Kolkata')).toBe(
       true,
     )
     expect(out).not.toContain('18080')
@@ -358,10 +331,4 @@ describe('machine facts (2026-11-11)', () => {
     expect(virtualizationOf(null)).toBe('na')
   })
 
-  test('WSL from its env var or the kernel line', () => {
-    const env = createTestCliEnv()
-    expect(isWsl(env, facts({}))).toBe(false)
-    expect(isWsl(env, facts({ procVersion: 'Linux version 5.15.153.1-microsoft-standard-WSL2' }))).toBe(true)
-    expect(isWsl(createTestCliEnv({ WSL_DISTRO_NAME: 'Ubuntu' }), null)).toBe(true)
-  })
 })

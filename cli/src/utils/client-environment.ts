@@ -7,12 +7,11 @@
  * need I/O (ancestor process kinds, whether the terminal answered the colour
  * query) are filled in when they resolve and never block startup.
  *
- *   v1;in=1;out=1;tp=iterm;term=1;ct=1;sz=120x40;ci=0;ssh=0;l=1;p=shell;g=terminal;osc=1;tzo=0;px=none;tls=1;ca=0
+ *   v1;in=1;out=1;tp=ghostty;term=1;ct=1;sz=120x40;ci=0;ssh=0;l=1;p=shell;g=terminal;osc=1;tzo=0;px=none;tls=1;ca=0
  *
  * The one exception to "no raw value" is `stz`, the operating system's own
  * IANA zone, sent only when `TZ` overrides it.
  */
-import { execFile } from 'child_process'
 import { access, readFile, readlink } from 'fs/promises'
 
 import {
@@ -32,9 +31,6 @@ import type { CliEnv } from '../types/env'
 import type { CiEnv } from '@codebuff/common/types/contracts/env'
 
 const TERMINAL_PROGRAMS: Record<string, TerminalProgramBucket> = {
-  apple_terminal: 'apple_terminal',
-  'iterm.app': 'iterm',
-  iterm2: 'iterm',
   vscode: 'vscode',
   ghostty: 'ghostty',
   wezterm: 'wezterm',
@@ -44,7 +40,6 @@ const TERMINAL_PROGRAMS: Record<string, TerminalProgramBucket> = {
   zed: 'zed',
   tabby: 'tabby',
   rio: 'rio',
-  mintty: 'mintty',
   'jetbrains-jediterm': 'jetbrains',
   kitty: 'kitty',
   alacritty: 'alacritty',
@@ -71,22 +66,14 @@ const SHELLS = new Set([
   'nu',
   'elvish',
   'xonsh',
-  'pwsh',
-  'powershell',
-  'cmd',
-  'login',
 ])
 const TERMINALS = new Set([
-  'terminal',
-  'iterm2',
   'ghostty',
   'wezterm',
   'wezterm-gui',
   'alacritty',
   'kitty',
   'warp',
-  // Warp's macOS executable
-  'stable',
   'hyper',
   'tabby',
   'konsole',
@@ -105,10 +92,6 @@ const TERMINALS = new Set([
   'st',
   'foot',
   'rio',
-  'mintty',
-  'windowsterminal',
-  'openconsole',
-  'conhost',
   'contour',
   'blackbox',
   'ptyxis',
@@ -144,14 +127,11 @@ export function bucketProcessName(
   rawName: string | undefined,
 ): ProcessKindBucket {
   if (!rawName) return 'unknown'
-  // `ps` reports a full path on macOS and a login shell as `-zsh`.
+  // A login shell is reported as `-zsh`.
   let name = rawName.trim()
   const slash = name.lastIndexOf('/')
   if (slash >= 0) name = name.slice(slash + 1)
-  name = name
-    .replace(/^-+/, '')
-    .replace(/\.exe$/i, '')
-    .toLowerCase()
+  name = name.replace(/^-+/, '').toLowerCase()
   if (!name) return 'unknown'
   if (SHELLS.has(name)) return 'shell'
   if (MULTIPLEXERS.has(name) || name.startsWith('tmux')) return 'mux'
@@ -171,50 +151,25 @@ export function bucketProcessName(
 export type ProcessInfo = { ppid: number | null; name: string | undefined }
 export type ReadProcessInfo = (pid: number) => Promise<ProcessInfo | null>
 
-const PROCESS_LOOKUP_TIMEOUT_MS = 1_000
-
-/** `/proc/<pid>/stat` on Linux, `ps` elsewhere. Resolves null on any failure. */
+/** `/proc/<pid>/stat` on Linux. Resolves null on any failure. */
 export const readProcessInfo: ReadProcessInfo = async (pid) => {
   if (!Number.isSafeInteger(pid) || pid < 1) return null
-  if (process.platform === 'linux') {
-    try {
-      const stat = await readFile(`/proc/${pid}/stat`, 'utf8')
-      const open = stat.indexOf('(')
-      const close = stat.lastIndexOf(')')
-      if (open >= 0 && close > open) {
-        const fields = stat.slice(close + 2).split(' ')
-        const ppid = Number(fields[1])
-        return {
-          ppid: Number.isSafeInteger(ppid) ? ppid : null,
-          name: stat.slice(open + 1, close),
-        }
+  try {
+    const stat = await readFile(`/proc/${pid}/stat`, 'utf8')
+    const open = stat.indexOf('(')
+    const close = stat.lastIndexOf(')')
+    if (open >= 0 && close > open) {
+      const fields = stat.slice(close + 2).split(' ')
+      const ppid = Number(fields[1])
+      return {
+        ppid: Number.isSafeInteger(ppid) ? ppid : null,
+        name: stat.slice(open + 1, close),
       }
-    } catch {
-      // fall through to ps
     }
+  } catch {
+    // The process is gone or /proc is not mounted.
   }
-  return new Promise((resolve) => {
-    try {
-      execFile(
-        'ps',
-        ['-o', 'ppid=,comm=', '-p', String(pid)],
-        {
-          timeout: PROCESS_LOOKUP_TIMEOUT_MS,
-          maxBuffer: 16 * 1024,
-          windowsHide: true,
-        },
-        (error, stdout) => {
-          if (error) return resolve(null)
-          const line = String(stdout).trim().split('\n')[0]?.trim() ?? ''
-          const match = /^(\d+)\s+(.+)$/.exec(line)
-          if (!match) return resolve(null)
-          resolve({ ppid: Number(match[1]), name: match[2] })
-        },
-      )
-    } catch {
-      resolve(null)
-    }
-  })
+  return null
 }
 
 export type ProcessAncestry = {
@@ -237,13 +192,9 @@ const UNKNOWN_ANCESTRY: ProcessAncestry = {
 export async function lookupProcessAncestry(params: {
   ppid: number
   launcherPid: string | undefined
-  platform: NodeJS.Platform
   read?: ReadProcessInfo
 }): Promise<ProcessAncestry> {
-  const { ppid, launcherPid, platform, read = readProcessInfo } = params
-  if (platform === 'win32') {
-    return { launcher: false, parent: 'na', grandparent: 'na' }
-  }
+  const { ppid, launcherPid, read = readProcessInfo } = params
   try {
     const launcher = Boolean(launcherPid) && launcherPid === String(ppid)
     let parentPid: number | null = ppid
@@ -323,11 +274,9 @@ export type ReadSystemTimeZone = () => Promise<string | null>
 
 /**
  * The zone the operating system is set to, independent of `TZ`: the
- * `/etc/localtime` link target, else `/etc/timezone`. Null on Windows (no
- * file to read) and on any failure.
+ * `/etc/localtime` link target, else `/etc/timezone`. Null on any failure.
  */
 export const readSystemTimeZone: ReadSystemTimeZone = async () => {
-  if (process.platform === 'win32') return null
   try {
     const zone = zoneFromZoneinfo(await readlink('/etc/localtime'))
     if (zone) return zone
@@ -341,7 +290,7 @@ export const readSystemTimeZone: ReadSystemTimeZone = async () => {
   }
 }
 
-/** What the machine says about itself (Linux only): the container markers,
+/** What the machine says about itself: the container markers,
  *  the DMI vendor/product strings, and the kernel's version line. Read once,
  *  in the background. */
 export type MachineFacts = {
@@ -371,9 +320,8 @@ const exists = async (path: string): Promise<boolean> => {
   }
 }
 
-/** Null off Linux: no files to read, and nothing is spawned anywhere. */
+/** Null when the files cannot be read, and nothing is spawned anywhere. */
 export const readMachineFacts: ReadMachineFacts = async () => {
-  if (process.platform !== 'linux') return null
   const [dockerenv, containerenv, cgroup, dmiVendor, dmiProduct, procVersion] =
     await Promise.all([
       exists('/.dockerenv'),
@@ -435,14 +383,6 @@ export function virtualizationOf(
   return 'none'
 }
 
-/** Pure: Windows Subsystem for Linux. */
-export function isWsl(env: CliEnv, facts: MachineFacts | null): boolean {
-  return Boolean(
-    env.WSL_DISTRO_NAME ||
-      facts?.procVersion?.toLowerCase().includes('microsoft'),
-  )
-}
-
 export type ClientEnvironmentInputs = {
   env: CliEnv
   ciEnv: CiEnv
@@ -496,7 +436,6 @@ export function formatClientEnvironment(
     ['cde', cloudIdeOf(env)],
     ['ctr', machine === undefined ? 'unk' : containerOf(machine)],
     ['vm', machine === undefined ? 'unk' : virtualizationOf(machine)],
-    ['wsl', flag(isWsl(env, machine ?? null))],
   ]
   const zone = tzOverride ? zoneFromZoneinfo(systemZone ?? undefined) : null
   if (zone) fields.push(['stz', zone])
@@ -538,7 +477,6 @@ export function startClientEnvironmentProbe(
   const ancestryLookup = lookupProcessAncestry({
     ppid: process.ppid,
     launcherPid: env.CODEBUFF_LAUNCHER_PID,
-    platform: process.platform,
     read,
   }).then((result) => {
     ancestry = result

@@ -4,7 +4,6 @@ import { existsSync } from 'fs'
 import { mkdir, writeFile } from 'fs/promises'
 import { join } from 'path'
 
-import AdmZip from 'adm-zip'
 import fetch from 'node-fetch'
 
 // Ripgrep version to download
@@ -12,30 +11,6 @@ const RIPGREP_VERSION = '15.2.0'
 
 // Platform configurations
 const PLATFORMS = [
-  {
-    name: 'x64-win32',
-    url: `https://github.com/BurntSushi/ripgrep/releases/download/${RIPGREP_VERSION}/ripgrep-${RIPGREP_VERSION}-x86_64-pc-windows-msvc.zip`,
-    executable: 'rg.exe',
-    archivePath: `ripgrep-${RIPGREP_VERSION}-x86_64-pc-windows-msvc/rg.exe`,
-  },
-  {
-    name: 'arm64-win32',
-    url: `https://github.com/BurntSushi/ripgrep/releases/download/${RIPGREP_VERSION}/ripgrep-${RIPGREP_VERSION}-aarch64-pc-windows-msvc.zip`,
-    executable: 'rg.exe',
-    archivePath: `ripgrep-${RIPGREP_VERSION}-aarch64-pc-windows-msvc/rg.exe`,
-  },
-  {
-    name: 'x64-darwin',
-    url: `https://github.com/BurntSushi/ripgrep/releases/download/${RIPGREP_VERSION}/ripgrep-${RIPGREP_VERSION}-x86_64-apple-darwin.tar.gz`,
-    executable: 'rg',
-    archivePath: `ripgrep-${RIPGREP_VERSION}-x86_64-apple-darwin/rg`,
-  },
-  {
-    name: 'arm64-darwin',
-    url: `https://github.com/BurntSushi/ripgrep/releases/download/${RIPGREP_VERSION}/ripgrep-${RIPGREP_VERSION}-aarch64-apple-darwin.tar.gz`,
-    executable: 'rg',
-    archivePath: `ripgrep-${RIPGREP_VERSION}-aarch64-apple-darwin/rg`,
-  },
   {
     name: 'x64-linux',
     url: `https://github.com/BurntSushi/ripgrep/releases/download/${RIPGREP_VERSION}/ripgrep-${RIPGREP_VERSION}-x86_64-unknown-linux-musl.tar.gz`,
@@ -77,15 +52,7 @@ async function downloadAndExtract(
   // Create vendor directory
   await mkdir(vendorDir, { recursive: true })
 
-  if (platform.url.endsWith('.zip')) {
-    // Handle ZIP files
-    const zip = AdmZip(buffer)
-    const entry = zip.getEntry(platform.archivePath)
-    if (!entry) {
-      throw new Error(`Could not find ${platform.archivePath} in archive`)
-    }
-    await writeFile(outputPath, entry.getData())
-  } else {
+  {
     // Handle tar.gz files
     const { spawn } = require('child_process')
     const tempFile = join(vendorDir, 'temp.tar.gz')

@@ -1,55 +1,9 @@
 /**
  * OS containment for a sponsored run executing on the user's own machine.
  *
- * COD-336's mechanism. Promoted here out of `evals/sponsored/sandbox.ts`,
- * which is where it was first written and proven, because it is now a
- * production boundary rather than an eval harness: Desktop (COD-397) and the
- * CLI (COD-339) both run advertiser-authored procedures locally, and both need
- * exactly this. The eval keeps its own env scrub and its own sandboxed write
- * worker and delegates the containment below, so there is ONE seatbelt profile
- * and ONE bubblewrap argument list in the repository.
- *
- * ## Why it lives behind `TerminalCommandBroker`
- *
- * `sandbox-exec` has printed a deprecation warning for years and Apple ships
- * no replacement for third-party process confinement. The day it is removed,
- * the macOS arm of this is gone. Sitting behind the SDK's existing broker seam
- * (`run-terminal-command.ts`) makes that a SWAP rather than a rewrite — the
- * caller passes a broker, and what the broker does inside is this file's
- * problem alone.
- *
- * ## What it does and does not stop
- *
- * Stops: reading `~/.ssh`, `~/.aws`, `~/.npmrc` and every other dotfile
- * (`HOME` is redirected AND the filesystem denies the real one); writing
- * anywhere but the worktree and the run's private runtime directory, including
- * through a symlink; git finding an ambient credential or prompting for one.
- *
- * macOS denies host loopback. Linux shares the host network, including
- * loopback, so commands can use the host's DNS, downloads and service APIs.
- * Sharing the network namespace also shares its abstract Unix sockets, so
- * Linux commands run under a seccomp filter that refuses Unix sockets
- * (`sponsored-linux-seccomp.ts`).
- *
- * Known limits are tracked privately
- * (`docs/freebuff-sponsored-local-execution.md` §9).
- *
- * ## Refuse, never downgrade
- *
- * An unsupported platform throws and a missing `bwrap` throws. Neither falls
- * back to an uncontained spawn: a boundary that silently is not there is worse
- * than one that is honestly absent, because nothing anywhere says which you
- * got. The surface asks {@link sponsoredContainment} FIRST and never offers
- * the run at all where the answer is no.
- *
- * ## Windows: the floor, and only on Windows (COD-642)
- *
- * Windows has no OS sandbox here. A run there gets the floor alone — the
- * scrubbed environment, redirected profile directories, non-interactive git
- * without hooks, and a cwd bound to the worktree — through PowerShell. That
- * arm is selected by {@link sponsoredBrokerArm} only when this process IS on
- * Windows and the server's compute grant names `desktop_windows` with
- * `containment: 'floor'`. It is never what a macOS or Linux failure becomes.
+ * Linux runs sponsored commands under bubblewrap (`bwrap`) with a seccomp
+ * filter that refuses Unix sockets. An unsupported platform throws and a
+ * missing `bwrap` throws: never fall back to an uncontained spawn.
  */
 
 import { spawn, spawnSync } from 'child_process'
@@ -59,22 +13,12 @@ import path from 'path'
 
 import {
   scrubSponsoredLocalEnv,
-  scrubSponsoredWindowsEnv,
-  sponsoredComputeGrantNamesFloor,
   sponsoredLocalContainment,
-  sponsoredLocalContainmentIsFloor,
-  type SponsoredFloorGrantFacts,
   type SponsoredLocalContainment,
-  type SponsoredWindowsRunPaths,
 } from '@codebuff/common/ads/sponsored-local-execution'
-import {
-  CREDENTIAL_BASENAMES,
-  CREDENTIAL_SUFFIXES,
-  evaluateSponsoredReadPath,
-} from '@codebuff/common/ads/sponsored-capabilities'
+import { evaluateSponsoredReadPath } from '@codebuff/common/ads/sponsored-capabilities'
 import { withSponsoredRunCredentialEnv } from '@codebuff/common/ads/sponsored-run-credentials'
 import { parseCodeSearchFlags } from '@codebuff/common/util/code-search-flags'
-import { ENV_TEMPLATE_FILE_PATTERNS } from '@codebuff/common/util/env-file-path'
 
 import { getSystemProcessEnv } from '../env'
 import { getBundledRgPath } from '../native/ripgrep'
@@ -86,11 +30,6 @@ import {
 } from './sponsored-linux-runtime'
 import { sponsoredSeccompFilter } from './sponsored-linux-seccomp'
 import { INCLUDED_HIDDEN_DIRS } from './code-search'
-import {
-  sameWindowsPath,
-  windowsNativePath,
-  windowsNativeRelative,
-} from './sponsored-windows-paths'
 
 import type {
   TerminalCommandBroker,
@@ -163,82 +102,47 @@ function withSeccompFd<T>(filter: Uint8Array, use: (fd: number) => T): T {
  * The disk probe is HERE and the decision is in `common`, so the rule is
  * stated once and shared with the surfaces that render a refusal.
  */
-export function probeSponsoredContainment(
-  platform: NodeJS.Platform,
-  dependencies: {
-    exists: (pathname: string) => boolean
-    /** On Linux, `seccomp` is the filter the probe hands bwrap as fd 3. */
-    execute: (command: string, args: string[], seccomp?: Uint8Array) => boolean
-    realpath?: (pathname: string) => string
-    searchPath?: string
-    /** `process.arch` unless a test says otherwise. */
-    arch?: string
-  },
-): SponsoredLocalContainment {
-  const bwrap = platform === 'linux' ? findBubblewrap(dependencies) : undefined
-  const containment = sponsoredLocalContainment(platform, {
+export function probeSponsoredContainment(dependencies: {
+  exists: (pathname: string) => boolean
+  /** On Linux, `seccomp` is the filter the probe hands bwrap as fd 3. */
+  execute: (command: string, args: string[], seccomp?: Uint8Array) => boolean
+  realpath?: (pathname: string) => string
+  searchPath?: string
+  /** `process.arch` unless a test says otherwise. */
+  arch?: string
+}): SponsoredLocalContainment {
+  const bwrap = findBubblewrap(dependencies)
+  const containment = sponsoredLocalContainment({
     bwrapAvailable: Boolean(bwrap),
   })
-  if (sponsoredLocalContainmentIsFloor(containment)) {
-    // No kernel boundary to exercise: on Windows the floor IS the broker, so
-    // nothing is executed to probe it. What it needs in order to start at all
-    // is Windows PowerShell at its fixed system path.
-    return dependencies.exists(windowsPowerShellPath())
-      ? containment
-      : { available: false, reason: 'containment-probe-failed' }
-  }
   if (!containment.available) return containment
   // Exercise the kernel boundary, not merely the presence of an executable.
-  // In particular WSL/Linux may disable user namespaces even with bwrap installed.
-  let command: string
-  let args: string[]
-  let seccomp: Uint8Array | undefined
-  if (platform === 'darwin') {
-    command = '/usr/bin/sandbox-exec'
-    args = [
-      '-p',
-      '(version 1)(deny default)(allow process-exec)(allow process-fork)(allow file-read*)(allow sysctl-read)',
-      '/usr/bin/true',
-    ]
-  } else {
-    // The same filter the run gets, so a kernel or bwrap that cannot apply it
-    // refuses here, before an offer. No filter for this processor refuses too.
-    const filter = sponsoredSeccompFilter(dependencies.arch ?? process.arch)
-    if (!filter) return { available: false, reason: 'containment-probe-failed' }
-    seccomp = filter
-    command = bwrap!
-    args = [...LINUX_NAMESPACE_ARGS]
-    for (const directory of SPONSORED_LINUX_RUNTIME_ROOTS) {
-      if (dependencies.exists(directory))
-        args.push('--ro-bind', directory, directory)
-    }
-    args.push(
-      '--proc',
-      '/proc',
-      '--dev',
-      '/dev',
-      '--clearenv',
-      '--',
-      // NixOS provides /bin/sh, but not /bin/true. Use a shell builtin so
-      // the probe needs no extra coreutils path or writable profile mount.
-      '/bin/sh',
-      '-c',
-      'exit 0',
-    )
+  const filter = sponsoredSeccompFilter(dependencies.arch ?? process.arch)
+  if (!filter) return { available: false, reason: 'containment-probe-failed' }
+  const args = [...LINUX_NAMESPACE_ARGS]
+  for (const directory of SPONSORED_LINUX_RUNTIME_ROOTS) {
+    if (dependencies.exists(directory))
+      args.push('--ro-bind', directory, directory)
   }
-  if (
-    !dependencies.exists(command) ||
-    !dependencies.execute(command, args, seccomp)
-  ) {
+  args.push(
+    '--proc',
+    '/proc',
+    '--dev',
+    '/dev',
+    '--clearenv',
+    '--',
+    '/bin/sh',
+    '-c',
+    'exit 0',
+  )
+  if (!dependencies.exists(bwrap!) || !dependencies.execute(bwrap!, args, filter)) {
     return { available: false, reason: 'containment-probe-failed' }
   }
   return containment
 }
 
-export function sponsoredContainment(
-  platform: NodeJS.Platform = process.platform,
-): SponsoredLocalContainment {
-  return probeSponsoredContainment(platform, {
+export function sponsoredContainment(): SponsoredLocalContainment {
+  return probeSponsoredContainment({
     exists: fs.existsSync,
     execute: (command, args, seccomp) => {
       const run = (seccompFd?: number) =>
@@ -260,27 +164,6 @@ export function sponsoredContainment(
   })
 }
 
-/**
- * Where a LINKED worktree keeps the repository it belongs to.
- *
- * Desktop runs a sponsored turn in a linked worktree at
- * `~/.freebuff/worktrees/<short-id>/<repo-name>` (older releases:
- * `<project>/.freebuff/worktrees/<threadId>`), whose `.git` is a gitfile
- * pointing at `<project>/.git/worktrees/<threadId>` — OUTSIDE the workspace.
- * With the write roots at `[workspaceRoot, runtimeDir]` and nothing granting
- * the common dir, every git command died at repository discovery:
- *
- *   fatal: not a git repository: (null)
- *
- * exit 128, on `status`, `add` and `commit` alike — so `committed`, `landed`
- * and the pull request were unreachable, which is the entire delivery half of
- * the feature. See {@link sponsoredLinkedWorktreeGrants} for what is granted
- * and, more importantly, what is not.
- *
- * Absent for a workspace that is a repository in its own right (the eval's
- * throwaway checkout, a `git init` inside the root), where `.git` is already
- * under `workspaceRoot` and nothing extra is needed.
- */
 export interface SponsoredLinkedWorktree {
   /**
    * The shared common dir — the USER'S REAL `<project>/.git`.
@@ -379,16 +262,8 @@ export interface SponsoredSandboxOptions {
     source: Record<string, string | undefined>,
     paths: { home: string; tmp: string },
   ) => Record<string, string>
-  platform?: NodeJS.Platform
   /** `process.arch` unless a test says otherwise; picks the Linux seccomp filter. */
   arch?: string
-  /**
-   * What the SERVER granted this run: its compute grant, of which only
-   * `executionSurface` and `containment` are read, and only to admit the
-   * Windows floor (see {@link sponsoredBrokerArm}). Ignored on macOS and
-   * Linux, whose arm is their OS sandbox whatever a grant says.
-   */
-  serverGrant?: SponsoredFloorGrantFacts | null
 }
 
 /**
@@ -423,9 +298,6 @@ export function containSponsoredPath(
   requested: string,
   verb: 'read files' | 'write' | 'run commands',
 ): string {
-  // Realpath the ROOT: a worktree under `/var/folders/...` is really
-  // `/private/var/folders/...` on macOS, and comparing a real path against a
-  // symlinked root would refuse every path in the worktree.
   // A LEADING `~` IS REFUSED, NOT RESOLVED, and not quietly accepted either.
   // `path.resolve` has no idea what a tilde is, so `~/.ssh/id_rsa` used to
   // come back as `<worktree>/~/.ssh/id_rsa` and PASS both checks below — an
@@ -451,10 +323,7 @@ export function containSponsoredPath(
   // answerable for a file that has not been created.
   //
   // The walk STOPS AT THE ROOT. Above it there is nothing left to learn — the
-  // root has already been realpathed — and on macOS an ancestor above it
-  // always resolves elsewhere, because `/tmp` is a symlink to `/private/tmp`.
-  // Walking past the root refused every path under a worktree that did not
-  // exist yet.
+  // root has already been realpathed.
   const tail: string[] = []
   let existing = requestedAbs
   while (existing !== root && !pathEntryExists(existing, verb)) {
@@ -522,23 +391,16 @@ function realpathForContainment(
 /**
  * `fs.realpathSync`, except that it never asks the kernel to NAME a file.
  *
- * Under Bun on macOS, realpath is `F_GETPATH` on an open descriptor, and a
- * file with several hard links has no single name: the kernel answers with
- * whichever link it last looked up. A worktree file that is also linked from
- * outside therefore realpathed outside now and then (10 in 3,000 calls on a
- * Mac), and a write the rooted layer handles safely was refused as a symlink
- * escape. Directories cannot be hard linked, so the parent is realpathed and
- * the leaf keeps its own name; a symlinked leaf is followed by hand so its
- * target gets the same treatment. Windows' final path names the link the
- * handle was opened by, so it keeps the native answer.
+ * Realpath of a file that has several hard links has no single name, so the
+ * parent is realpathed and the leaf keeps its own name; a symlinked leaf is
+ * followed by hand so its target gets the same treatment.
  */
 function physicalPath(target: string, hops = 0): string {
-  if (process.platform === 'win32') return fs.realpathSync(target)
   const stat = fs.lstatSync(target)
   if (stat.isDirectory()) return fs.realpathSync(target)
   const parent = fs.realpathSync(path.dirname(target))
   if (!stat.isSymbolicLink()) return path.join(parent, path.basename(target))
-  // the kernel's own limit (MAXSYMLINKS on macOS and Linux)
+  // the kernel's own limit (MAXSYMLINKS)
   if (hops >= 32) throw new Error('too many levels of symbolic links')
   return physicalPath(
     path.resolve(parent, fs.readlinkSync(target)),
@@ -687,8 +549,7 @@ const SPONSORED_RIPGREP_HEAD = ['--no-config', '-n', '--json'] as const
 /**
  * Appended AFTER the caller's flags, so ripgrep's last-flag-wins parsing makes
  * them unconditional. None changes a result under the OS sandbox, which could
- * not read a parent's ignore file, a global one, or a link's target anyway;
- * they make the unsandboxed Windows search answer the same way.
+ * not read a parent's ignore file, a global one, or a link's target anyway.
  */
 const SPONSORED_RIPGREP_FIXED = [
   '--no-follow',
@@ -708,9 +569,7 @@ const SPONSORED_RIPGREP_FIXED = [
  *
  * An included hidden directory that is a SYMLINK is dropped: ripgrep follows a
  * search path named on its command line even without `--follow`, so `.github`
- * linked out of the worktree would otherwise be searched through the link. On
- * Windows it is also dropped unless Windows itself resolves it to `<cwd>\<name>`:
- * `lstat` does not report every reparse point as a link.
+ * linked out of the worktree would otherwise be searched through the link.
  *
  * `cwd` must already have been checked against the worktree; this reads
  * metadata under it.
@@ -718,7 +577,6 @@ const SPONSORED_RIPGREP_FIXED = [
 export function sponsoredRipgrepArgs(
   args: readonly string[],
   cwd: string,
-  platform: NodeJS.Platform = process.platform,
 ): string[] {
   const refuse = (): never => {
     throw new Error(
@@ -745,15 +603,6 @@ export function sponsoredRipgrepArgs(
       const target = path.join(cwd, searchPath)
       const stat = fs.lstatSync(target)
       if (!stat.isDirectory() || stat.isSymbolicLink()) continue
-      if (
-        platform === 'win32' &&
-        !sameWindowsPath(
-          windowsNativePath(target),
-          path.join(windowsNativePath(cwd), searchPath),
-        )
-      ) {
-        continue
-      }
       searchPaths.push(searchPath)
     } catch {
       // Gone since codeSearch looked: nothing to search there.
@@ -771,63 +620,17 @@ export function sponsoredRipgrepArgs(
 }
 
 /**
- * ripgrep started directly, with no shell and no OS sandbox. Windows only.
- *
- * The environment is EMPTY but for `SystemRoot`, taken from the one the caller
- * handed the broker, which a Windows process may need to load system
- * libraries: ripgrep reads no variable a search needs once `--no-config` and
- * `--no-ignore-global` are on its command line, and every variable not passed
- * is one that cannot leak into a search it runs.
- */
-function spawnSponsoredRipgrepDirectly(
-  rgPath: string,
-  args: string[],
-  cwd: string,
-  sourceEnv: NodeJS.ProcessEnv,
-): TerminalCommandProcess {
-  const systemRoot = sourceEnv.SystemRoot ?? sourceEnv.SYSTEMROOT
-  const child = spawn(rgPath, args, {
-    cwd,
-    env: (systemRoot ? { SystemRoot: systemRoot } : {}) as NodeJS.ProcessEnv,
-    shell: false,
-    windowsHide: true,
-    stdio: ['ignore', 'pipe', 'pipe'],
-  })
-  return {
-    pid: child.pid,
-    stdout: child.stdout!,
-    stderr: child.stderr!,
-    completion: new Promise<number | null>((resolve, reject) => {
-      child.once('error', reject)
-      child.once('close', (code) => resolve(code))
-    }),
-    kill: (signal) => {
-      try {
-        child.kill(signal)
-      } catch {
-        // already gone
-      }
-    },
-    isAlive: () => child.exitCode === null && child.signalCode === null,
-  }
-}
-
-/**
  * The process boundary a sponsored `code_search` runs ripgrep through.
  *
  * ripgrep is spawned DIRECTLY, never through a shell, with the fixed argv from
  * {@link sponsoredRipgrepArgs}. What it is spawned under depends on the OS:
  *
- *  - macOS and Linux: the same OS sandbox as sponsored shell commands, from a
- *    copy staged in the run's runtime directory. It STAYS sandboxed even
- *    though the file tools no longer are: ripgrep walks the tree and opens
- *    each file by pathname, and the directory pinning that bounds the file
- *    tools (`sponsored-rooted-filesystem.ts`) cannot reach inside another
- *    program, so the kernel still bounds what ripgrep can open.
- *  - Windows: the bundled binary where it is installed, with an empty
- *    environment and the working directory re-checked against the worktree.
- *    See `docs/freebuff-sponsored-local-execution.md`, "The file layer
- *    without a shell (COD-642)".
+ * Linux: the same OS sandbox as sponsored shell commands, from a copy staged
+ * in the run's runtime directory. It STAYS sandboxed even though the file
+ * tools no longer are: ripgrep walks the tree and opens each file by pathname,
+ * and the directory pinning that bounds the file tools
+ * (`sponsored-rooted-filesystem.ts`) cannot reach inside another program, so
+ * the kernel still bounds what ripgrep can open.
  *
  * Every other executable goes to {@link createSponsoredTerminalBroker}
  * unchanged.
@@ -838,7 +641,6 @@ export function createSponsoredCodeSearchBroker(
   const rgPath = getBundledRgPath(import.meta.url)
   const broker = createSponsoredTerminalBroker(options)
   const workspaceRoot = path.resolve(options.workspaceRoot)
-  const platform = options.platform ?? process.platform
   const requestedRuntimeDir = path.resolve(options.runtimeDir)
   fs.mkdirSync(requestedRuntimeDir, { recursive: true })
   const runtimeStat = fs.lstatSync(requestedRuntimeDir)
@@ -853,46 +655,11 @@ export function createSponsoredCodeSearchBroker(
   /**
    * The search's working directory, checked against the worktree BEFORE
    * anything reads under it — `sponsoredRipgrepArgs` lstats the hidden roots
-   * there. On Windows the check is also asked of where Windows itself
-   * resolves it, since the lexical and `lstat`-based check cannot see every
-   * reparse point.
+   * there.
    */
   const checkedSearchCwd = (cwd: string): string => {
     containSponsoredPath(workspaceRoot, cwd, 'read files')
-    if (platform === 'win32') {
-      let nativeRoot: string
-      try {
-        nativeRoot = windowsNativePath(workspaceRoot)
-      } catch {
-        nativeRoot = ''
-      }
-      if (!nativeRoot || windowsNativeRelative(nativeRoot, cwd) === null) {
-        throw new Error(
-          'A sponsored run may only read files inside its own worktree.',
-        )
-      }
-    }
     return cwd
-  }
-
-  if (platform === 'win32') {
-    return {
-      // Carried through from the Windows floor broker (COD-642), so the SDK
-      // hands shell commands to the floor's own shell, PowerShell, instead of
-      // a bash invocation. Absent when the floor was not granted, and then
-      // every non-ripgrep start is refused by that broker as before.
-      ...(broker.ownsShell ? { ownsShell: true } : {}),
-      start(request) {
-        if (!isRipgrep(request)) return broker.start(request)
-        const cwd = checkedSearchCwd(request.cwd)
-        return spawnSponsoredRipgrepDirectly(
-          rgPath,
-          sponsoredRipgrepArgs(request.args, cwd, platform),
-          cwd,
-          request.env,
-        )
-      },
-    }
   }
 
   const runtimeDir = fs.realpathSync(requestedRuntimeDir)
@@ -911,15 +678,13 @@ export function createSponsoredCodeSearchBroker(
   return {
     start(request) {
       if (!isRipgrep(request)) return broker.start(request)
-      // The staged binary IS the sandboxed executable: `sandbox-exec` and
-      // `bwrap` exec it directly, with each argument its own argv entry. It
-      // used to be exec'd through `/bin/sh -c 'exec "$@"'`; measured on macOS
-      // 26.5, seatbelt runs the staged copy directly just the same.
+      // The staged binary IS the sandboxed executable: `bwrap` execs it
+      // directly, with each argument its own argv entry.
       const cwd = checkedSearchCwd(request.cwd)
       return broker.start({
         ...request,
         executable: stagedRg,
-        args: sponsoredRipgrepArgs(request.args, cwd, platform),
+        args: sponsoredRipgrepArgs(request.args, cwd),
       })
     },
   }
@@ -986,7 +751,7 @@ function processHandle(
     child.once('close', (code) => resolve(code))
   })
   const completion = closed.then(async (exitCode) => {
-    if (process.platform === 'win32' || !groupAlive(child)) return exitCode
+    if (!groupAlive(child)) return exitCode
     killGroup(child, 'SIGTERM')
     if (await waitForGroupExit(child, KILL_ESCALATION_MS)) return exitCode
     killGroup(child, 'SIGKILL')
@@ -1004,463 +769,6 @@ function processHandle(
 }
 
 /**
- * Seatbelt matches the path the KERNEL resolves, so a `subpath` naming a
- * symlinked root never matches: a checkout under `/var/folders/...` is really
- * `/private/var/folders/...`. Roots that do not exist yet are left alone
- * rather than dropped.
- */
-function canonicalRoot(target: string): string {
-  try {
-    return fs.realpathSync(target)
-  } catch {
-    return target
-  }
-}
-
-/**
- * Canonicalise a path to a file that DOES NOT EXIST YET.
- *
- * `canonicalRoot` cannot: `realpathSync` throws on a missing path and the
- * fallback hands back the spelling it was given. For `packed-refs.lock`, which
- * by definition exists only while git holds it, that spelling is
- * `/var/folders/...` while the kernel resolves `/private/var/folders/...` —
- * and seatbelt matches the RESOLVED path, so the grant is inert and the commit
- * fails with the lock error it was written to prevent. This cost a full
- * measurement cycle to find, because a grant that silently does not match
- * looks exactly like a grant that was never needed.
- *
- * Only the DIRECTORY can carry the symlink, so resolve that and put the
- * basename back — the same split `containSponsoredPath` makes, for the same
- * reason.
- */
-function canonicalFile(target: string): string {
-  return path.join(canonicalRoot(path.dirname(target)), path.basename(target))
-}
-
-/**
- * Every directory on the way to a granted root must be traversable, or the
- * process cannot follow the symlinks between them — and on macOS 26 a
- * `(deny default)` process whose profile omits `/` aborts with SIGABRT before
- * it runs at all.
- *
- * `file-read*` on a directory INCLUDES `readdir`, so granting it to each
- * ancestor as a `literal` would let a sponsored run enumerate the names in
- * every directory between `/` and the workspace — `/Users/<name>` and every
- * sibling temp directory included. Verified by running `ls` under such a
- * profile, not by reading the manual. Ancestors therefore get
- * `file-read-metadata`, which is enough to `stat` and traverse and not enough
- * to list; only `/` keeps `file-read*`, because that is what the macOS 26
- * abort actually requires.
- */
-function traversableAncestors(targets: string[]): string[] {
-  const ancestors = new Set(['/'])
-  for (const target of targets) {
-    let current = path.dirname(target)
-    while (current !== path.dirname(current)) {
-      ancestors.add(current)
-      current = path.dirname(current)
-    }
-  }
-  return [...ancestors]
-}
-
-/**
- * The device nodes a normal toolchain must be able to WRITE, and nothing more.
- *
- * `/dev` is in the readable set, and readable is not enough: every git binary
- * opens `/dev/null` for reading AND writing at startup, so with `file-write*`
- * granted only to the worktree and the runtime directory, `git --version`
- * itself dies with
- *
- *   fatal: could not open '/dev/null' for reading and writing: Operation not permitted
- *
- * That is machine-independent — reproduced on Homebrew git 2.55.0, so it is
- * not the xcode-select shim failure {@link sponsoredMacGitPath} closes — and
- * it put `committed`, `landed` and the pull request out of reach on
- * every Mac. Nothing caught it, because a shell redirect into the worktree,
- * which is what the acceptance tests run, needs no device node.
- *
- * NOT `(subpath "/dev")`. `/dev` holds `bpf*` (packet capture), `disk*` (the
- * raw block devices) and `auditpipe`; unix permissions are what keep those out
- * of reach, and a blanket write grant would leave nothing else in the way the
- * day one of them is group-writable. Each entry below was MEASURED to be
- * needed, and the candidates that were measured and are NOT needed are listed
- * with their reasons so the next person does not re-derive them.
- *
- * Measured on macOS 26.5 (Darwin 25.5) by ablation: grant the candidate set,
- * run a real `git init` / `add` / `commit` / `log` through the shipped broker,
- * then drop one node at a time and see what breaks.
- *
- *  - `/dev/null` — REQUIRED. Dropping it is the blocker above.
- *  - `/dev/fd` — GRANTED as a subpath, and the only subpath here.
- *    `/dev/stdout` and `/dev/stderr` are SYMLINKS to `/dev/fd/1` and
- *    `/dev/fd/2`, and seatbelt matches the path the kernel resolves, so a
- *    `(literal "/dev/stdout")` grant is inert: measured, with `/dev/null`,
- *    `/dev/stdout` and `/dev/stderr` all granted as literals, `echo hi >
- *    /dev/stdout` is still `Operation not permitted`, and it succeeds the
- *    moment `/dev/fd` is granted instead. `> /dev/stderr` and `tee
- *    /dev/stderr` are ordinary shell-script spellings; a build that uses one
- *    should not die inside a sponsored run.
- *
- *    `/dev/fd/N` names the process's OWN descriptors, and seatbelt evaluates
- *    a re-open against the underlying file, so the grant adds no file access.
- *  - `/dev/tty` — NOT granted. The broker spawns `detached` with pipes for
- *    stdio, so the run has no controlling terminal: measured, reading
- *    `/dev/tty` answers "Device not configured" whether or not the write is
- *    granted. The grant would be dead code.
- *  - `/dev/dtracehelper`, `/dev/random`, `/dev/urandom`, `/dev/zero` — NOT
- *    granted. Reading is what they are for and reading already works through
- *    the `/dev` read grant: measured, `node`'s crypto, `python3`'s
- *    `os.urandom` and `head -c 8 /dev/urandom` all work with no write grant,
- *    and the git flow passes with each of them dropped.
- *  - `/dev/stdin`, `/dev/ptmx`, `/dev/console` — NOT granted. Nothing in the
- *    ablation needed them, and `/dev/stdin` is a `/dev/fd/0` symlink already
- *    covered above.
- *
- * BSD `diff <(…)` does not work inside the run; supporting it would need a
- * blanket file grant, so it is left alone.
- */
-const SPONSORED_DEVICE_WRITE_LITERALS: readonly string[] = ['/dev/null']
-const SPONSORED_DEVICE_WRITE_SUBPATHS: readonly string[] = ['/dev/fd']
-
-/**
- * `readlink("/var")`, which is the whole of what the system resolver needs.
- *
- * Without it `getaddrinfo` answers `ENOTFOUND` for every name, so `curl
- * https://example.com` and `git ls-remote https://…` fail. See
- * `docs/freebuff-sponsored-local-execution.md` §9.
- *
- * Bisected to this one literal on macOS 26.5: the resolver reads the `/var`
- * SYMLINK, and the profile's ancestor grants only ever cover `/private/var`
- * — measured, `(subpath "/private/var")` does not help and `(literal "/var")`
- * alone does. It grants exactly `readlink` on the link: with it in place, `ls
- * /var`, `ls /private/var` and `cat /var/run/resolv.conf` are all still
- * `Operation not permitted`, and the user's home directory stays unreadable.
- * Loopback stays denied, which is the denial that matters.
- */
-const SPONSORED_RESOLVER_READ_LITERALS: readonly string[] = ['/var']
-
-/**
- * macOS's shell selector, which `/bin/sh` reads at startup.
- *
- * NOISE, not containment — and noise is not free here. Without this literal
- * EVERY command in a sponsored run prints
- *
- *     Error opening /private/var/select/sh: Operation not permitted
- *
- * on stderr before doing anything, and that stderr is tool output: it reaches
- * the MODEL, on every command, in a run whose whole premise is a bounded change
- * an advertiser wrote. A constant fake error in front of every result is how a
- * run learns to read past its own errors. Measured on macOS 26.5 against the
- * shipped profile: `/bin/sh -c 'echo hi'` emits it, `/bin/bash -c 'echo hi'`
- * does not — so it is `/bin/sh` resolving which shell to be, not the command.
- *
- * The same shape as the `/var` literal above, a readlink-only grant on a
- * symlink, and it discloses NOTHING new: `/private/var/select/sh` resolves to
- * `/bin/bash`, which `(subpath "/bin")` already makes readable. Measured with
- * it in place, `ls /var`, `ls /private/var`, `ls /var/select` and `cat
- * /var/run/resolv.conf` are all still `Operation not permitted`.
- *
- * Chosen over filtering the line out of stderr, which would have been the other
- * way to silence it: a broker that edits a run's error output is a broker that
- * can hide a real one.
- *
- * NOT the Xcode shim. `/var/select/developer_dir`, beside it, is what
- * `/usr/bin/git` reads, and it is still not granted: git works here because
- * {@link sponsoredMacGitPath} hands the run a real git that never reads it.
- */
-const SPONSORED_SHELL_SELECT_READ_LITERALS: readonly string[] = [
-  '/private/var/select/sh',
-]
-
-/**
- * The system trees the macOS profile makes readable, ahead of the run's own
- * roots. Named so {@link sponsoredMacGitPath} asks "can the sandbox run this
- * binary?" of the SAME list the profile grants, rather than of a copy.
- */
-const SPONSORED_MAC_SYSTEM_READ_SUBPATHS: readonly string[] = [
-  '/System',
-  '/usr',
-  '/bin',
-  '/sbin',
-  '/Library',
-  '/opt',
-  '/etc',
-  '/private/etc',
-  '/private/var/db',
-  '/dev',
-]
-
-/** Apple's `/usr/bin/git`: an xcode-select shim, not git. */
-const XCODE_SELECT_GIT_SHIM = '/usr/bin/git'
-
-/** Where the xcode-select shims live: `git`, `python3`, `make`, `clang`, ... */
-const XCODE_SELECT_SHIM_DIR = '/usr/bin'
-
-/**
- * Where xcode-select records the active developer directory: the link macOS
- * 26 reads, then the older one. Read HERE, outside the sandbox, where both are
- * readable; the developer directory's git is `<dir>/usr/bin/git` for the
- * Command Line Tools and for a full Xcode alike.
- */
-const XCODE_SELECT_DEVELOPER_DIR_LINKS: readonly string[] = [
-  '/var/select/developer_dir',
-  '/var/db/xcode_select_link',
-]
-
-export interface SponsoredMacGitDependencies {
-  /** A regular file this process may execute, following symlinks. */
-  isExecutableFile: (pathname: string) => boolean
-  /** The canonical path, or null when it does not resolve. */
-  realpath: (pathname: string) => string | null
-  /**
-   * The active developer directory's git, asked OUTSIDE the sandbox, or null
-   * when there are no developer tools. Called at most once per resolution,
-   * and only when the shim is what PATH would run.
-   */
-  developerGit: () => string | null
-  /**
-   * A directory the sandbox reads holding a stand-in, for every xcode-select
-   * shim in `/usr/bin`, that execs the binary that shim runs ({@link linkDeveloperShims}),
-   * or null. Asked only when PATH has `/usr/bin`.
-   */
-  developerShims?: () => string | null
-}
-
-function underSystemReadRoot(target: string): boolean {
-  return SPONSORED_MAC_SYSTEM_READ_SUBPATHS.some((root) =>
-    target.startsWith(`${root}/`),
-  )
-}
-
-/**
- * The PATH a contained macOS shell runs with: the caller's, with the directory
- * of a REAL git put ahead of the first entry that holds any git.
- *
- * ## Why git needed resolving at all
- *
- * `/usr/bin/git` is not git. It is Apple's xcode-select shim: it reads the
- * active developer directory from the `/var/select/developer_dir` link and
- * execs the git inside it. The profile does not grant that link, so under the
- * sandbox the shim dies before git starts —
- *
- *     xcode-select: error: unable to read data link at '/var/select/developer_dir', expected symbolic link (Operation not permitted)
- *     xcode-select: note: No developer tools were found, requesting install.
- *
- * — and the second line is not only text: it opens macOS's "Install Command
- * Line Developer Tools" dialog on the user's screen, from inside a sponsored
- * run, on a Mac that has them installed. Measured on macOS 26.4.1 with only
- * the Command Line Tools, through this broker.
- *
- * And the shim is what a sponsored shell found. `runTerminalCommand` hands the
- * broker the orchestrator's own PATH, and the scrub keeps it verbatim. A
- * Finder-launched Desktop starts from launchd's `/usr/bin:/bin:/usr/sbin:/sbin`,
- * and its login-shell repair (`freebuff-desktop/electron/shell-path.cjs`)
- * APPENDS, so `/usr/bin` precedes Homebrew and `git` is the shim. Where another
- * git does come first the sandbox may still not see it: an entry outside the
- * readable set (anything under HOME, or the temp dir) fails `stat` with
- * `Operation not permitted` inside the profile, and bash moves on to
- * `/usr/bin`. Either way `git commit` failed and the run ended "finished
- * without committing anything".
- *
- * ## What this does instead
- *
- * Resolves git HERE, unsandboxed, and changes what the NAME means rather than
- * what the sandbox may read:
- *
- *  0. right before `/usr/bin`, put stand-ins for its shims
- *     ({@link linkDeveloperShims}): each execs the binary it would run, so
- *     `python3`, `make` and `clang` work too, whichever git wins below;
- *  1. walk PATH the way the orchestrator's own shell does; the first `git`,
- *     through its symlinks, is the git the user's own commands run;
- *  2. if that is the shim, ask the developer directory for its git
- *     ({@link findXcodeDeveloperGit}, which reads the link) — outside the
- *     sandbox the link reads fine;
- *  3. keep it only if it is under a tree the profile ALREADY reads (the
- *     Command Line Tools live under `/Library`, Homebrew under `/opt`),
- *     otherwise keep walking. A git under HOME, or a full Xcode under
- *     `/Applications`, is passed over, never granted;
- *  4. put its directory ahead of the first PATH entry holding any git, so
- *     neither the shim nor an unreadable entry can win inside the run.
- *
- * The profile is unchanged by this: no read grant, no write grant, no new
- * environment variable, so choosing which binary `git` names changes nothing
- * the sandbox decides. A grant on the data link was measured and
- * rejected; `docs/freebuff-sponsored-local-execution.md` §9 has why.
- *
- * What else moves, measured on the Command Line Tools: the stand-ins re-resolve
- * the 77 names both directories hold, and every one of them is an
- * xcode-select shim in `/usr/bin`, so each now runs the binary its shim would
- * have run. The 66 names only the Command Line Tools ship (`swift-*`,
- * `llvm-*`, `clang-format`, …) are NOT linked, so none of them shadows a copy
- * later on PATH. For Homebrew the inserted directory is the keg's own `bin`,
- * which holds git's family and nothing else.
- *
- * No readable real git anywhere leaves PATH exactly as it was, so the run
- * fails the way it did before, and its commit error reaches
- * `diagnostic_reason`. Linux never comes here: `/usr/bin/git` is git there.
- */
-export function sponsoredMacGitPath(
-  pathValue: string | undefined,
-  dependencies: SponsoredMacGitDependencies,
-): string | undefined {
-  if (!pathValue) return pathValue
-  let entries = pathValue.split(':')
-  // Every shim, not only `git`: `python3`, `make` and `clang` in `/usr/bin`
-  // fail the same way inside the run (and request the same install), and
-  // stand-ins for exactly those names, right where they were, resolve them
-  // without making any name visible that `/usr/bin` did not already provide.
-  const shimAt = entries.indexOf(XCODE_SELECT_SHIM_DIR)
-  const shims = shimAt === -1 ? null : (dependencies.developerShims?.() ?? null)
-  if (shims) entries = [...entries.slice(0, shimAt), shims, ...entries.slice(shimAt)]
-  let developerGit: string | null | undefined
-  const resolveDeveloperGit = (): string | null => {
-    if (developerGit !== undefined) return developerGit
-    const found = dependencies.developerGit()
-    developerGit =
-      found && path.isAbsolute(found) && dependencies.isExecutableFile(found)
-        ? dependencies.realpath(found)
-        : null
-    return developerGit
-  }
-  let firstGit = -1
-  for (let index = 0; index < entries.length; index++) {
-    const entry = entries[index]!
-    // A relative entry is relative to the cwd, which inside the run is the
-    // advertiser-writable worktree. Never resolved, so never chosen.
-    if (!path.isAbsolute(entry)) continue
-    // Nothing ahead of the stand-ins held a git the sandbox can run, and
-    // theirs is the developer git.
-    if (entry === shims) return entries.join(':')
-    const candidate = path.join(entry, 'git')
-    if (!dependencies.isExecutableFile(candidate)) continue
-    if (firstGit === -1) firstGit = index
-    let real = dependencies.realpath(candidate)
-    if (real === XCODE_SELECT_GIT_SHIM) real = resolveDeveloperGit()
-    if (!real || real === XCODE_SELECT_GIT_SHIM || !underSystemReadRoot(real)) {
-      continue
-    }
-    const binDir = path.dirname(real)
-    if (entries[firstGit] === binDir) return entries.join(':')
-    return [
-      ...entries.slice(0, firstGit),
-      binDir,
-      ...entries.slice(firstGit),
-    ].join(':')
-  }
-  return entries.join(':')
-}
-
-/**
- * Fill `dir` with a stand-in, for every name both `/usr/bin` and the developer
- * directory's `bin` hold, that execs the developer binary: on the Command Line
- * Tools every such `/usr/bin` name is an xcode-select shim (77 of them,
- * measured on macOS 26.4.1), so each stand-in runs the binary its shim would
- * have run. Names only the developer directory ships are NOT added, so nothing
- * new becomes visible on PATH.
- *
- * A two-line `exec` script and not a symlink: Apple's git finds its own
- * install (`libexec/git-core`, `share/git-core`) from the path it was started
- * by, and started through a link in `dir` it cannot, falls back to
- * `/Applications/Xcode.app/Contents/Developer/usr`, and there `git init` dies
- * reading a gitconfig the profile denies (measured on a macOS 15 runner with
- * Xcode installed and the Command Line Tools selected). `exec` by absolute
- * path hands every tool its real path, as the shim's own exec does.
- *
- * Recreated from scratch on every call: `dir` is inside the run's writable
- * runtime directory. Only a developer directory the profile already reads
- * qualifies (a full Xcode under /Applications does not); otherwise null.
- */
-export function linkDeveloperShims(options: {
-  dir: string
-  developerGit: string | null
-  shimDir?: string
-}): string | null {
-  const shimDir = options.shimDir ?? XCODE_SELECT_SHIM_DIR
-  if (!options.developerGit) return null
-  let developerBin: string
-  try {
-    developerBin = path.dirname(fs.realpathSync(options.developerGit))
-  } catch {
-    return null
-  }
-  if (!underSystemReadRoot(developerBin)) return null
-  try {
-    const shims = new Set(fs.readdirSync(shimDir))
-    fs.rmSync(options.dir, { recursive: true, force: true })
-    fs.mkdirSync(options.dir, { recursive: true })
-    for (const name of fs.readdirSync(developerBin)) {
-      if (!shims.has(name)) continue
-      const target = path.join(developerBin, name)
-      if (!isExecutableFile(target)) continue
-      fs.writeFileSync(
-        path.join(options.dir, name),
-        `#!/bin/sh\nexec '${target.replaceAll("'", `'\\''`)}' "$@"\n`,
-        { mode: 0o755 },
-      )
-    }
-    return options.dir
-  } catch {
-    return null
-  }
-}
-
-/**
- * The active developer directory's git, read outside the sandbox.
- *
- * The same answer the shim itself reaches -- the developer directory the link
- * names, then its `usr/bin/git` -- without spawning anything: no `xcrun` to
- * block the orchestrator, and on a Mac with no developer tools nothing that
- * could request an install (the dialog above). Never throws; a null only
- * means "no better git than before".
- */
-export function findXcodeDeveloperGit(
-  dependencies: {
-    readlink: (pathname: string) => string | null
-    isExecutableFile: (pathname: string) => boolean
-  } = { readlink: readDeveloperDirLink, isExecutableFile },
-): string | null {
-  for (const link of XCODE_SELECT_DEVELOPER_DIR_LINKS) {
-    const developerDir = dependencies.readlink(link)
-    if (!developerDir || !path.isAbsolute(developerDir)) continue
-    const git = path.join(developerDir, 'usr', 'bin', 'git')
-    return dependencies.isExecutableFile(git) ? git : null
-  }
-  return null
-}
-
-function readDeveloperDirLink(link: string): string | null {
-  try {
-    return path.resolve(path.dirname(link), fs.readlinkSync(link))
-  } catch {
-    return null
-  }
-}
-
-function isExecutableFile(pathname: string): boolean {
-  try {
-    if (!fs.statSync(pathname).isFile()) return false
-    fs.accessSync(pathname, fs.constants.X_OK)
-    return true
-  } catch {
-    return false
-  }
-}
-
-/** The host side of {@link sponsoredMacGitPath}, as the broker uses it. */
-const SPONSORED_MAC_GIT_HOST: SponsoredMacGitDependencies = {
-  isExecutableFile,
-  realpath: (pathname) => {
-    try {
-      return fs.realpathSync(pathname)
-    } catch {
-      return null
-    }
-  },
-  developerGit: () => findXcodeDeveloperGit(),
-}
-
-/**
  * What a linked worktree's git needs from the USER'S REAL `.git`, and nothing more.
  *
  * ## Why this is an enumeration and not `<project>/.git`
@@ -1474,8 +782,8 @@ const SPONSORED_MAC_GIT_HOST: SponsoredMacGitDependencies = {
  * <worktree>` calls. That is a worse hole than the one it fixes.
  *
  * So: READ the common dir, WRITE four subtrees and one lock file. Measured on
- * macOS 26.5 (Darwin 25.5) against a real `<project>/.git` with its refs
- * PACKED (`git pack-refs --all`), which is the harder and more realistic case:
+ * Linux against a real `<project>/.git` with its refs PACKED
+ * (`git pack-refs --all`), which is the harder and more realistic case:
  *
  *  - `worktrees/<name>` — this worktree's own admin dir: `index`, `HEAD`,
  *    `index.lock`, `COMMIT_EDITMSG`, `logs/HEAD`. REQUIRED; it is where the
@@ -1560,63 +868,6 @@ export const SPONSORED_GIT_FORBIDDEN_WRITES: readonly string[] = [
  * lists: the `.env` family except the exact template names, the credential
  * basenames and the credential suffixes.
  */
-const ENV_TEMPLATE_BASENAMES = ENV_TEMPLATE_FILE_PATTERNS.filter(
-  (pattern) => !pattern.includes('*'),
-)
-
-/**
- * A seatbelt regex fragment matching `text` literally: every metacharacter
- * escaped, and, when `foldCase`, every letter as a two-case class. File NAMES
- * are folded because the default macOS volume is case-insensitive, so
- * `.ENV.LOCAL` opens `.env.local`; the root is canonical and kept exact.
- */
-function sbplLiteral(text: string, foldCase: boolean): string {
-  let out = ''
-  for (const ch of text) {
-    if (foldCase && /[a-z]/i.test(ch)) {
-      out += `[${ch.toLowerCase()}${ch.toUpperCase()}]`
-    } else if (/[.*+?^${}()|[\]\\]/.test(ch)) {
-      out += `\\${ch}`
-    } else {
-      out += ch
-    }
-  }
-  return out
-}
-
-/**
- * The macOS half: a deny on the secret classes under the workspace, emitted
- * AFTER every allow (seatbelt takes the last match), then the templates
- * granted back. Patterns rather than a list of files, so a secret created
- * after the run starts is refused too.
- */
-export function sponsoredMacSecretReadRules(workspaceRoot: string): string[] {
-  const root = canonicalRoot(workspaceRoot)
-  if (/["\r\n]/.test(root)) {
-    throw new Error(
-      'A sponsored workspace path may not contain a quote or a line break.',
-    )
-  }
-  const under = `^${sbplLiteral(root, false)}/(.*/)?`
-  const fold = (text: string) => sbplLiteral(text, true)
-  const credentialNames = [...CREDENTIAL_BASENAMES].map(fold).join('|')
-  const credentialSuffixes = CREDENTIAL_SUFFIXES.map(fold).join('|')
-  // WRITES TOO, not only reads: a rename is a write on the source path, and
-  // `mv .env.local x && cat x` read the secret -- and took the user's file
-  // away -- while only reads were denied (measured). The file tools refuse to
-  // write these as well, so nothing legitimate is lost.
-  return [
-    `(deny file-read* file-write* ${[
-      `(regex #"${under}${fold('.env')}(\\.[^/]*)?$")`,
-      `(regex #"${under}(${credentialNames})$")`,
-      `(regex #"${under}[^/]*(${credentialSuffixes})$")`,
-    ].join(' ')})`,
-    `(allow file-read* file-write* ${ENV_TEMPLATE_BASENAMES.map(
-      (name) => `(regex #"${under}${fold(name)}$")`,
-    ).join(' ')})`,
-  ]
-}
-
 /**
  * Directories the Linux scan does not walk, and why each is safe to leave:
  *
@@ -1624,8 +875,8 @@ export function sponsoredMacSecretReadRules(workspaceRoot: string): string[] {
  *    the user's secrets -- a certificate there is a test fixture. Walking it
  *    would cost every command a scan of often hundreds of thousands of
  *    entries, and trip the bound in most JavaScript repositories. The file
- *    tools still refuse those names; macOS's pattern covers them too. This
- *    is the one place the Linux arm is knowingly narrower.
+ *    tools still refuse those names. This is the one place the Linux arm is
+ *    knowingly narrower.
  *  - `.git/objects`: compressed history, never a secret by NAME. What was
  *    committed is readable through `git show` on every arm alike; that is the
  *    repository's content, not a file this rule could mask.
@@ -1689,151 +940,6 @@ export function sponsoredSecretFiles(
     }
   }
   return found.sort()
-}
-
-export function sponsoredMacProfile(
-  writeRoots: string[],
-  additionalReadRoots: string[],
-  writeLiterals: string[] = [],
-  /**
-   * Carved OUT of the write roots above, for an in-place run
-   * (`docs/freebuff-sponsored-local-execution.md`, 2026-09-24): the
-   * workspace's own `.git`, which such a run may read and must not write.
-   * Seatbelt takes the LAST matching rule, so these denies are emitted after
-   * the `file-write*` allow that covers the workspace.
-   */
-  denyWriteSubpaths: string[] = [],
-  /** Workspaces whose secret files are unreadable; see `sponsoredMacSecretReadRules`. */
-  secretReadRoots: string[] = [],
-): string {
-  const q = JSON.stringify
-  const writable = writeRoots.map(canonicalRoot)
-  const extraRoots = additionalReadRoots.map(canonicalRoot)
-  const readable = [
-    ...SPONSORED_MAC_SYSTEM_READ_SUBPATHS,
-    ...writable,
-    ...extraRoots,
-  ]
-  // Both spellings of each root contribute ancestors: the child still reaches
-  // its workspace through the symlinked path it was handed.
-  const traversable = traversableAncestors([
-    ...readable,
-    ...writeRoots,
-    ...additionalReadRoots,
-  ])
-  return [
-    '(version 1)',
-    '(deny default)',
-    // NARROWER THAN `(allow process*)`, which is what this was. `process*`
-    // also grants `process-info*`, and the run has no business inspecting
-    // anything but itself.
-    //
-    // Measured on macOS 26.5, because seatbelt vocabulary is not something to
-    // reason about from the manual:
-    //
-    //  - a blanket `(deny process-info*)` KILLS THE PROCESS at start. dyld
-    //    needs process-info on self, so the deny must carry
-    //    `(target others)` and the allow must carry `(target self)`.
-    //  - the deny does NOT currently stop `proc_listpids`/`proc_pidpath`
-    //    against another process — enumeration and executable paths are still
-    //    readable with it in place. It is kept because it costs nothing, it
-    //    is the correct declaration of intent, and the platform's answer here
-    //    has changed before.
-    //  - reading another process's ENVIRONMENT does not work on this OS at
-    //    all, sandbox or not (`ps eww <other pid>` prints none). Nothing here
-    //    should be read as relying on that: the orchestrator deletes its
-    //    launch secret from `process.env` after reading it, which is the
-    //    control that actually holds.
-    '(allow process-exec)',
-    '(allow process-fork)',
-    '(allow process-info* (target self))',
-    '(deny process-info* (target others))',
-    '(allow signal (target self))',
-    // KEPT, and needed: without it Bun aborts at startup with "memory
-    // allocation of 48 bytes failed" — it reads `hw.memsize` to size its
-    // heap. Measured by removing it, which broke `bun` while leaving `bash`,
-    // `node` and `/bin/date` working.
-    '(allow sysctl-read)',
-    '(allow mach-lookup)',
-    // LOOPBACK IS DENIED. The Desktop orchestrator listens on loopback and its
-    // API acts with the user's own credentials, so the run must not reach it.
-    // Network policy beyond that: `docs/freebuff-sponsored-local-execution.md`
-    // §9.
-    //
-    // The `deny` has to come AFTER the `allow`: seatbelt takes the LAST
-    // matching rule, so the order here is the rule.
-    '(allow network*)',
-    '(deny network-outbound (remote ip "localhost:*"))',
-    '(deny network-inbound (local ip "localhost:*"))',
-    `(allow file-read* (literal "/") ${[
-      ...SPONSORED_RESOLVER_READ_LITERALS.map((item) => `(literal ${q(item)})`),
-      ...SPONSORED_SHELL_SELECT_READ_LITERALS.map(
-        (item) => `(literal ${q(item)})`,
-      ),
-      ...readable.map((item) => `(subpath ${q(item)})`),
-    ].join(' ')})`,
-    // Traverse, do not enumerate. See `traversableAncestors` above.
-    `(allow file-read-metadata ${traversable
-      .filter((item) => item !== '/')
-      .map((item) => `(literal ${q(item)})`)
-      .join(' ')})`,
-    // The worktree and the run's private runtime directory, and after them the
-    // handful of device nodes a toolchain cannot start without. See
-    // SPONSORED_DEVICE_WRITE_LITERALS for why each one is on that list and why
-    // the rest of `/dev` is not.
-    `(allow file-write* ${[
-      ...writable.map((item) => `(subpath ${q(item)})`),
-      // Single FILES the run may write, which is not the same grant as a
-      // subpath and must not become one: `packed-refs.lock` is granted so a
-      // ref transaction can take its lock, while `packed-refs` beside it stays
-      // unwritable. See `sponsoredLinkedWorktreeGrants`.
-      ...writeLiterals.map((item) => `(literal ${q(canonicalFile(item))})`),
-      ...SPONSORED_DEVICE_WRITE_LITERALS.map((item) => `(literal ${q(item)})`),
-      ...SPONSORED_DEVICE_WRITE_SUBPATHS.map((item) => `(subpath ${q(item)})`),
-    ].join(' ')})`,
-    // AFTER the allow, and that order IS the rule: seatbelt takes the last
-    // match. An in-place run's `.git` lives inside the write root it must
-    // otherwise be able to edit, so the only way to hold the line is to grant
-    // the tree and take this back.
-    ...(denyWriteSubpaths.length > 0
-      ? [
-          `(deny file-write* ${denyWriteSubpaths
-            .map((item) => `(subpath ${q(canonicalRoot(item))})`)
-            .join(' ')})`,
-        ]
-      : []),
-    // LAST, after every file-read allow above, for the same reason.
-    ...secretReadRoots.flatMap(sponsoredMacSecretReadRules),
-  ].join('\n')
-}
-
-function spawnMac(
-  request: TerminalCommandSpawnRequest,
-  writeRoots: string[],
-  env: NodeJS.ProcessEnv,
-  additionalReadRoots: string[],
-  writeLiterals: string[],
-  /** Carved back out of the write roots; see `sponsoredMacProfile`. */
-  denyWriteSubpaths: string[] = [],
-  secretReadRoots: string[] = [],
-  spawnProcess?: SponsoredSandboxOptions['spawnProcess'],
-): TerminalCommandProcess {
-  const args = [
-        '-p',
-        sponsoredMacProfile(
-          writeRoots,
-          additionalReadRoots,
-          writeLiterals,
-          denyWriteSubpaths,
-          secretReadRoots,
-        ),
-        request.executable,
-        ...request.args,
-      ]
-  if (spawnProcess) return spawnProcess({ executable: '/usr/bin/sandbox-exec', args, cwd: request.cwd, env })
-  return processHandle(spawn('/usr/bin/sandbox-exec', args, {
-    cwd: request.cwd, env, detached: true, stdio: ['ignore', 'pipe', 'pipe'],
-  }))
 }
 
 /**
@@ -1986,13 +1092,11 @@ function spawnLinux(
     }
     args.push('--ro-bind', dir, dir)
   }
-  // `--dev /dev` mounts a FRESH devtmpfs the run owns, so the macOS device
-  // problem does not exist on this arm: bubblewrap populates it with
-  // null/zero/full/random/urandom/tty (writable, because the mount is the
+  // `--dev /dev` mounts a FRESH devtmpfs the run owns: bubblewrap populates it
+  // with null/zero/full/random/urandom/tty (writable, because the mount is the
   // run's own) plus the `/dev/fd -> /proc/self/fd` and stdin/stdout/stderr
   // symlinks, and it does NOT carry the host's block devices, `kmsg`, `mem`
-  // or anything else. The macOS profile has to enumerate literals precisely
-  // because seatbelt filters the host's real `/dev` rather than replacing it.
+  // or anything else.
   //
   // Measured on Linux (bubblewrap 0.9.0, COD-435): the run's `/dev` holds
   // exactly core, fd, full, null, ptmx, pts, random, shm, stderr, stdin,
@@ -2088,256 +1192,6 @@ export function sponsoredLinuxEnvArgs(
   return { args, spawnEnv }
 }
 
-// ------------------------------------------------------ the Windows floor
-
-/**
- * Which broker arm a sponsored run gets, or null for a refusal.
- *
- * macOS and Linux are their OS sandbox, full stop: a grant naming the floor
- * does not move them off it, and a sandbox that cannot start throws where it
- * stands rather than landing here. The floor is reachable only when BOTH are
- * true:
- *
- *  - `hostPlatform` (the platform this process is ACTUALLY running on, never
- *    an option a caller can set) is `win32`, and so is `platform`;
- *  - the server's grant names `desktop_windows` with `containment: 'floor'`.
- *
- * Everything else, Windows without that grant included, is null, and the
- * broker refuses to start a command.
- */
-export type SponsoredBrokerArm = 'sandbox-exec' | 'bubblewrap' | 'floor'
-
-export function sponsoredBrokerArm(input: {
-  hostPlatform: NodeJS.Platform
-  platform: NodeJS.Platform
-  serverGrant?: SponsoredFloorGrantFacts | null
-}): SponsoredBrokerArm | null {
-  if (input.platform === 'darwin') return 'sandbox-exec'
-  if (input.platform === 'linux') return 'bubblewrap'
-  if (
-    input.hostPlatform === 'win32' &&
-    input.platform === 'win32' &&
-    sponsoredComputeGrantNamesFloor(input.serverGrant)
-  ) {
-    return 'floor'
-  }
-  return null
-}
-
-/**
- * Windows PowerShell 5.1, by its fixed absolute path under the system root.
- *
- * THE SHELL DECISION (COD-642), and why this one:
- *
- *  - `powershell.exe` ships with every Windows 10 and 11 install, at this
- *    path. `pwsh` (PowerShell 7) is an optional install in no fixed place.
- *  - It is resolved by ABSOLUTE path, never looked up. Windows process
- *    creation searches the working directory before `PATH`, and the working
- *    directory here is a repository the advertiser's procedure is editing: a
- *    bare `powershell.exe` or `pwsh.exe` would run whatever the repository
- *    put there. `pwsh` has no fixed path to pin, which is the deciding reason.
- *  - One dialect, so a run on any Windows machine gets exactly the shell the
- *    model was told about (`RunOptions.terminalShell`).
- *
- * `cmd.exe` was not chosen: its quoting cannot carry an arbitrary command
- * safely through one argument. Git Bash (what an ordinary Desktop turn uses)
- * was not chosen either: it is an optional install, and a sponsored run must
- * not depend on the user having it. Commands are not translated here: the
- * model is told it is writing for Windows PowerShell 5.1.
- *
- * The system root comes from THIS process's environment, which is the user's
- * own, never from a run's.
- */
-export function windowsPowerShellPath(
-  env: Record<string, string | undefined> = getSystemProcessEnv(),
-): string {
-  const root = [env.SystemRoot, env.SYSTEMROOT, env.windir, env.WINDIR].find(
-    (value): value is string =>
-      typeof value === 'string' && /^[A-Za-z]:[\\/]/.test(value),
-  )
-  return path.win32.join(
-    root ?? 'C:\\Windows',
-    'System32',
-    'WindowsPowerShell',
-    'v1.0',
-    'powershell.exe',
-  )
-}
-
-/** `taskkill.exe`, by absolute path for the same reason as PowerShell. */
-function windowsTaskkillPath(): string {
-  // <root>\System32\WindowsPowerShell\v1.0\powershell.exe -> <root>\System32
-  const system32 = path.win32.dirname(
-    path.win32.dirname(path.win32.dirname(windowsPowerShellPath())),
-  )
-  return path.win32.join(system32, 'taskkill.exe')
-}
-
-/**
- * The PowerShell switches every floor command runs with.
- *
- *  - `-NoProfile`: the user's profile scripts are not run. They are the user's
- *    code, can load modules and credentials, and are exactly the ambient state
- *    the floor exists to keep out of the run.
- *  - `-NonInteractive`: anything that would prompt fails instead of waiting on
- *    a console nobody can see.
- *  - `-ExecutionPolicy RemoteSigned`, for this process only: Node's own
- *    `npm.ps1`/`npx.ps1` shims are local scripts, and under the Windows client
- *    default (`Restricted`) `npm pkg get name` would fail before npm started.
- *    A policy set by Group Policy still wins over this switch. Why this is
- *    acceptable is in `docs/freebuff-sponsored-local-execution.md`, "The
- *    Desktop half (COD-642, 2026-09-24)".
- *  - `-Command`, then the command as ONE argument.
- */
-export const SPONSORED_POWERSHELL_ARGS: readonly string[] = Object.freeze([
-  '-NoLogo',
-  '-NoProfile',
-  '-NonInteractive',
-  '-ExecutionPolicy',
-  'RemoteSigned',
-  '-Command',
-])
-
-/**
- * Fixed, product-owned lines ahead of every floor command; never advertiser
- * text. Output as UTF-8, so what a command prints reaches the run intact (the
- * SDK decodes UTF-8, and PowerShell 5.1 otherwise writes the console code
- * page), and no progress records, which PowerShell 5.1 otherwise serializes
- * onto stderr as XML when its output is redirected.
- */
-export const SPONSORED_POWERSHELL_PREAMBLE = [
-  "$ProgressPreference = 'SilentlyContinue'",
-  'try { [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false) } catch {}',
-  '$OutputEncoding = [System.Text.UTF8Encoding]::new($false)',
-].join('; ')
-
-/** The per-run directories the floor points a Windows run at. */
-export function sponsoredWindowsRunPaths(
-  runtimeDir: string,
-): SponsoredWindowsRunPaths {
-  const home = path.join(runtimeDir, 'home')
-  return {
-    home,
-    tmp: path.join(runtimeDir, 'tmp'),
-    appData: path.join(home, 'AppData', 'Roaming'),
-    localAppData: path.join(home, 'AppData', 'Local'),
-  }
-}
-
-/**
- * What the floor spawns for one request. PURE, so the choice is testable on
- * any OS.
- *
- *  - A shell command (`request.command`, sent by `runTerminalCommand` because
- *    this broker owns its shell): PowerShell by absolute path, with the fixed
- *    switches, the preamble, and the command as a single argument.
- *  - Anything else (ripgrep for `code_search`): that executable directly, with
- *    no shell, and only by ABSOLUTE path, for the working-directory lookup
- *    reason given at {@link windowsPowerShellPath}.
- */
-export function sponsoredWindowsFloorLaunch(
-  request: TerminalCommandSpawnRequest,
-  powershell: string = windowsPowerShellPath(),
-): { file: string; args: string[] } {
-  if (typeof request.command === 'string') {
-    return {
-      file: powershell,
-      args: [
-        ...SPONSORED_POWERSHELL_ARGS,
-        `${SPONSORED_POWERSHELL_PREAMBLE}\n${request.command}`,
-      ],
-    }
-  }
-  if (!path.win32.isAbsolute(request.executable)) {
-    throw new Error(
-      'A sponsored run on Windows starts a program outside its shell only by absolute path.',
-    )
-  }
-  return { file: request.executable, args: [...request.args] }
-}
-
-/**
- * A Windows process handle. No process groups here: a kill takes the whole
- * tree with `taskkill /T /F`, as the SDK's own Windows runner does. And, like
- * that runner, nothing is reaped after the command reports done: a descendant
- * the command started in the background and left running outlives it, because
- * once its parent has exited Windows can no longer name the tree.
- */
-function windowsFloorProcessHandle(
-  child: ReturnType<typeof spawn>,
-): TerminalCommandProcess {
-  const completion = new Promise<number | null>((resolve, reject) => {
-    child.once('error', reject)
-    child.once('close', (code) => resolve(code))
-  })
-  const isAlive = () =>
-    Boolean(child.pid) && child.exitCode === null && child.signalCode === null
-  return {
-    pid: child.pid,
-    stdout: child.stdout!,
-    stderr: child.stderr!,
-    completion,
-    kill: (signal) => {
-      if (child.pid && isAlive()) {
-        const result = spawnSync(
-          windowsTaskkillPath(),
-          ['/pid', String(child.pid), '/t', '/f'],
-          { stdio: 'ignore', windowsHide: true, timeout: 5_000 },
-        )
-        if (!result.error && result.status === 0) return
-      }
-      try {
-        child.kill(signal)
-      } catch {
-        // already gone
-      }
-    },
-    isAlive,
-  }
-}
-
-/**
- * The Windows floor broker: no OS wrapper, the floor only. Built by
- * {@link createSponsoredTerminalBroker} for the `floor` arm and nothing else.
- */
-function createWindowsFloorBroker(
-  workspaceRoot: string,
-  runtimeDir: string,
-  credentialEnv?: () => Readonly<Record<string, string>> | undefined,
-): TerminalCommandBroker {
-  const paths = sponsoredWindowsRunPaths(runtimeDir)
-  return {
-    ownsShell: true,
-    start(request) {
-      assertSponsoredCommandCwd(workspaceRoot, request.cwd)
-      for (const dir of [
-        paths.home,
-        paths.tmp,
-        paths.appData,
-        paths.localAppData,
-      ]) {
-        fs.mkdirSync(dir, { recursive: true })
-      }
-      const env = withSponsoredRunCredentialEnv(
-        scrubSponsoredWindowsEnv(request.env, paths),
-        credentialEnv?.(),
-      )
-      const launch = sponsoredWindowsFloorLaunch(request)
-      return windowsFloorProcessHandle(
-        spawn(launch.file, launch.args, {
-          cwd: request.cwd,
-          env: env as NodeJS.ProcessEnv,
-          stdio: ['ignore', 'pipe', 'pipe'],
-          // Hidden and NOT detached: with every stdio piped, a hidden child
-          // gets a console with no window, and whatever it starts inherits
-          // that console instead of opening a visible one of its own.
-          windowsHide: true,
-        }),
-      )
-    },
-  }
-}
-
 /**
  * The broker a sponsored local run passes to `runTerminalCommand`.
  *
@@ -2347,9 +1201,6 @@ function createWindowsFloorBroker(
  * would still hand the child the user's whole environment. Scrubbing here, at
  * the last point before the spawn, is what makes that impossible to get wrong
  * from the outside.
- *
- * On Windows it is the floor broker, and only when {@link sponsoredBrokerArm}
- * says so; otherwise a Windows start throws exactly as it did before COD-642.
  */
 export function createSponsoredTerminalBroker(
   options: SponsoredSandboxOptions,
@@ -2364,44 +1215,15 @@ export function createSponsoredTerminalBroker(
   const managedBinDirs = managedToolchains.map((toolchain) =>
     path.resolve(toolchain.binDir),
   )
-  const platform = options.platform ?? process.platform
-  if (
-    sponsoredBrokerArm({
-      hostPlatform: process.platform,
-      platform,
-      serverGrant: options.serverGrant,
-    }) === 'floor'
-  ) {
-    if (options.spawnProcess) throw new Error('Sponsored interactive terminals require macOS or Linux containment.')
-    return createWindowsFloorBroker(
-      workspaceRoot,
-      runtimeDir,
-      () => options.credentialEnv,
+  if (process.platform !== 'linux') {
+    throw new Error(
+      'A sponsored run requires Linux containment, so it will not be started.',
     )
   }
   const linkedWorktree = options.linkedWorktree
   const scrubEnv = options.scrubEnv ?? scrubSponsoredLocalEnv
   const home = path.join(runtimeDir, 'home')
   const tmp = path.join(runtimeDir, 'tmp')
-  // macOS only: which git the run's `git` names, resolved once per PATH so
-  // the unsandboxed `xcrun` is asked at most once per broker. See
-  // `sponsoredMacGitPath`.
-  const macRunPaths = new Map<string, string | undefined>()
-  const macGitHost: SponsoredMacGitDependencies = {
-    ...SPONSORED_MAC_GIT_HOST,
-    developerShims: () =>
-      linkDeveloperShims({
-        dir: path.join(runtimeDir, 'developer-shims'),
-        developerGit: findXcodeDeveloperGit(),
-      }),
-  }
-  const macRunPath = (value: string | undefined): string | undefined => {
-    if (value === undefined) return value
-    if (!macRunPaths.has(value)) {
-      macRunPaths.set(value, sponsoredMacGitPath(value, macGitHost))
-    }
-    return macRunPaths.get(value)
-  }
 
   return {
     start(request) {
@@ -2417,10 +1239,7 @@ export function createSponsoredTerminalBroker(
           .filter((item): item is string => Boolean(item))
           .join(path.delimiter)
       }
-      if (platform === 'darwin' && env.PATH !== undefined) {
-        env.PATH = macRunPath(env.PATH)
-      }
-      if (platform === 'linux' && env.PATH !== undefined) {
+      if (env.PATH !== undefined) {
         env.PATH = sponsoredLinuxSearchPath(env.PATH)
       }
       // The linked worktree's grant, or nothing at all for a workspace that is
@@ -2441,36 +1260,18 @@ export function createSponsoredTerminalBroker(
       const denyWriteSubpaths = options.readOnlyGitDir
         ? [path.join(workspaceRoot, '.git')]
         : []
-      // The workspace's secret files are unreadable to every command, on both
-      // arms, whatever the run: the file tools already refuse them.
-      if (platform === 'darwin') {
-        return spawnMac(
-          request,
-          writeRoots,
-          env,
-          readRoots,
-          git.writeLiterals,
-          denyWriteSubpaths,
-          [workspaceRoot],
-          options.spawnProcess,
-        )
-      }
-      if (platform === 'linux') {
-        return spawnLinux(
-          request,
-          writeRoots,
-          env,
-          readRoots,
-          linkedWorktree,
-          denyWriteSubpaths,
-          sponsoredSecretFiles(workspaceRoot),
-          new Set(Object.keys(options.credentialEnv ?? {})),
-          options.spawnProcess,
-          sponsoredSeccompFilterOrRefuse(options.arch ?? process.arch),
-        )
-      }
-      throw new Error(
-        `A sponsored run cannot be contained on ${platform}, so it will not be started.`,
+      // The workspace's secret files are unreadable to every command.
+      return spawnLinux(
+        request,
+        writeRoots,
+        env,
+        readRoots,
+        linkedWorktree,
+        denyWriteSubpaths,
+        sponsoredSecretFiles(workspaceRoot),
+        new Set(Object.keys(options.credentialEnv ?? {})),
+        options.spawnProcess,
+        sponsoredSeccompFilterOrRefuse(options.arch ?? process.arch),
       )
     },
   }

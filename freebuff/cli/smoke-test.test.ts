@@ -10,7 +10,7 @@
  *
  * Prerequisites:
  *   bun freebuff/cli/build.ts <version>   # build the binary
- *   brew install tmux                     # for title-screen test
+ *   sudo apt-get install tmux             # for title-screen test
  *
  * Run:
  *   bun test freebuff/cli/smoke-test.test.ts
@@ -248,7 +248,7 @@ if (!binaryExists) {
 if (binaryExists && !tmuxAvailable) {
   describe('tmux Required for Title Screen Test', () => {
     test.skip(
-      'Install tmux: brew install tmux (macOS) or apt-get install tmux (Linux)',
+      'Install tmux: sudo apt-get install tmux (Linux)',
       () => {},
     )
   })

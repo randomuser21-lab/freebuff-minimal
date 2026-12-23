@@ -157,7 +157,7 @@ const commandSchema = z.object({
     .string()
     .min(1, 'Command cannot be empty')
     .describe(
-      'Bash command. Use bash syntax on Windows too (rm, mv, /dev/null). Never use > nul.',
+      'Bash command (rm, mv, /dev/null). Never use > nul.',
     ),
   process_type: z
     .enum(['SYNC', 'BACKGROUND'])

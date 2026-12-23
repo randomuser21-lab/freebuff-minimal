@@ -34,8 +34,7 @@ import type { RunOptions, RunState } from '@codebuff/sdk'
 // This re-runs itself in its own process, as use-send-message-title.test.tsx
 // does.
 if (process.env.BACKGROUND_WAKE_TEST !== '1') {
-  const isolated = process.platform === 'win32' ? test.skip : test
-  isolated('background wakes (isolated process)', async () => {
+  test('background wakes (isolated process)', async () => {
     const child = Bun.spawn([process.execPath, 'test', import.meta.path], {
       env: {
         ...process.env,

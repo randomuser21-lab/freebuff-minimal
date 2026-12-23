@@ -18,16 +18,16 @@ import {
   sealOpenTuiNativeBundle,
 } from '../../scripts/open-tui-native-bundle'
 
-const TARGET = { platform: 'win32', arch: 'x64' } as const
+const TARGET = { platform: 'linux', arch: 'x64' } as const
 const CURRENT_VERSION = '0.3.4'
 const PREVIOUS_VERSION = '0.3.3'
-const PACKAGE_NAME = '@opentui/core-win32-x64'
+const PACKAGE_NAME = '@opentui/core-linux-x64'
 
 let testRoot: string | null = null
 
 function createPackageDir(): string {
   testRoot = mkdtempSync(join(tmpdir(), 'opentui-native-bundle-test-'))
-  return join(testRoot, '@opentui', 'core-win32-x64')
+  return join(testRoot, '@opentui', 'core-linux-x64')
 }
 
 function writeCompleteBundle(packageDir: string, version: string): void {
@@ -42,13 +42,13 @@ function writeCompleteBundle(packageDir: string, version: string): void {
     }),
   )
   writeFileSync(join(packageDir, 'index.bun.js'), 'export default "native"')
-  writeFileSync(join(packageDir, 'opentui.dll'), `dll-${version}`)
+  writeFileSync(join(packageDir, 'libopentui.so'), `so-${version}`)
   sealOpenTuiNativeBundle(packageDir, version, TARGET)
 }
 
 function writeStagedBundle(stagingRoot: string, version: string): void {
   writeCompleteBundle(
-    join(stagingRoot, 'node_modules', '@opentui', 'core-win32-x64'),
+    join(stagingRoot, 'node_modules', '@opentui', 'core-linux-x64'),
     version,
   )
 }
@@ -154,21 +154,21 @@ describe('OpenTUI native bundle recovery', () => {
       'missing native library',
       (packageDir: string) => {
         writeCompleteBundle(packageDir, CURRENT_VERSION)
-        rmSync(join(packageDir, 'opentui.dll'))
+        rmSync(join(packageDir, 'libopentui.so'))
       },
     ],
     [
       'empty native library',
       (packageDir: string) => {
         writeCompleteBundle(packageDir, CURRENT_VERSION)
-        writeFileSync(join(packageDir, 'opentui.dll'), '')
+        writeFileSync(join(packageDir, 'libopentui.so'), '')
       },
     ],
     [
       'nonempty truncated native library',
       (packageDir: string) => {
         writeCompleteBundle(packageDir, CURRENT_VERSION)
-        writeFileSync(join(packageDir, 'opentui.dll'), 'MZ-partial')
+        writeFileSync(join(packageDir, 'libopentui.so'), 'truncated')
       },
     ],
     [
@@ -226,7 +226,7 @@ describe('OpenTUI native bundle recovery', () => {
           stagingRoot,
           'node_modules',
           '@opentui',
-          'core-win32-x64',
+          'core-linux-x64',
         )
         mkdirSync(stagedPackageDir, { recursive: true })
         writeFileSync(join(stagedPackageDir, 'package.json'), '{invalid')
@@ -371,8 +371,8 @@ describe('OpenTUI native bundle recovery', () => {
 
     expect(renameCalls).toBe(3)
     expect(getValidBundleVersion(packageDir, TARGET)).toBe(PREVIOUS_VERSION)
-    expect(readFileSync(join(packageDir, 'opentui.dll'), 'utf8')).toBe(
-      `dll-${PREVIOUS_VERSION}`,
+    expect(readFileSync(join(packageDir, 'libopentui.so'), 'utf8')).toBe(
+      `so-${PREVIOUS_VERSION}`,
     )
   })
 })

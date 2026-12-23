@@ -25,30 +25,27 @@ describe('install', () => {
   test('an empty or non-executable downloaded binary', async () => {
     const dir = scratch()
     fs.writeFileSync(path.join(dir, 'freebuff'), '')
-    expect((await binaryFindings({ configDir: dir, packageName: 'freebuff', platform: 'linux', redact }))[0]!.id).toBe('install.binary-empty')
+    expect((await binaryFindings({ configDir: dir, packageName: 'freebuff', redact }))[0]!.id).toBe('install.binary-empty')
     fs.writeFileSync(path.join(dir, 'freebuff'), 'binary')
     fs.chmodSync(path.join(dir, 'freebuff'), 0o644)
-    expect((await binaryFindings({ configDir: dir, packageName: 'freebuff', platform: 'linux', redact }))[0]!.id).toBe('install.binary-not-executable')
+    expect((await binaryFindings({ configDir: dir, packageName: 'freebuff', redact }))[0]!.id).toBe('install.binary-not-executable')
     fs.chmodSync(path.join(dir, 'freebuff'), 0o755)
-    const quarantined = await binaryFindings({ configDir: dir, packageName: 'freebuff', platform: 'darwin', redact,
-      run: async () => ({ code: 0, stdout: '0081;abc;Safari;', stderr: '' }) })
-    expect(quarantined[0]!.id).toBe('install.binary-quarantined')
-    expect(await binaryFindings({ configDir: scratch(), packageName: 'freebuff', platform: 'linux', redact })).toEqual([])
+    expect(await binaryFindings({ configDir: scratch(), packageName: 'freebuff', redact })).toEqual([])
   })
 
   test('two copies on PATH and a repeated PATH entry', () => {
     const a = scratch()
     const b = scratch()
     for (const dir of [a, b]) { fs.writeFileSync(path.join(dir, 'freebuff'), '#!/bin/sh'); fs.chmodSync(path.join(dir, 'freebuff'), 0o755) }
-    const onPath = commandsOnPath('freebuff', { PATH: [a, b, a].join(':') }, 'linux')
+    const onPath = commandsOnPath('freebuff', { PATH: [a, b, a].join(':') })
     expect(onPath).toEqual({ found: [path.join(a, 'freebuff'), path.join(b, 'freebuff')], repeated: 1 })
     expect(shadowingFindings('freebuff', onPath, redact).map(f => f.id)).toEqual(['install.shadowed', 'install.path-repeated'])
   })
 
   test('replaced engine copies, unfinished downloads, and a download folder whose process is gone', () => {
     const dir = scratch()
-    fs.writeFileSync(path.join(dir, 'freebuff.exe.old.1730000000000.0'), 'x'.repeat(1024))
-    const part = path.join(dir, '.freebuff-0.2.30-win32-x64.tar.gz.part')
+    fs.writeFileSync(path.join(dir, 'freebuff.old.1730000000000.0'), 'x'.repeat(1024))
+    const part = path.join(dir, '.freebuff-0.2.30-linux-x64.tar.gz.part')
     fs.writeFileSync(part, 'x')
     fs.utimesSync(part, new Date(0), new Date(0))
     fs.mkdirSync(path.join(dir, '.download-temp-4242'))
@@ -63,7 +60,7 @@ describe('install', () => {
     const a = scratch()
     const b = scratch()
     for (const dir of [a, b]) fs.writeFileSync(path.join(dir, 'node'), '')
-    const found = await nodeFindings({ run: async () => ({ code: 0, stdout: 'v14.21.3\n', stderr: '' }), env: { PATH: `${a}:${b}`, npm_config_registry: 'https://mirror.example/' }, platform: 'linux' })
+    const found = await nodeFindings({ run: async () => ({ code: 0, stdout: 'v14.21.3\n', stderr: '' }), env: { PATH: `${a}:${b}`, npm_config_registry: 'https://mirror.example/' } })
     expect(found.map(f => f.id)).toEqual(['node.too-old', 'node.several', 'env.npm-registry'])
   })
 })
@@ -71,15 +68,15 @@ describe('install', () => {
 describe('sign-in and history', () => {
   test('missing, damaged, empty, and world-readable credentials, without reading the token into a finding', () => {
     const dir = scratch()
-    expect(authFindings({ configDir: dir, platform: 'linux', redact, command: 'freebuff' })[0]!.id).toBe('auth.signed-out')
+    expect(authFindings({ configDir: dir, redact, command: 'freebuff' })[0]!.id).toBe('auth.signed-out')
     const file = path.join(dir, 'credentials.json')
     fs.writeFileSync(file, '{"default": {"authToken": "secret-tok')
-    expect(authFindings({ configDir: dir, platform: 'linux', redact, command: 'freebuff' })[0]!.id).toBe('auth.corrupt')
+    expect(authFindings({ configDir: dir, redact, command: 'freebuff' })[0]!.id).toBe('auth.corrupt')
     fs.writeFileSync(file, '{}')
-    expect(authFindings({ configDir: dir, platform: 'linux', redact, command: 'freebuff' })[0]!.id).toBe('auth.empty')
+    expect(authFindings({ configDir: dir, redact, command: 'freebuff' })[0]!.id).toBe('auth.empty')
     fs.writeFileSync(file, JSON.stringify({ default: { id: 'u', name: 'n', email: 'a@b.c', authToken: 'secret-token-value' } }))
     fs.chmodSync(file, 0o644)
-    const found = authFindings({ configDir: dir, platform: 'linux', redact, command: 'freebuff' })
+    const found = authFindings({ configDir: dir, redact, command: 'freebuff' })
     expect(found.map(f => f.id)).toEqual(['auth.ok', 'auth.permissions'])
     expect(JSON.stringify(found)).not.toContain('secret-token-value')
   })
@@ -110,7 +107,7 @@ describe('command', () => {
     const configDir = scratch()
     const report = await buildDoctorReport({
       includePaths: false, version: '0.2.35', packageName: 'freebuff', configDir, apiUrl: 'https://api.example.test',
-      cwd: configDir, env: {}, platform: 'linux',
+      cwd: configDir, env: {},
       fetch: async () => { throw Object.assign(new Error('getaddrinfo ENOTFOUND'), { code: 'ENOTFOUND' }) },
       run: async () => ({ code: 1, stdout: '', stderr: '' }),
     })

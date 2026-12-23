@@ -20,9 +20,9 @@ const mb = (bytes: number) => `${Math.max(1, Math.round(bytes / 1024 ** 2))} MB`
 // ---------------------------------------------------------------- install
 
 /** The installed binary: present, non-empty, runnable. */
-export async function binaryFindings(input: { configDir: string; installDir?: string; packageName: string; platform: string; redact: DoctorRedactor; fs?: Fs; run?: RunCommand }): Promise<DoctorFinding[]> {
+export async function binaryFindings(input: { configDir: string; installDir?: string; packageName: string; redact: DoctorRedactor; fs?: Fs; run?: RunCommand }): Promise<DoctorFinding[]> {
   const files = input.fs ?? fs
-  const name = input.platform === 'win32' ? `${input.packageName}.exe` : input.packageName
+  const name = input.packageName
   const candidates = [input.installDir, input.configDir].filter((dir): dir is string => Boolean(dir))
   let binary: string | null = null
   let stats: fs.Stats | null = null
@@ -35,36 +35,25 @@ export async function binaryFindings(input: { configDir: string; installDir?: st
     return [finding('install.binary-empty', 'error', 'install', 'The installed app is empty',
       `${input.redact.path(binary)} has no content, usually from an incomplete download or copy.`,
       ['Reinstall the fork build with the curl installer.'])]
-  if (input.platform !== 'win32' && !(stats.mode & 0o111))
+  if (!(stats.mode & 0o111))
     return [finding('install.binary-not-executable', 'error', 'install', 'The installed app cannot be run',
       `${input.redact.path(binary)} is not marked as executable.`, [`Run \`chmod +x ${input.redact.path(binary)}\`, or reinstall with the curl installer.`])]
-  if (input.platform === 'darwin' && input.run) {
-    const quarantine = await input.run('xattr', ['-p', 'com.apple.quarantine', binary], { timeoutMs: 3_000 })
-    if (quarantine.code === 0 && quarantine.stdout.trim())
-      return [finding('install.binary-quarantined', 'warning', 'install', 'macOS has quarantined the downloaded app',
-        'Gatekeeper may refuse to run a file marked as downloaded from the internet.',
-        [`Run \`xattr -d com.apple.quarantine ${input.redact.path(binary)}\`.`])]
-  }
   return []
 }
 
 /** Every file the shell could run for `name`, in PATH order. */
-export function commandsOnPath(name: string, env: Record<string, string | undefined>, platform: string, files: Fs = fs) {
-  const separator = platform === 'win32' ? ';' : ':'
-  const dirs = (env.PATH ?? env.Path ?? '').split(separator).filter(Boolean)
-  const extensions = platform === 'win32' ? ['.exe', '.cmd', '.bat', '.ps1', ''] : ['']
+export function commandsOnPath(name: string, env: Record<string, string | undefined>, files: Fs = fs) {
+  const dirs = (env.PATH ?? '').split(':').filter(Boolean)
   const found: string[] = []
   const seen = new Set<string>()
-  const normalized = (dir: string) => (platform === 'win32' ? dir.toLowerCase() : dir).replace(/[\\/]+$/, '')
+  const normalized = (dir: string) => dir.replace(/\/+$/, '')
   let repeated = 0
   for (const dir of dirs) {
     const key = normalized(dir)
     if (seen.has(key)) { repeated++; continue }
     seen.add(key)
-    for (const ext of extensions) {
-      const candidate = path.join(dir, name + ext)
-      try { if (files.statSync(candidate).isFile()) { found.push(candidate); break } } catch { /* not here */ }
-    }
+    const candidate = path.join(dir, name)
+    try { if (files.statSync(candidate).isFile()) found.push(candidate) } catch { /* not here */ }
   }
   return { found, repeated }
 }
@@ -75,7 +64,7 @@ export function shadowingFindings(name: string, onPath: { found: string[]; repea
   if (dirs.length > 1)
     out.push(finding('install.shadowed', 'warning', 'install', `${plural(dirs.length, 'copy', 'copies')} of \`${name}\` are on your PATH`,
       `Your shell runs the first one (${redact.path(onPath.found[0]!)}). Reinstalling or updating another copy changes nothing you can run.`,
-      ['Remove the copies you do not use (for example `npm uninstall -g` from the other Node install, or delete the old file).', `Check with \`${process.platform === 'win32' ? 'where' : 'which -a'} ${name}\`.`]))
+      ['Remove the copies you do not use (for example `npm uninstall -g` from the other Node install, or delete the old file).', `Check with \`which -a ${name}\`.`]))
   if (onPath.repeated)
     out.push(finding('install.path-repeated', 'info', 'install', `${plural(onPath.repeated, 'folder')} appear${onPath.repeated === 1 ? 's' : ''} more than once on your PATH`,
       'Harmless, but it makes it harder to tell which install runs.', ['Remove the repeated entries from your shell profile.']))
@@ -109,7 +98,7 @@ export function leftoverFindings(input: { configDir: string; now: number; isAliv
   const out: DoctorFinding[] = []
   if (oldCopies || partial)
     out.push(finding('install.leftover-copies', 'info', 'install', `Old app copies and unfinished downloads use ${mb(bytes)}`,
-      `${[oldCopies ? plural(oldCopies, 'replaced copy', 'replaced copies') : '', partial ? plural(partial, 'unfinished download') : ''].filter(Boolean).join(' and ')} are left in the CLI's folder by earlier auto-updating launchers. The fork does not download updates in the background, so they can be removed. On Windows a copy still in use cannot be deleted until it exits.`,
+      `${[oldCopies ? plural(oldCopies, 'replaced copy', 'replaced copies') : '', partial ? plural(partial, 'unfinished download') : ''].filter(Boolean).join(' and ')} are left in the CLI's folder by earlier auto-updating launchers. The fork does not download updates in the background, so they can be removed.`,
       ['Quit every running copy of the CLI, then delete the files ending in `.old.<number>` or `.part` in its config folder.']))
   if (stale)
     out.push(finding('install.stale-download', 'info', 'install', `${plural(stale, 'download folder')} from a process that is gone`,
@@ -120,7 +109,7 @@ export function leftoverFindings(input: { configDir: string; now: number; isAliv
 // ---------------------------------------------------------------- sign-in
 
 /** The credentials file's shape and permissions. The token itself is never read into a finding. */
-export function authFindings(input: { configDir: string; platform: string; redact: DoctorRedactor; fs?: Fs; command: string }): DoctorFinding[] {
+export function authFindings(input: { configDir: string; redact: DoctorRedactor; fs?: Fs; command: string }): DoctorFinding[] {
   const files = input.fs ?? fs
   const file = path.join(input.configDir, 'credentials.json')
   let text: string
@@ -143,13 +132,11 @@ export function authFindings(input: { configDir: string; platform: string; redac
   const out: DoctorFinding[] = usable
     ? [finding('auth.ok', 'ok', 'auth', 'A sign-in is saved', 'The saved sign-in file reads cleanly.')]
     : [finding('auth.empty', 'warning', 'auth', 'The saved sign-in has no account in it', 'The file exists but holds no usable sign-in.', [`Run \`${input.command} login\`.`])]
-  if (input.platform !== 'win32') {
-    try {
-      if (files.statSync(file).mode & 0o077)
-        out.push(finding('auth.permissions', 'warning', 'auth', 'Other users on this computer can read your sign-in',
-          `${input.redact.path(file)} is readable beyond your own account.`, [`Run \`chmod 600 ${input.redact.path(file)}\`.`]))
-    } catch { /* checked above */ }
-  }
+  try {
+    if (files.statSync(file).mode & 0o077)
+      out.push(finding('auth.permissions', 'warning', 'auth', 'Other users on this computer can read your sign-in',
+        `${input.redact.path(file)} is readable beyond your own account.`, [`Run \`chmod 600 ${input.redact.path(file)}\`.`]))
+  } catch { /* checked above */ }
   return out
 }
 
@@ -211,7 +198,7 @@ export function logFindings(file: string | null, files: Fs = fs): DoctorFinding[
 // ---------------------------------------------------------------- Node and npm
 
 /** Node is only needed for the optional npm launcher. Its version, and how many Node installs compete on PATH. */
-export async function nodeFindings(input: { run: RunCommand; env: Record<string, string | undefined>; platform: string; fs?: Fs }): Promise<DoctorFinding[]> {
+export async function nodeFindings(input: { run: RunCommand; env: Record<string, string | undefined>; fs?: Fs }): Promise<DoctorFinding[]> {
   const out: DoctorFinding[] = []
   const version = await input.run('node', ['--version'], { timeoutMs: 3_000 })
   if (!version.missing && version.code === 0) {
@@ -220,7 +207,7 @@ export async function nodeFindings(input: { run: RunCommand; env: Record<string,
       out.push(finding('node.too-old', 'error', 'install', `Node ${version.stdout.trim()} is too old for the launcher`,
         'The npm launcher needs Node 16 or newer.', ['Install a current Node LTS from nodejs.org, then reinstall the CLI.']))
   }
-  const nodes = commandsOnPath('node', input.env, input.platform, input.fs).found
+  const nodes = commandsOnPath('node', input.env, input.fs).found
   if (new Set(nodes.map(file => path.dirname(file))).size > 1)
     out.push(finding('node.several', 'info', 'install', `${plural(nodes.length, 'Node install')} on your PATH`,
       'Global packages installed with one Node are invisible to the other, which is a common reason an install "does nothing".',

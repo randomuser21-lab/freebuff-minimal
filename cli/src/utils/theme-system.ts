@@ -9,8 +9,8 @@ import type {
 
 /**
  * Check if the terminal supports truecolor (24-bit color).
- * Terminals like macOS Terminal.app only support 256 colors and cannot
- * render hex colors properly - they need ANSI color name fallbacks.
+ * Older terminals that only support 256 colors cannot render hex colors
+ * properly - they need ANSI color name fallbacks.
  */
 // Cache the truecolor support result since it won't change during runtime
 let _truecolorSupport: boolean | null = null
@@ -22,11 +22,6 @@ export function supportsTruecolor(env: CliEnv = getCliEnv()): boolean {
 
   const termProgram = env.TERM_PROGRAM?.toLowerCase() ?? ''
 
-  // Terminal.app (Apple_Terminal) does NOT support truecolor - only 256 colors
-  if (termProgram === 'apple_terminal') {
-    _truecolorSupport = false
-    return false
-  }
 
   const colorterm = env.COLORTERM?.toLowerCase()
   if (colorterm === 'truecolor' || colorterm === '24bit') {
@@ -36,7 +31,6 @@ export function supportsTruecolor(env: CliEnv = getCliEnv()): boolean {
 
   // Some terminals that are known to support truecolor
   const truecolorTerminals = [
-    'iterm.app',
     'hyper',
     'wezterm',
     'alacritty',

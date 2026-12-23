@@ -26,8 +26,7 @@ import type { User } from '../auth'
 /**
  * `credentials.json` holds the bearer token for every API call. It must be
  * owner-only on disk, and an install that already has a umask-wide file must
- * be tightened the next time the CLI reads it. POSIX mode bits do not apply
- * on Windows, so every assertion here is skipped there.
+ * be tightened the next time the CLI reads it.
  */
 
 const TEST_USER: User = {
@@ -36,8 +35,6 @@ const TEST_USER: User = {
   email: 'test@example.com',
   authToken: 'test-session-token-abc',
 }
-
-const isWindows = process.platform === 'win32'
 
 const modeOf = (p: string): number => fs.statSync(p).mode & 0o777
 
@@ -69,13 +66,13 @@ describe('credentials file permissions', () => {
     mock.restore()
   })
 
-  test.skipIf(isWindows)('creates credentials.json owner-only (0600)', () => {
+  test('creates credentials.json owner-only (0600)', () => {
     saveUserCredentials(TEST_USER)
 
     expect(modeOf(credentialsPath)).toBe(0o600)
   })
 
-  test.skipIf(isWindows)(
+  test(
     'creates the config directory owner-only (0700)',
     () => {
       saveUserCredentials(TEST_USER)
@@ -84,7 +81,7 @@ describe('credentials file permissions', () => {
     },
   )
 
-  test.skipIf(isWindows)(
+  test(
     'tightens a pre-existing group/other-readable file on save',
     () => {
       fs.mkdirSync(configDir, { recursive: true })
@@ -103,7 +100,7 @@ describe('credentials file permissions', () => {
     },
   )
 
-  test.skipIf(isWindows)(
+  test(
     'tightens a pre-existing group/other-readable file on read',
     () => {
       fs.mkdirSync(configDir, { recursive: true })
@@ -125,7 +122,7 @@ describe('credentials file permissions', () => {
     },
   )
 
-  test.skipIf(isWindows)(
+  test(
     'keeps the file owner-only when clearing leaves other profiles behind',
     () => {
       fs.mkdirSync(configDir, { recursive: true })

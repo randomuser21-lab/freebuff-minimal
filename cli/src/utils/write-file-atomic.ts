@@ -59,12 +59,11 @@ export function setAtomicWriteFsForTesting(
 /**
  * Flush the directory entry itself, so the *name* created by the rename is on
  * disk too. Best-effort: by the time this runs the rename has already
- * succeeded, so an fsync a filesystem refuses for a directory (win32 cannot
- * open one through node:fs at all; some network and fuse mounts answer EINVAL)
- * must not turn a completed write into a thrown error.
+ * succeeded, so an fsync a filesystem refuses for a directory (some network and
+ * fuse mounts answer EINVAL) must not turn a completed write into a thrown
+ * error.
  */
 function syncDirectory(directory: string): void {
-  if (process.platform === 'win32') return
   try {
     const handle = activeFs.openSync(directory, 'r')
     try {
@@ -78,7 +77,6 @@ function syncDirectory(directory: string): void {
 }
 
 async function syncDirectoryAsync(directory: string): Promise<void> {
-  if (process.platform === 'win32') return
   try {
     const handle = await activeFs.promises.open(directory, 'r')
     try {

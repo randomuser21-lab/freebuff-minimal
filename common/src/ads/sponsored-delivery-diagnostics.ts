@@ -13,9 +13,7 @@ export function sponsoredDeliveryClientDiagnostics(input: {
   hasLegacyCapability?: boolean
 }) {
   const client = clientUserAgentFields(input.userAgent)
-  const os = ['macos', 'windows', 'linux'].includes(input.reportedOs ?? '')
-    ? input.reportedOs!
-    : 'not_reported'
+  const os = input.reportedOs === 'linux' ? input.reportedOs : 'not_reported'
   const product = client.client_ua_product
   const inferredSurface =
     product === 'freebuff-desktop' && os !== 'not_reported'

@@ -1,19 +1,12 @@
 import { spawn } from 'child_process'
-import os from 'os'
 
 import { getCliEnv } from './env'
 import { logger } from './logger'
 
 import type { CliEnv } from '../types/env'
 
-const isWindows = os.platform() === 'win32'
-const isMac = os.platform() === 'darwin'
-
 const escapeForShell = (value: string): string =>
   `'${value.replace(/'/g, `'\\''`)}'`
-
-const escapeForCmd = (value: string): string =>
-  `"${value.replace(/"/g, '""')}"`
 
 // `%f` or `{file}`, with any matching quotes a user put around it (`"%f"`):
 // the substituted path is already quoted, and quoting it twice would hand the
@@ -31,7 +24,7 @@ const buildEditorCommands = (
   env: CliEnv = getCliEnv(),
 ): string[] => {
   const commands: string[] = []
-  const shellPath = isWindows ? escapeForCmd(filePath) : escapeForShell(filePath)
+  const shellPath = escapeForShell(filePath)
 
   // Check custom editor env vars
   const editorValues = [
@@ -68,9 +61,7 @@ const buildEditorCommands = (
       command: `cursor --goto ${shellPath}`,
     },
     {
-      detect:
-        termProgram.includes('zed') ||
-        env.ZED_NODE_ENV !== undefined,
+      detect: termProgram.includes('zed') || env.ZED_NODE_ENV !== undefined,
       command: `zed --add ${shellPath}`,
     },
     {
@@ -89,13 +80,7 @@ const buildEditorCommands = (
     }
   }
 
-  if (isMac) {
-    commands.push(`open ${shellPath}`)
-  } else if (isWindows) {
-    commands.push(`start "" ${escapeForCmd(filePath)}`)
-  } else {
-    commands.push(`xdg-open ${shellPath}`)
-  }
+  commands.push(`xdg-open ${shellPath}`)
 
   return [...new Set(commands)]
 }

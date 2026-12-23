@@ -2,9 +2,9 @@
  * The gate every OS-containment test runs through, shared by the SDK, CLI and
  * Desktop suites so the skip rule is stated once.
  *
- * Some hosts cannot start a nested OS sandbox at all — Codex's own parent
- * Seatbelt profile rejects `sandbox-exec`, a developer's Linux box may have no
- * `bwrap`, and a Linux host may disable unprivileged user namespaces.
+ * Some hosts cannot start a nested OS sandbox at all: a developer's Linux box
+ * may have no `bwrap`, and a Linux host may disable unprivileged user
+ * namespaces.
  * On all of those the suites SKIP, with one line saying so. Linux shares the
  * host network; it still requires the filesystem and process namespaces.
  *
@@ -18,25 +18,13 @@
  * Probes a PERMISSIVE profile rather than matching failure text, so a profile
  * broken on our side stays red instead of reading as "host cannot sandbox".
  */
-import { spawnSync } from 'node:child_process'
-
 import { sponsoredLocalAvailability } from '@codebuff/common/ads/sponsored-local-execution'
 
 import { sponsoredContainment } from '../src/tools/sponsored-sandbox'
 
 export function sponsoredContainmentUsable(): boolean {
-  if (process.platform === 'darwin') {
-    return (
-      spawnSync('/usr/bin/sandbox-exec', [
-        '-p',
-        '(version 1)(allow default)',
-        '/usr/bin/true',
-      ]).status === 0
-    )
-  }
-  if (process.platform === 'linux')
-    return sponsoredLocalAvailability(sponsoredContainment()) === 'available'
-  return false
+  if (process.platform !== 'linux') return false
+  return sponsoredLocalAvailability(sponsoredContainment()) === 'available'
 }
 
 /**
@@ -53,19 +41,14 @@ function containmentRequired(): boolean {
 
 export function sponsoredContainmentTestGate(): boolean {
   if (sponsoredContainmentUsable()) return true
-  const reason =
-    process.platform === 'linux'
-      ? 'bubblewrap (bwrap) is not installed'
-      : process.platform === 'darwin'
-        ? '/usr/bin/sandbox-exec cannot start a nested sandbox on this host'
-        : `no OS containment mechanism on ${process.platform}`
+  const reason = 'bubblewrap (bwrap) is not installed'
   if (containmentRequired()) {
     throw new Error(
       `sponsored containment tests cannot run: ${reason}. SPONSORED_CONTAINMENT_REQUIRED=1 is set, so a skip is a build error (COD-435): fix the "Install bubblewrap" step of the test-sponsored-containment job in .github/workflows/ci.yml, or the runner it targets, rather than letting the suite skip.`,
     )
   }
   console.warn(
-    `sponsored containment tests skipped: ${reason}${process.platform === 'linux' ? ' (apt-get install bubblewrap)' : ''}`,
+    `sponsored containment tests skipped: ${reason} (apt-get install bubblewrap)`,
   )
   return false
 }

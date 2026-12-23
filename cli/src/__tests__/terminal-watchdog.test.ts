@@ -1,16 +1,14 @@
-import { spawn, spawnSync } from 'child_process'
-import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'fs'
+import { spawn } from 'child_process'
+import { mkdtempSync, readFileSync, rmSync } from 'fs'
 import { tmpdir } from 'os'
 import { join } from 'path'
 
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 
 import { TERMINAL_RESET_SEQUENCES } from '../utils/terminal-reset-sequences'
-import { windowsPowerShellPath } from '../utils/terminal-watchdog'
 
 import type { ChildProcess } from 'child_process'
 
-const IS_WINDOWS = process.platform === 'win32'
 const FIXTURE = join(import.meta.dir, 'helpers', 'terminal-watchdog-fixture.ts')
 const tempDir = mkdtempSync(join(tmpdir(), 'terminal-watchdog-'))
 
@@ -19,16 +17,10 @@ afterAll(() => {
 })
 
 // Every fixture is spawned at once and killed at once, so these are one shared
-// budget for the whole file instead of a per-test cost. Windows pays for two
-// PowerShell hops (bootstrap + out-of-job watchdog) for every fixture at once,
-// hence the wide margin there.
-//
-// Ready is longer than the fixture's own arm deadline on purpose, so the
-// fixture is what reports a failure to arm (it names the marker it waited on);
-// this is only the backstop for a fixture that never speaks at all.
-const READY_TIMEOUT_MS = IS_WINDOWS ? 60_000 : 15_000
-const WRITE_TIMEOUT_MS = IS_WINDOWS ? 45_000 : 15_000
-const DISARM_TIMEOUT_MS = 10_000
+// budget for the whole file instead of a per-test cost. Ready is a backstop
+// for a fixture that never speaks at all.
+const READY_TIMEOUT_MS = 15_000
+const WRITE_TIMEOUT_MS = 15_000
 // "close" waits on the stdio pipes as well as the exit; this bounds that wait.
 const DRAIN_TIMEOUT_MS = 2_000
 // Ceiling on the settle described in beforeAll, so one slow control write can't
@@ -37,11 +29,11 @@ const MAX_SETTLE_MS = 5_000
 // Must exceed the sum of the waits above: a hook that times out takes the whole
 // describe down as one "(unnamed)" failure and stops the rest of the file from
 // running, which reads as deleted tests to scripts/ci/test-with-guard.ts.
-const SETUP_TIMEOUT_MS = IS_WINDOWS ? 150_000 : 60_000
+const SETUP_TIMEOUT_MS = 60_000
 
 type Scenario = {
   key: string
-  mode: 'hang' | 'clean' | 'reused-pid'
+  mode: 'hang' | 'clean'
   env?: Record<string, string>
   /** "hang" fixtures wait to be SIGKILLed; the others exit on their own. */
   kill: boolean
@@ -51,16 +43,12 @@ type Scenario = {
 
 const OPT_OUT_VALUES = ['1', 'true', 'TRUE']
 
-// POSIX uses a detached sh blocking on pipe EOF. Windows uses a PowerShell
-// grandchild (outside Bun's kill-on-close job object) blocking on its owner's
-// process handle (identity-checked by creation time).
-// Both then write the reset sequences to ttyPath.
+// A detached sh blocking on pipe EOF waits for the owner to exit and then
+// writes the reset sequences to ttyPath.
 const SCENARIOS: Scenario[] = [
   { key: 'unclean', mode: 'hang', kill: true, expectWrite: true },
-  // The Windows arm path spawns a PowerShell bootstrap that Start-Process's a
-  // second, longer-lived PowerShell — a shape EDR/AV scores as malicious. The
-  // opt-out lets an affected user keep running the CLI at the cost of the
-  // after-exit terminal repair, so "no watchdog at all" has to actually hold.
+  // The opt-out lets a user keep running the CLI at the cost of the after-exit
+  // terminal repair, so "no watchdog at all" has to actually hold.
   ...OPT_OUT_VALUES.map((value): Scenario => ({
     key: `optout-${value}`,
     mode: 'hang',
@@ -76,20 +64,6 @@ const SCENARIOS: Scenario[] = [
     expectWrite: true,
   },
   { key: 'clean', mode: 'clean', kill: false, expectWrite: false },
-  // The PowerShell watchdog path only exists on Windows.
-  ...(IS_WINDOWS
-    ? [
-        // The pid-reuse leak: a watchdog armed after its owner died used to
-        // wait on whichever process inherited the pid, for as long as that
-        // process lived. It must now fire at once instead.
-        {
-          key: 'reused-pid',
-          mode: 'reused-pid' as const,
-          kill: false,
-          expectWrite: true,
-        },
-      ]
-    : []),
 ]
 
 type Run = {
@@ -103,7 +77,6 @@ type Run = {
   signal: NodeJS.Signals | null
   /** Snapshotted once, after the barriers in beforeAll. */
   content: string
-  disarmFiles: string[]
   readyPromise: Promise<void>
   closePromise: Promise<void>
 }
@@ -114,24 +87,6 @@ function readTty(ttyPath: string): string {
   } catch {
     return ''
   }
-}
-
-function listTmp(): string[] {
-  try {
-    return readdirSync(tmpdir())
-  } catch {
-    return []
-  }
-}
-
-/**
- * Disarm files a fixture left in the temp dir (Windows watchdog only; POSIX
- * never creates one). Named codebuff-watchdog-disarm-<pid>-<random>.
- */
-function findDisarmFiles(pid: number | undefined, names = listTmp()): string[] {
-  return names.filter((name) =>
-    name.startsWith(`codebuff-watchdog-disarm-${pid}-`),
-  )
 }
 
 async function waitUntil(
@@ -168,7 +123,6 @@ function startRun(scenario: Scenario, index: number): Run {
     exitCode: null,
     signal: null,
     content: '',
-    disarmFiles: [],
     // Replaced below; the promise bodies need `run` to record into.
     readyPromise: Promise.resolve(),
     closePromise: Promise.resolve(),
@@ -181,9 +135,9 @@ function startRun(scenario: Scenario, index: number): Run {
   // Prefer "close" over "exit" so the fixture's stdout/stderr are fully
   // drained — a fixture that prints and exits immediately would otherwise lose
   // them. "close" additionally waits on the stdio pipes, though, so fall back
-  // to "exit" on a timer: no watchdog inherits these pipes today (the POSIX one
-  // gets the tty fd, the Windows bootstrap gets all-ignore), but a future one
-  // that did would hang this hook, and a hung hook takes the describe with it.
+  // to "exit" on a timer: no watchdog inherits these pipes today (it gets the
+  // tty fd), but a future one that did would hang this hook, and a hung hook
+  // takes the describe with it.
   run.closePromise = new Promise<void>((resolve) => {
     child.on('exit', (code, signal) => {
       run.exitCode = code
@@ -242,7 +196,6 @@ function describeRun(run: Run): string {
   return [
     `  ${run.scenario.key}: ready=${run.ready} exit=${run.exitCode} signal=${run.signal}`,
     `    wrote: ${shape}`,
-    `    disarm files: ${JSON.stringify(run.disarmFiles)}`,
     run.stderr.trim() ? `    stderr: ${run.stderr.trim()}` : null,
   ]
     .filter(Boolean)
@@ -261,30 +214,6 @@ const runFor = (key: string): Run => {
 // wall clock is one fixture's cost, not the sum. Nothing here throws — a wait
 // that times out still snapshots, so the failing assertion names the scenario.
 describe('terminal watchdog (fixture processes)', () => {
-  // A fresh Windows VM can take most of a minute to run its first PowerShell,
-  // and each fixture below would pay that inside its arm deadline. Pay it once,
-  // here. Get-Process loads the same module as the watchdog's own cmdlets.
-  if (IS_WINDOWS) {
-    const warmUpMs = 120_000
-    beforeAll(() => {
-      const { error } = spawnSync(
-        windowsPowerShellPath(),
-        [
-          '-NoProfile',
-          '-NonInteractive',
-          '-Command',
-          '$null = Get-Process -Id $PID',
-        ],
-        { stdio: 'ignore', timeout: warmUpMs },
-      )
-      if (error) {
-        console.error(
-          `PowerShell warm-up failed, so the fixtures likely will too: ${error.message}`,
-        )
-      }
-    }, warmUpMs + 10_000)
-  }
-
   beforeAll(async () => {
     runs = SCENARIOS.map(startRun)
     await Promise.all(runs.map((run) => run.readyPromise))
@@ -301,10 +230,8 @@ describe('terminal watchdog (fixture processes)', () => {
     // sleep in both directions — it can't pass for the wrong reason on a slow
     // runner, and it doesn't burn seconds on a fast one.
     const writers = runs.filter((run) => run.scenario.expectWrite)
-    // A fixture that never printed "ready" never armed a watchdog (on Windows
-    // it gives up on the arm marker and exits non-zero), so there is nothing
-    // left to wait for — skip straight to the diagnostics rather than burning
-    // the full write budget on a run that has already lost.
+    // A fixture that never printed "ready" never armed a watchdog, so there is
+    // nothing left to wait for — skip straight to the diagnostics.
     if (writers.every((run) => run.ready)) {
       const wrote = await waitUntil(
         () =>
@@ -325,17 +252,8 @@ describe('terminal watchdog (fixture processes)', () => {
         await new Promise((r) => setTimeout(r, settle))
       }
     }
-    // Windows only: a disarmed watchdog deletes its disarm file when it wakes,
-    // which is the strongest available proof that it woke and chose silence.
-    await waitUntil(() => {
-      const names = listTmp()
-      return runs.every((run) => findDisarmFiles(run.pid, names).length === 0)
-    }, DISARM_TIMEOUT_MS)
-
-    const names = listTmp()
     for (const run of runs) {
       run.content = readTty(run.ttyPath)
-      run.disarmFiles = findDisarmFiles(run.pid, names)
     }
 
     // A missing write is the historical flake here, and a spurious one is the
@@ -362,7 +280,6 @@ describe('terminal watchdog (fixture processes)', () => {
       const run = runFor(`optout-${value}`)
       expect(run.ready).toBe(true)
       expect(run.content).toBe('')
-      expect(run.disarmFiles).toEqual([])
     },
   )
 
@@ -375,20 +292,5 @@ describe('terminal watchdog (fixture processes)', () => {
     const run = runFor('clean')
     expect(run.exitCode).toBe(0)
     expect(run.content).toBe('')
-    // The watchdog consumes (deletes) the disarm file when it wakes, so clean
-    // exits must not litter the temp dir.
-    expect(run.disarmFiles).toEqual([])
   })
-
-  test.skipIf(!IS_WINDOWS)(
-    'never waits on a process whose creation time is not its owner',
-    () => {
-      const run = runFor('reused-pid')
-      // The fixture exits 0 only after seeing the reset while it was alive.
-      expect(run.exitCode).toBe(0)
-      expect(run.content).toBe(TERMINAL_RESET_SEQUENCES)
-      expect(run.disarmFiles).toEqual([])
-    },
-  )
-
 })

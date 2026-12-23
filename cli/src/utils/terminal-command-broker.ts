@@ -1,4 +1,4 @@
-import { spawn, spawnSync } from 'child_process'
+import { spawn } from 'child_process'
 import {
   existsSync,
   readdirSync,
@@ -164,8 +164,7 @@ function removeProtocolFile(protocolPath: string): void {
   try {
     rmSync(protocolPath, { force: true })
   } catch {
-    // Windows antivirus and indexers can briefly hold a closed temp file open.
-    // Protocol cleanup must never replace the command's real result with EPERM.
+    // Protocol cleanup must never replace the command's real result.
   }
 }
 
@@ -194,8 +193,7 @@ export function writeProtocolResponse(
     throw new Error('terminal command broker response was too large')
   }
   try {
-    // A constrained one-shot file avoids Bun's unreliable custom stdio pipes on
-    // Windows. `wx` ensures even an accidentally reused path is never replaced.
+    // `wx` ensures even an accidentally reused path is never replaced.
     writeFile(protocolPath, payload, {
       encoding: 'utf8',
       flag: 'wx',
@@ -237,9 +235,7 @@ function waitForParentDisconnect(): Promise<void> {
         return (error as NodeJS.ErrnoException).code === 'EPERM'
       }
     }
-    // Polling avoids another custom stdio pipe. Bun's Windows implementation
-    // has produced unhandled `Failed to connect` rejections while opening those
-    // extra channels, which terminated the whole interactive CLI.
+    // Polling avoids another custom stdio pipe.
     const parentPoll = setInterval(() => {
       if (!parentIsAlive()) finish()
     }, 100)
@@ -259,8 +255,6 @@ const ownerStopPath = (protocolPath: string) => `${protocolPath}.stop`
  * reached the command too, since the owner signals the whole group.
  */
 function waitForOutsideStop(protocolPath: string): Promise<StopSignal> {
-  // Windows delivers no such signal, and its tree is not a process group.
-  if (process.platform === 'win32') return new Promise(() => {})
   return new Promise((resolve) => {
     for (const signal of Object.keys(STOP_SIGNAL_NUMBERS) as StopSignal[]) {
       process.on(signal, () => {
@@ -304,44 +298,21 @@ export function parseProcStat(line: string): ProcessEntry | null {
 
 /** Every live process, or null when they cannot be listed. */
 function listProcesses(): ProcessEntry[] | null {
-  if (process.platform === 'linux') {
-    try {
-      // Another PID namespace's /proc (`unshare --pid`) names other processes.
-      if (readlinkSync('/proc/self') !== String(process.pid)) return null
-      return readdirSync('/proc')
-        .filter((name) => /^\d+$/.test(name))
-        .flatMap((name) => {
-          try {
-            return parseProcStat(readFileSync(`/proc/${name}/stat`, 'utf8')) ?? []
-          } catch {
-            return []
-          }
-        })
-    } catch {
-      return null
-    }
+  try {
+    // Another PID namespace's /proc (`unshare --pid`) names other processes.
+    if (readlinkSync('/proc/self') !== String(process.pid)) return null
+    return readdirSync('/proc')
+      .filter((name) => /^\d+$/.test(name))
+      .flatMap((name) => {
+        try {
+          return parseProcStat(readFileSync(`/proc/${name}/stat`, 'utf8')) ?? []
+        } catch {
+          return []
+        }
+      })
+  } catch {
+    return null
   }
-  const result = spawnSync(
-    'ps',
-    ['-A', '-o', 'pid=,ppid=,pgid=,stat=,lstart='],
-    {
-      encoding: 'utf8',
-      env: { ...getSystemProcessEnv(), LC_ALL: 'C' },
-      maxBuffer: 8 * 1024 * 1024,
-      timeout: 500,
-    },
-  )
-  if (result.error || result.status !== 0) return null
-  return result.stdout.split('\n').flatMap((line) => {
-    const [pid, parent, group, state, ...start] = line.trim().split(/\s+/)
-    if (!pid || state?.startsWith('Z') || Number(pid) === result.pid) return []
-    return {
-      pid: Number(pid),
-      parent: Number(parent),
-      group: Number(group),
-      start: start.join(' '),
-    }
-  })
 }
 
 function signalProcess(pid: number, signal: NodeJS.Signals): void {
@@ -432,16 +403,6 @@ async function stopOwnProcesses(
 }
 
 async function reapOwnProcessGroup(): Promise<never> {
-  if (process.platform === 'win32') {
-    const killer = spawn(
-      'taskkill.exe',
-      ['/pid', String(process.pid), '/t', '/f'],
-      { detached: true, stdio: 'ignore', windowsHide: true },
-    )
-    killer.unref()
-    await new Promise((resolve) => setTimeout(resolve, 1_000))
-    process.exit(1)
-  }
   try {
     process.kill(-process.pid, 'SIGKILL')
   } catch {
@@ -505,7 +466,6 @@ export async function serveTerminalCommandBroker(
         // broker, while stdin is EOF and no console handle exists to inherit.
         stdio: ['ignore', 'inherit', 'inherit'],
         detached: false,
-        windowsHide: true,
       })
       commandProcess = child
       const exitCode = await new Promise<number | null>((resolve, reject) => {
@@ -528,7 +488,6 @@ export async function serveTerminalCommandBroker(
   // shell ended by a signal waits for it, so its children get their time too.
   if (
     stopsOnSignal &&
-    process.platform !== 'win32' &&
     outcome.kind === 'result' &&
     outcome.message.ok &&
     outcome.message.exitCode === null &&
@@ -568,9 +527,7 @@ export async function serveTerminalCommandBroker(
     await reapOwnProcessGroup()
   }
 
-  // Normal cleanup belongs to this detached process. In particular, Windows
-  // taskkill must not block the parent CLI's renderer thread after every
-  // successful command.
+  // Normal cleanup belongs to this detached process.
   await reapOwnProcessGroup()
 }
 
@@ -610,14 +567,6 @@ function terminateProcessGroup(
   signal: NodeJS.Signals,
 ): void {
   if (!child.pid) return
-  if (process.platform === 'win32') {
-    spawnSync('taskkill.exe', ['/pid', String(child.pid), '/t', '/f'], {
-      stdio: 'ignore',
-      windowsHide: true,
-      timeout: 5_000,
-    })
-    return
-  }
   try {
     process.kill(-child.pid, signal)
   } catch {
@@ -629,9 +578,6 @@ function terminateProcessGroup(
 
 function isProcessGroupAlive(child: ChildProcess): boolean {
   if (!child.pid) return false
-  if (process.platform === 'win32') {
-    return child.exitCode === null && child.signalCode === null
-  }
   try {
     process.kill(-child.pid, 0)
     return true
@@ -683,9 +629,8 @@ export function createTerminalCommandBroker({
   }
 
   return {
-    // `reapOwnProcessGroup` runs when the shell exits. Windows has no group: a
-    // process whose parent shell is gone is outside taskkill's tree.
-    ...(process.platform === 'win32' ? {} : { endsWithShell: true }),
+    // `reapOwnProcessGroup` runs when the shell exits.
+    endsWithShell: true,
     start(request): TerminalCommandProcess {
       let child: ChildProcess
       let terminationRequested = false
@@ -699,14 +644,10 @@ export function createTerminalCommandBroker({
             [TERMINAL_COMMAND_BROKER_ENV]: '1',
             [TERMINAL_COMMAND_BROKER_PROTOCOL_ENV]: protocolPath,
           },
-          // Do not add custom fd 3/4 pipes here. On Windows, Bun establishes
-          // each pipe through node:net and can reject that handshake outside
-          // ChildProcess's error event, crashing the CLI as an unhandled
-          // rejection. Standard stdin/stdout/stderr are sufficient: the spawn
-          // request uses stdin and the result uses the one-shot protocol file.
+          // Standard stdin/stdout/stderr are sufficient: the spawn request
+          // uses stdin and the result uses the one-shot protocol file.
           stdio: ['pipe', 'pipe', 'pipe'],
           detached: true,
-          windowsHide: true,
         })
       } catch (error) {
         removeProtocolFile(protocolPath)
@@ -742,7 +683,7 @@ export function createTerminalCommandBroker({
       // its group. The command still holds the broker's stdout and stderr, so
       // `close` would wait for it forever: end the orphaned group, then, if
       // something outside the group still holds the pipes, let them go.
-      if (stops && process.platform !== 'win32') {
+      if (stops) {
         child.once('exit', (_code, signal) => {
           if (!signal || terminationRequested) return
           setTimeout(() => {
@@ -766,7 +707,7 @@ export function createTerminalCommandBroker({
             payload = readFileSync(protocolPath)
           } catch (error) {
             if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
-              if (stops && process.platform !== 'win32' && !terminationRequested)
+              if (stops && !terminationRequested)
                 outsideSignal = signal
               throw new Error(
                 'terminal command broker protocol response was missing',
@@ -812,7 +753,7 @@ export function createTerminalCommandBroker({
         kill: (signal) => {
           terminationRequested = true
           // SIGKILL needs no telling: the broker never sees it.
-          if (stops && signal !== 'SIGKILL' && process.platform !== 'win32') {
+          if (stops && signal !== 'SIGKILL') {
             try {
               writeFileSync(ownerStopPath(protocolPath), '', { mode: 0o600 })
             } catch {

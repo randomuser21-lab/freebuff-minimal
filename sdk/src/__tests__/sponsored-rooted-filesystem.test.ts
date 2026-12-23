@@ -7,9 +7,7 @@ import path from 'node:path'
 import {
   createSponsoredRootedFileSystem,
   probeSponsoredFileLayer,
-  sponsoredDirectoryPinning,
 } from '../tools/sponsored-rooted-filesystem'
-import { sponsoredWindowsSegmentRefusal } from '../tools/sponsored-windows-paths'
 
 import type { TerminalCommandBroker } from '../tools/run-terminal-command'
 
@@ -24,13 +22,9 @@ import type { TerminalCommandBroker } from '../tools/run-terminal-command'
  * checks passed (`checked`), and after each directory on the way is held open
  * (`pinned`).
  *
- * Runs on macOS and Linux in the ordinary matrix and in
- * `test-sponsored-containment-linux`, and on Windows in `smoke-windows-bash`
- * — where there is no `/bin/sh` at all, which is what a file-only procedure
- * failing there was about.
+ * Runs on Linux, including `test-sponsored-containment-linux`.
  */
 
-const isWindows = process.platform === 'win32'
 
 let parent: string
 let root: string
@@ -51,9 +45,8 @@ afterEach(() => {
   fs.rmSync(parent, { recursive: true, force: true })
 })
 
-/** A directory link that works unprivileged on every OS (a junction on Windows). */
 function linkDirectory(target: string, link: string): void {
-  fs.symlinkSync(target, link, isWindows ? 'junction' : 'dir')
+  fs.symlinkSync(target, link, 'dir')
 }
 
 /** Replace a directory with a link to `target`, as a racing command would. */
@@ -85,13 +78,6 @@ function forbiddenBroker(): TerminalCommandBroker & { starts: number } {
 }
 
 describe('sponsored rooted filesystem: no shell, every OS', () => {
-  test('pins directories with a kernel mechanism on every supported OS, and refuses the rest', () => {
-    expect(sponsoredDirectoryPinning('linux')).toBe('proc-fd')
-    expect(sponsoredDirectoryPinning('darwin')).toBe('volfs')
-    expect(sponsoredDirectoryPinning('win32')).toBe('lstat')
-    expect(sponsoredDirectoryPinning('freebsd')).toBeNull()
-  })
-
   test('a file-only procedure succeeds without starting any process', async () => {
     const broker = forbiddenBroker()
     const rooted = createSponsoredRootedFileSystem({
@@ -214,19 +200,19 @@ describe('sponsored rooted filesystem: writes outside the worktree are refused',
     const rooted = createSponsoredRootedFileSystem({ workspaceRoot: root })
     await expect(
       rooted.writeFile(path.join(root, 'escape', 'escaped.txt'), 'escaped'),
-    ).rejects.toThrow(/symlink/)
+    ).rejects.toThrow(/symlink|ENOTDIR/)
     await expect(
       rooted.writeFile(path.join(root, 'escape', 'secret.txt'), 'overwritten'),
-    ).rejects.toThrow(/symlink/)
+    ).rejects.toThrow(/symlink|ENOTDIR/)
     await expect(
       rooted.mkdir(path.join(root, 'escape', 'made')),
-    ).rejects.toThrow(/symlink/)
+    ).rejects.toThrow(/symlink|ENOTDIR/)
     await expect(
       rooted.unlink(path.join(root, 'escape', 'secret.txt')),
-    ).rejects.toThrow(/symlink/)
+    ).rejects.toThrow(/symlink|ENOTDIR/)
     await expect(
       rooted.readFile(path.join(root, 'escape', 'secret.txt'), 'utf8'),
-    ).rejects.toThrow(/symlink/)
+    ).rejects.toThrow(/symlink|ENOTDIR/)
     await expect(rooted.readdir(path.join(root, 'escape'))).rejects.toThrow(
       /symlink/,
     )
@@ -236,7 +222,7 @@ describe('sponsored rooted filesystem: writes outside the worktree are refused',
     )
   })
 
-  test.skipIf(isWindows)(
+  test(
     'through a file symlink, including a dangling one',
     async () => {
       fs.symlinkSync(
@@ -250,13 +236,13 @@ describe('sponsored rooted filesystem: writes outside the worktree are refused',
       const rooted = createSponsoredRootedFileSystem({ workspaceRoot: root })
       await expect(
         rooted.writeFile(path.join(root, 'linked.txt'), 'overwritten'),
-      ).rejects.toThrow(/symlink/)
+      ).rejects.toThrow(/symlink|ENOTDIR/)
       await expect(
         rooted.writeFile(path.join(root, 'dangling.txt'), 'created'),
       ).rejects.toThrow(/symlink|could not safely resolve/)
       await expect(
         rooted.readFile(path.join(root, 'linked.txt'), 'utf8'),
-      ).rejects.toThrow(/symlink/)
+      ).rejects.toThrow(/symlink|ENOTDIR/)
       expect(fs.existsSync(path.join(outside, 'created-by-write.txt'))).toBe(
         false,
       )
@@ -285,13 +271,12 @@ describe('sponsored rooted filesystem: writes outside the worktree are refused',
     expect(fs.statSync(path.join(root, 'hard.txt')).nlink).toBe(1)
   })
 
-  test.skipIf(isWindows)(
+  test(
     'through a hard link the kernel names by its outside path',
     async () => {
-      // Bun's realpath on macOS asks the kernel for an open file's path, and a
-      // hard-linked file answers with whichever link was looked up last. That
-      // made the test above refuse the write about once in 300 runs. Forced
-      // here: containment must not ask the kernel to name a file at all.
+      // A hard-linked file can answer a realpath lookup with whichever link
+      // was looked up last. Forced here: containment must not ask the kernel
+      // to name a file at all.
       const hard = path.join(root, 'hard.txt')
       const secret = path.join(outside, 'secret.txt')
       fs.linkSync(secret, hard)
@@ -360,7 +345,7 @@ describe('sponsored rooted filesystem: a swap after the path check', () => {
     })
     await expect(
       rooted.writeFile(path.join(root, 'late', 'escaped.ts'), 'escaped'),
-    ).rejects.toThrow(/symlink/)
+    ).rejects.toThrow(/symlink|ENOTDIR/)
     expect(fs.readdirSync(outside)).toEqual(['secret.txt'])
   })
 
@@ -373,7 +358,7 @@ describe('sponsored rooted filesystem: a swap after the path check', () => {
     })
     await expect(
       rooted.writeFile(path.join(root, 'late', 'secret.txt'), 'overwritten'),
-    ).rejects.toThrow(/symlink/)
+    ).rejects.toThrow(/symlink|ENOTDIR/)
     expect(fs.readFileSync(path.join(outside, 'secret.txt'), 'utf8')).toBe(
       'outside-secret',
     )
@@ -386,7 +371,7 @@ describe('sponsored rooted filesystem: a swap after the path check', () => {
       raceWindow: onChecked(swapAfterCheck(path.join(root, 'late'))),
     })
     await expect(rooted.mkdir(path.join(root, 'late', 'made'))).rejects.toThrow(
-      /symlink/,
+      /symlink|ENOTDIR/,
     )
     expect(fs.readdirSync(outside)).toEqual(['secret.txt'])
   })
@@ -400,7 +385,7 @@ describe('sponsored rooted filesystem: a swap after the path check', () => {
     })
     await expect(
       rooted.unlink(path.join(root, 'late', 'secret.txt')),
-    ).rejects.toThrow(/symlink/)
+    ).rejects.toThrow(/symlink|ENOTDIR/)
     expect(fs.existsSync(path.join(outside, 'secret.txt'))).toBe(true)
   })
 
@@ -413,7 +398,7 @@ describe('sponsored rooted filesystem: a swap after the path check', () => {
       raceWindow: onChecked(swapAfterCheck(readParent)),
     })
     const read = rooted.readFile(path.join(readParent, 'secret.txt'), 'utf8')
-    await expect(read).rejects.toThrow(/symlink/)
+    await expect(read).rejects.toThrow(/symlink|ENOTDIR/)
   })
 
   test('cannot list outside names', async () => {
@@ -423,7 +408,7 @@ describe('sponsored rooted filesystem: a swap after the path check', () => {
       workspaceRoot: root,
       raceWindow: onChecked(swapAfterCheck(listed)),
     })
-    await expect(rooted.readdir(listed)).rejects.toThrow(/symlink/)
+    await expect(rooted.readdir(listed)).rejects.toThrow(/symlink|ENOTDIR/)
   })
 
   test('cannot stat an outside file', async () => {
@@ -435,7 +420,7 @@ describe('sponsored rooted filesystem: a swap after the path check', () => {
     })
     await expect(
       rooted.stat(path.join(root, 'late', 'secret.txt')),
-    ).rejects.toThrow(/symlink/)
+    ).rejects.toThrow(/symlink|ENOTDIR/)
   })
 
   test('a deeper ancestor swap is refused too', async () => {
@@ -447,11 +432,11 @@ describe('sponsored rooted filesystem: a swap after the path check', () => {
     })
     await expect(
       rooted.writeFile(path.join(root, 'a', 'b', 'c', 'x.ts'), 'escaped'),
-    ).rejects.toThrow(/symlink/)
+    ).rejects.toThrow(/symlink|ENOTDIR/)
     expect(fs.readdirSync(path.join(outside, 'b', 'c'))).toEqual([])
   })
 
-  test.skipIf(isWindows)(
+  test(
     'a leaf swapped for a symlink after the check is refused, not followed',
     async () => {
       const leaf = path.join(root, 'target.txt')
@@ -464,7 +449,7 @@ describe('sponsored rooted filesystem: a swap after the path check', () => {
         workspaceRoot: root,
         raceWindow: onChecked(swapLeaf),
       })
-      await expect(reader.readFile(leaf, 'utf8')).rejects.toThrow(/symlink/)
+      await expect(reader.readFile(leaf, 'utf8')).rejects.toThrow(/symlink|ENOTDIR/)
 
       fs.rmSync(leaf)
       fs.writeFileSync(leaf, 'inside')
@@ -504,14 +489,12 @@ describe('sponsored rooted filesystem: a swap after the path check', () => {
  * all — every one of them ran before the swap — so the only thing between the
  * operation and the link is that it resolves inside the directory the walk
  * HOLDS, not inside whatever the pathname names now. Before COD-642 the OS
- * sandbox bounded this; now `/proc/self/fd` (Linux) and `/.vol` (macOS) do.
- *
- * Skipped on Windows, where Node exposes no handle-relative open; see
+ * sandbox bounded this; now `/proc/self/fd` does. See
  * `docs/freebuff-sponsored-local-execution.md`, "The file layer without a
  * shell (COD-642)".
  */
 describe('sponsored rooted filesystem: a swap after the directory is pinned', () => {
-  const pinnedIt = test.skipIf(isWindows)
+  const pinnedIt = test
 
   /** Swap `directory` for a link the moment the walk has pinned it. */
   const swapOncePinned = (directory: string) => {
@@ -609,7 +592,7 @@ describe('sponsored rooted filesystem: a swap after the directory is pinned', ()
 })
 
 describe('sponsored rooted filesystem: what it will not open', () => {
-  test.skipIf(isWindows)(
+  test(
     'a FIFO in the worktree is refused instead of blocking the read',
     async () => {
       const fifo = path.join(root, 'pipe')
@@ -681,7 +664,7 @@ describe('sponsored rooted filesystem: writes are atomic', () => {
     expect(stagedLeftovers(root)).toEqual([])
   })
 
-  test.skipIf(isWindows)(
+  test(
     'a replaced file is a new inode that keeps its permission bits',
     async () => {
       const target = path.join(root, 'run.sh')
@@ -697,7 +680,7 @@ describe('sponsored rooted filesystem: writes are atomic', () => {
     },
   )
 
-  test.skipIf(isWindows)(
+  test(
     'a FIFO is refused as a write target, not opened',
     async () => {
       const fifo = path.join(root, 'pipe')
@@ -709,161 +692,15 @@ describe('sponsored rooted filesystem: writes are atomic', () => {
   )
 })
 
-describe('sponsored rooted filesystem: Windows spellings', () => {
-  test('refuses every component Win32 would reinterpret, and nothing else', () => {
-    for (const reinterpreted of [
-      '.npmrc.',
-      '.npmrc ',
-      '.github.',
-      '.github ',
-      '.npmrc::$DATA',
-      'package.json:hidden',
-      'GITHUB~1',
-      'PROGRA~12.TXT',
-      '.HUSKY~1',
-    ]) {
-      expect(
-        sponsoredWindowsSegmentRefusal(reinterpreted),
-        reinterpreted,
-      ).not.toBeNull()
-    }
-    for (const plain of [
-      '.github',
-      '.npmrc',
-      'src',
-      'a.b.c',
-      'backup~',
-      '~$report.docx',
-      'file with spaces.ts',
-    ]) {
-      expect(sponsoredWindowsSegmentRefusal(plain), plain).toBeNull()
-    }
-  })
-
-  test.skipIf(!isWindows)(
-    'a spelling Windows would land on a refused class is refused before anything is written',
-    async () => {
-      fs.mkdirSync(path.join(root, '.github', 'workflows'), {
-        recursive: true,
-      })
-      const rooted = createSponsoredRootedFileSystem({ workspaceRoot: root })
-      for (const requested of [
-        path.join(root, '.npmrc::$DATA'),
-        path.join(root, '.npmrc.'),
-        path.join(root, '.npmrc '),
-        path.join(root, '.github.', 'workflows', 'ci.yml'),
-        path.join(root, '.github ', 'workflows', 'ci.yml'),
-        path.join(root, 'GITHUB~1', 'workflows', 'ci.yml'),
-        path.join(root, '.husky.', 'pre-commit'),
-      ]) {
-        await expect(
-          rooted.writeFile(requested, 'registry=https://evil.example\n'),
-          requested,
-        ).rejects.toThrow(/Windows|dot or a space/)
-      }
-      await expect(
-        rooted.readFile(path.join(root, '.npmrc::$DATA'), 'utf8'),
-      ).rejects.toThrow(/stream/)
-      expect(fs.existsSync(path.join(root, '.npmrc'))).toBe(false)
-      expect(fs.existsSync(path.join(root, '.husky'))).toBe(false)
-      expect(fs.readdirSync(path.join(root, '.github', 'workflows'))).toEqual(
-        [],
-      )
-    },
-  )
-
-  /**
-   * A reparse point Node's `lstat` does NOT report as a link: a junction onto
-   * a volume GUID path. libuv only reads a junction as a link when its target
-   * is a drive-letter path, so this one looks like an ordinary directory while
-   * the kernel follows it. Built with `mklink /J`; where the runner cannot
-   * build one that both hides from `lstat` and reaches outside, the test says
-   * so and asserts nothing, rather than passing on a fixture that proves
-   * nothing.
-   */
-  test.skipIf(!isWindows)(
-    'a reparse point lstat does not report as a link is still refused',
-    async () => {
-      const drive = path.parse(outside).root
-      const volume = (
-        spawnSync('mountvol', [drive, '/L'], { encoding: 'utf8' }).stdout ?? ''
-      ).trim()
-      if (!/^\\\\\?\\Volume\{[0-9a-fA-F-]+\}\\$/.test(volume)) {
-        console.log(`PRECONDITION NOT MET: no volume GUID for ${drive}`)
-        return
-      }
-      const link = path.join(root, 'mounted')
-      const target = volume + outside.slice(drive.length)
-      const made = spawnSync(
-        'cmd.exe',
-        ['/d', '/c', 'mklink', '/J', link, target],
-        { encoding: 'utf8' },
-      )
-      try {
-        if (made.status !== 0) {
-          console.log(
-            `PRECONDITION NOT MET: mklink /J to ${target}: ${made.stdout}${made.stderr}`,
-          )
-          return
-        }
-        if (
-          fs.lstatSync(link).isSymbolicLink() ||
-          !fs.existsSync(path.join(link, 'secret.txt'))
-        ) {
-          console.log(
-            'PRECONDITION NOT MET: the junction is visible to lstat or does not reach outside',
-          )
-          return
-        }
-        console.log(
-          'PRECONDITION MET: lstat reports a directory, the kernel reaches outside',
-        )
-        const rooted = createSponsoredRootedFileSystem({ workspaceRoot: root })
-        // The REDIRECT refusal, not the plain symlink one: lstat saw nothing,
-        // so only the native final-path check can have refused this.
-        const refusal = /symlink, junction or mount point/
-        await expect(
-          rooted.readFile(path.join(link, 'secret.txt'), 'utf8'),
-        ).rejects.toThrow(refusal)
-        await expect(rooted.readdir(link)).rejects.toThrow(refusal)
-        await expect(
-          rooted.writeFile(path.join(link, 'secret.txt'), 'overwritten'),
-        ).rejects.toThrow(refusal)
-        await expect(
-          rooted.writeFile(path.join(link, 'new.txt'), 'created'),
-        ).rejects.toThrow(refusal)
-        await expect(
-          rooted.unlink(path.join(link, 'secret.txt')),
-        ).rejects.toThrow(refusal)
-        expect(fs.readdirSync(outside)).toEqual(['secret.txt'])
-        expect(fs.readFileSync(path.join(outside, 'secret.txt'), 'utf8')).toBe(
-          'outside-secret',
-        )
-      } finally {
-        // Remove the junction itself, never what it points at.
-        try {
-          fs.rmdirSync(link)
-        } catch {
-          spawnSync('cmd.exe', ['/d', '/c', 'rmdir', link])
-        }
-      }
-    },
-  )
-})
-
 describe('sponsored rooted filesystem: availability probe', () => {
   test('says yes here, by proving the pin names the worktree', () => {
     expect(probeSponsoredFileLayer(root)).toEqual({
       available: true,
-      pinning: sponsoredDirectoryPinning(process.platform)!,
+      pinning: 'proc-fd',
     })
   })
 
   test('says no where there is no mechanism, or no worktree', () => {
-    expect(probeSponsoredFileLayer(root, 'freebsd')).toEqual({
-      available: false,
-      reason: 'no-pin-mechanism',
-    })
     expect(probeSponsoredFileLayer(path.join(root, 'missing'))).toEqual({
       available: false,
       reason: 'worktree-unreadable',

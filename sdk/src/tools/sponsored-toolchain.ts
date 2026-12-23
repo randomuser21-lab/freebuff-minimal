@@ -1,16 +1,15 @@
 /**
  * The user's own Node toolchain, made READABLE to a sponsored run (COD-825).
  *
- * The sandbox gives the run a private `HOME` and mounts (Linux) or allows
- * (macOS) nothing of the real one. A Node, npm or bun the user installed under
+ * The sandbox gives the run a private `HOME` and mounts nothing of the real
+ * one. A Node, npm or bun the user installed under
  * their home folder (nvm, mise, fnm, bun, a `~/.local` prefix) therefore
  * vanished: the run saw `PATH` naming `~/.nvm/versions/node/v22/bin`, found
  * nothing there, and concluded the machine had no Node -- the largest single
  * cause of lost sponsored runs (`missing_node`, `npx_eperm`).
  *
- * This returns the folders to pass as `additionalReadRoots`, which both arms
- * already grant READ-ONLY: a seatbelt `subpath` read on macOS (canonicalised
- * with the kernel-resolved path), a `--ro-bind` on Linux. Nothing here is ever
+ * This returns the folders to pass as `additionalReadRoots`, which the
+ * sandbox grants READ-ONLY with a `--ro-bind`. Nothing here is ever
  * writable; npm's cache stays under the run's private `HOME`.
  *
  * What is granted, all of it under the real home folder:
@@ -29,7 +28,7 @@
  * What is refused (skipped, with the reason logged):
  *
  *  - a folder outside the real home folder. The system trees are already
- *    readable on both arms; anything else is not this helper's business;
+ *    readable; anything else is not this helper's business;
  *  - the home folder itself, or any ancestor of it;
  *  - a folder that is, contains, or sits inside a known secret location
  *    (`.ssh`, `.aws`, `.config/...`, `.npmrc`, ...), or that holds a
@@ -37,7 +36,7 @@
  *  - a folder that does not exist.
  *
  * The workspace's own secret deny rules are unaffected and still win: they
- * are emitted after every read grant on macOS and mounted over it on Linux.
+ * are mounted over it.
  *
  * Out of scope (COD-825): shim managers that locate their data through
  * `$HOME` (volta's `~/.volta/bin`, asdf and mise shims). Their shim folders
@@ -86,15 +85,8 @@ const HOME_SECRET_PATHS: readonly string[] = [
   '.gem/credentials',
   '.m2',
   '.gradle',
-  'Library',
 ]
 
-/**
- * Toolchain folders inside one of {@link HOME_SECRET_PATHS}: pnpm's
- * standalone install defaults to `~/Library/pnpm` on macOS. Being inside one
- * of these is allowed; containing a secret path still refuses.
- */
-const HOME_SECRET_EXCEPTIONS: readonly string[] = ['Library/pnpm']
 
 /** Files whose presence at a grant's top level refuses the whole grant. */
 const ROOT_CREDENTIAL_FILES: readonly string[] = [
@@ -221,14 +213,7 @@ function refusal(
   for (const secret of HOME_SECRET_PATHS) {
     const secretPath = path.join(home, secret)
     if (isInside(secretPath, candidate)) return 'secret_location'
-    if (
-      isInside(candidate, secretPath) &&
-      !HOME_SECRET_EXCEPTIONS.some((exception) =>
-        isInside(candidate, path.join(home, exception)),
-      )
-    ) {
-      return 'secret_location'
-    }
+    if (isInside(candidate, secretPath)) return 'secret_location'
   }
   for (const name of ROOT_CREDENTIAL_FILES) {
     if (fs.existsSync(path.join(candidate, name))) return 'credential_file'
@@ -294,10 +279,9 @@ export function sponsoredToolchainReadRoots(
         if (refusal(folder, realHome) !== null) continue
         const spelling = path.join(entry, path.relative(real, folder))
         consider(spelling, lexicalHome)
-        // And with everything above its last symlink resolved: seatbelt
-        // matches the path the kernel has reached when it meets that link
-        // (`/private/var/...`, not `/var/...`), so a traverse grant on the
-        // lexical spelling never matches the link it has to follow.
+        // And with everything above its last symlink resolved: a traverse
+        // grant on the lexical spelling would never match the path the kernel
+        // reaches after following that link.
         const linked = throughLastLink(spelling)
         if (linked !== spelling && isInside(linked, realHome)) {
           consider(linked, realHome)

@@ -28,7 +28,6 @@ export const CLI_RENDERER_EXIT_SIGNALS: NodeJS.Signals[] = [
   'SIGQUIT',
   'SIGABRT',
   'SIGHUP',
-  'SIGBREAK',
   'SIGBUS',
 ]
 
@@ -51,9 +50,6 @@ function ignoreStdoutErrors(): void {
  * Reset terminal state by writing escape sequences to the controlling terminal.
  * This is called after renderer.destroy() so buffered renderer output cannot
  * land on the restored main screen after the reset.
- *
- * This is especially important on Windows where signals like SIGTERM and SIGHUP
- * don't work, so we rely on the 'exit' event which is guaranteed to run.
  */
 function resetTerminalState(): boolean {
   try {
@@ -210,12 +206,7 @@ export function installProcessCleanupHandlers(cliRenderer: CliRenderer): void {
     void exitCliCleanly()
   }
 
-  // A broad `taskkill node.exe` can kill the package's Node launcher without
-  // killing its Bun child. Polling avoids Bun's Windows behavior of terminating
-  // before JavaScript can handle a broken IPC channel or inherited pipe.
-  // Signal 0 starts no process (on Windows it is libuv's OpenProcess exit-code
-  // check). The `tasklist` this replaced spawned twice a second, and its spawn
-  // failures were 87% of Windows fatal crashes on 0.2.38.
+  // The launcher may exit without the child noticing, so poll its pid.
   const launcherPid = Number(getCliEnv().CODEBUFF_LAUNCHER_PID)
   if (
     Number.isInteger(launcherPid) &&
@@ -244,7 +235,6 @@ export function installProcessCleanupHandlers(cliRenderer: CliRenderer): void {
   for (const signal of ['SIGQUIT', 'SIGABRT', 'SIGBUS'] as const) {
     process.on(signal, handleExternalExit)
   }
-  if (process.platform === 'win32') process.on('SIGBREAK', handleExternalExit)
 
   // A broken pipe is a write error (EPIPE), not a request to quit. Keep a
   // listener for the life of the process: with none, Bun restores the default

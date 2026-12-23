@@ -24,8 +24,7 @@ export type OpenTuiNativeTarget = {
    * Which libc the native package is built against. OpenTUI publishes the
    * glibc build under the plain `core-<platform>-<arch>` name and the musl one
    * under a `-musl` suffix; every other difference (file layout, os/cpu
-   * metadata) is identical between them. Omitted means glibc, which is also
-   * the only shape Windows and macOS have.
+   * metadata) is identical between them. Omitted means glibc.
    */
   libc?: 'musl'
 }
@@ -296,14 +295,5 @@ function getOpenTuiNativePackageName(targetInfo: OpenTuiNativeTarget): string {
 }
 
 function getOpenTuiNativeLibrary(platform: NodeJS.Platform): string | null {
-  switch (platform) {
-    case 'win32':
-      return 'opentui.dll'
-    case 'darwin':
-      return 'libopentui.dylib'
-    case 'linux':
-      return 'libopentui.so'
-    default:
-      return null
-  }
+  return platform === 'linux' ? 'libopentui.so' : null
 }

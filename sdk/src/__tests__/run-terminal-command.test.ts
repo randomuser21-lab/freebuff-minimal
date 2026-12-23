@@ -9,23 +9,18 @@ import {
   BoundedOutputBuffer,
   getActiveTerminalCommandProcesses,
   logTerminalCommandTiming,
-  rewriteWindowsNulRedirects,
   runTerminalCommand,
-  WINDOWS_COMMAND_TAG,
-  WINDOWS_SWEEP_SCRIPT,
 } from '../tools/run-terminal-command'
 
 import type { TerminalCommandTiming } from '../tools/run-terminal-command'
 
 function isProcessRunning(pid: number): boolean {
-  if (process.platform === 'linux') {
-    try {
-      const stat = readFileSync(`/proc/${pid}/stat`, 'utf8')
-      const commandEnd = stat.lastIndexOf(')')
-      if (commandEnd !== -1 && stat[commandEnd + 2] === 'Z') return false
-    } catch {
-      // The process may have disappeared between checks.
-    }
+  try {
+    const stat = readFileSync(`/proc/${pid}/stat`, 'utf8')
+    const commandEnd = stat.lastIndexOf(')')
+    if (commandEnd !== -1 && stat[commandEnd + 2] === 'Z') return false
+  } catch {
+    // The process may have disappeared between checks.
   }
   try {
     process.kill(pid, 0)
@@ -59,33 +54,6 @@ async function waitForOnFakeClock(
   }
   return condition()
 }
-
-describe('rewriteWindowsNulRedirects', () => {
-  test('rewrites cmd-style nul redirects to /dev/null', () => {
-    expect(rewriteWindowsNulRedirects('tsc --noEmit > nul 2>&1')).toBe(
-      'tsc --noEmit > /dev/null 2>&1',
-    )
-    expect(rewriteWindowsNulRedirects('npm test >nul 2>nul')).toBe(
-      'npm test >/dev/null 2>/dev/null',
-    )
-    expect(rewriteWindowsNulRedirects('some-tool >> NUL')).toBe(
-      'some-tool >> /dev/null',
-    )
-    expect(rewriteWindowsNulRedirects('ssh host cmd < nul')).toBe(
-      'ssh host cmd < /dev/null',
-    )
-  })
-
-  test('leaves nul-like filenames and non-redirect uses alone', () => {
-    expect(rewriteWindowsNulRedirects('cat nul.txt > out.log')).toBe(
-      'cat nul.txt > out.log',
-    )
-    expect(rewriteWindowsNulRedirects('echo nul')).toBe('echo nul')
-    expect(rewriteWindowsNulRedirects('grep foo > nullable.ts')).toBe(
-      'grep foo > nullable.ts',
-    )
-  })
-})
 
 describe('BoundedOutputBuffer', () => {
   test('preserves output below the limit and strips terminal colors', () => {
@@ -174,8 +142,8 @@ describe('terminal command process diagnostics', () => {
 
   test('names a missing working directory instead of the shell', async () => {
     // Spawning in a missing cwd fails with an ENOENT naming the shell
-    // ("uv_spawn 'C:\Program Files\Git\bin\bash.exe'"), which models read as
-    // bash being missing and retried for hundreds of calls.
+    // ("uv_spawn 'bash'"), which models read as bash being missing and retried
+    // for hundreds of calls.
     const tempDir = mkdtempSync(join(tmpdir(), 'codebuff-missing-cwd-'))
     const missing = join(tempDir, 'not-created-yet')
 
@@ -241,82 +209,9 @@ describe('terminal command process diagnostics', () => {
     })
 
     const [{ value }] = await resultPromise
-    expect(['bash', 'bash.exe']).toContain(
-      basename(requestedExecutable).toLowerCase(),
-    )
+    expect(basename(requestedExecutable)).toBe('bash')
     expect('stdout' in value ? value.stdout : '').toBe('brokered')
     expect('exitCode' in value ? value.exitCode : null).toBe(0)
-  })
-
-  test('a broker that owns its shell gets the command text, with no bash lookup or rewrite', async () => {
-    // The sponsored Windows floor runs PowerShell (COD-642). It must be handed
-    // the command as written -- not a bash invocation, and not with a
-    // cmd-style `> nul` rewritten to a `/dev/null` PowerShell cannot open.
-    const requests: Array<Record<string, unknown>> = []
-    const [{ value }] = await runTerminalCommand({
-      command: 'Write-Output brokered > nul',
-      process_type: 'SYNC',
-      cwd: process.cwd(),
-      timeout_seconds: 5,
-      terminalCommandBroker: {
-        ownsShell: true,
-        start: (request) => {
-          requests.push({ ...request })
-          const stdout = new PassThrough()
-          const stderr = new PassThrough()
-          queueMicrotask(() => {
-            stdout.end('brokered')
-            stderr.end()
-          })
-          return {
-            pid: 999_998,
-            stdout,
-            stderr,
-            completion: Promise.resolve(0),
-            kill: () => {},
-            isAlive: () => false,
-          }
-        },
-      },
-    })
-    expect(requests).toHaveLength(1)
-    expect(requests[0]!.command).toBe('Write-Output brokered > nul')
-    expect(requests[0]!.executable).toBe('')
-    expect(requests[0]!.args).toEqual([])
-    expect('stdout' in value ? value.stdout : '').toBe('brokered')
-  })
-
-  test('a PowerShell broker failure gets a hint, with stderr and exit code unchanged', async () => {
-    const stderrText =
-      "The token '&&' is not a valid statement separator in this version."
-    const [{ value }] = await runTerminalCommand({
-      command: 'npm ci && npm test',
-      process_type: 'SYNC',
-      cwd: process.cwd(),
-      timeout_seconds: 5,
-      terminalCommandBroker: {
-        ownsShell: true,
-        start: () => {
-          const stdout = new PassThrough()
-          const stderr = new PassThrough()
-          queueMicrotask(() => {
-            stdout.end('')
-            stderr.end(stderrText)
-          })
-          return {
-            pid: 999_997,
-            stdout,
-            stderr,
-            completion: Promise.resolve(1),
-            kill: () => {},
-            isAlive: () => false,
-          }
-        },
-      },
-    })
-    expect('stderr' in value ? value.stderr : '').toBe(stderrText)
-    expect('exitCode' in value ? value.exitCode : null).toBe(1)
-    expect('hint' in value ? value.hint : '').toContain('it has no &&')
   })
 
   test('a broker that does not own its shell gets the bash request, unchanged', async () => {
@@ -351,8 +246,6 @@ describe('terminal command process diagnostics', () => {
   })
 
   test('bounds direct cleanup while reaping a stubborn background descendant', async () => {
-    if (process.platform === 'win32') return
-
     const tempDir = mkdtempSync(join(tmpdir(), 'codebuff-direct-cleanup-'))
     const pidFile = join(tempDir, 'descendant.pid')
     const readyFile = join(tempDir, 'descendant.ready')
@@ -479,9 +372,7 @@ describe('terminal command process diagnostics', () => {
     const tracked = active.find((child) => !existingPids.has(child.pid))
     expect(tracked).toBeDefined()
     const pid = tracked!.pid
-    if (process.platform !== 'win32') {
-      expect(tracked!.processGroupId).toBe(pid)
-    }
+    expect(tracked!.processGroupId).toBe(pid)
 
     controller.abort()
     await run
@@ -499,8 +390,6 @@ describe('terminal command process diagnostics', () => {
   })
 
   test('escalates when a grandchild ignores SIGTERM', async () => {
-    if (process.platform === 'win32') return
-
     const existingPids = new Set(
       getActiveTerminalCommandProcesses().map((child) => child.pid),
     )
@@ -550,95 +439,6 @@ describe('terminal command process diagnostics', () => {
     ).toBe(false)
     expect(processGroupIsAlive()).toBe(false)
   })
-
-  test('cancels a detached Windows grandchild with its terminal-tool tree', async () => {
-    if (process.platform !== 'win32') return
-
-    const tempDir = mkdtempSync(join(tmpdir(), 'codebuff-process-tree-'))
-    const pidFile = join(tempDir, 'grandchild.pid')
-    const fixture = join(
-      import.meta.dir,
-      'fixtures',
-      'windows-stubborn-grandchild.ts',
-    )
-    const bashPath = (value: string) => value.replaceAll('\\', '/')
-    const isAlive = (pid: number) => {
-      try {
-        process.kill(pid, 0)
-        return true
-      } catch {
-        return false
-      }
-    }
-    const controller = new AbortController()
-    let parentPid: number | undefined
-    let grandchildPid: number | undefined
-
-    try {
-      const existingPids = new Set(
-        getActiveTerminalCommandProcesses().map((child) => child.pid),
-      )
-      const run = runTerminalCommand({
-        command: `bun ${JSON.stringify(bashPath(fixture))} ${JSON.stringify(bashPath(pidFile))}`,
-        process_type: 'SYNC',
-        cwd: process.cwd(),
-        timeout_seconds: 30,
-        signal: controller.signal,
-      })
-      const shellPid = getActiveTerminalCommandProcesses().find(
-        (child) => !existingPids.has(child.pid),
-      )?.pid
-      expect(shellPid).toBeDefined()
-
-      const readyDeadline = Date.now() + 5_000
-      while (!existsSync(pidFile) && Date.now() < readyDeadline) {
-        await new Promise((resolve) => setTimeout(resolve, 25))
-      }
-      expect(existsSync(pidFile)).toBe(true)
-      const fixturePids = JSON.parse(readFileSync(pidFile, 'utf8')) as {
-        parentPid: number
-        grandchildPid: number
-      }
-      parentPid = fixturePids.parentPid
-      grandchildPid = fixturePids.grandchildPid
-      expect(Number.isInteger(parentPid)).toBe(true)
-      expect(Number.isInteger(grandchildPid)).toBe(true)
-      // The fixture's detached grandchild would outlive a direct kill of the
-      // shell parent. Windows tree cancellation must remove all three PIDs.
-      expect(() => process.kill(shellPid!, 0)).not.toThrow()
-      expect(() => process.kill(parentPid!, 0)).not.toThrow()
-      expect(() => process.kill(grandchildPid!, 0)).not.toThrow()
-
-      controller.abort()
-      await run
-
-      const stoppedDeadline = Date.now() + 5_000
-      while (
-        Date.now() < stoppedDeadline &&
-        (isAlive(shellPid!) || isAlive(parentPid!) || isAlive(grandchildPid!))
-      ) {
-        await new Promise((resolve) => setTimeout(resolve, 25))
-      }
-      expect(() => process.kill(shellPid!, 0)).toThrow()
-      expect(() => process.kill(parentPid!, 0)).toThrow()
-      expect(() => process.kill(grandchildPid!, 0)).toThrow()
-    } finally {
-      controller.abort()
-      if (parentPid) {
-        spawnSync('taskkill.exe', ['/pid', String(parentPid), '/t', '/f'], {
-          stdio: 'ignore',
-          windowsHide: true,
-        })
-      }
-      if (grandchildPid) {
-        spawnSync('taskkill.exe', ['/pid', String(grandchildPid), '/t', '/f'], {
-          stdio: 'ignore',
-          windowsHide: true,
-        })
-      }
-      rmSync(tempDir, { recursive: true, force: true })
-    }
-  }, 25_000)
 })
 
 describe('managed background commands', () => {
@@ -684,7 +484,7 @@ describe('managed background commands', () => {
     } finally {
       try {
         process.kill(
-          process.platform === 'win32' ? a.processId : -a.processId,
+          -a.processId,
           'SIGKILL',
         )
       } catch {}
@@ -695,8 +495,7 @@ describe('managed background commands', () => {
   })
 
   test('a sandbox can retain a service across SDK exit; ordinary exit reaps it', async () => {
-    // Keep the file URL: pathname alone is /D:/... on Windows and also
-    // leaves spaces percent-encoded, neither of which is a module path.
+    // Keep the file URL: pathname percent-encodes spaces and is not a module path.
     const moduleUrl = new URL('../tools/run-terminal-command.ts', import.meta.url)
       .href
     for (const transfer of [false, true]) {
@@ -732,10 +531,7 @@ describe('managed background commands', () => {
           ).toBe(true)
       } finally {
         try {
-          process.kill(
-            process.platform === 'win32' ? value.processId : -value.processId,
-            'SIGKILL',
-          )
+          process.kill(-value.processId, 'SIGKILL')
         } catch {}
         rmSync(join(value.stdoutPath, '..'), { recursive: true, force: true })
       }
@@ -743,8 +539,6 @@ describe('managed background commands', () => {
   })
 
   test('stops listing a detached background command once its group ends', async () => {
-    // Windows tracks the shell itself, so this shape is never retained there.
-    if (process.platform === 'win32') return
     const { terminalCommandOutputSchema } =
       await import('../../../common/src/tools/params/tool/run-terminal-command')
     // The turn ends normally, so its signal never aborts.
@@ -850,8 +644,8 @@ describe('terminal command timing', () => {
       info: (data: unknown) => logged.push(data),
     } as never)!
     const timing: TerminalCommandTiming = {
-      platform: 'win32',
-      shell: 'git_bash',
+      platform: 'linux',
+      shell: 'bash',
       broker: true,
       process_type: 'SYNC',
       outcome: 'exit',
@@ -864,40 +658,5 @@ describe('terminal command timing', () => {
     report(timing)
 
     expect(logged[0]).toEqual(timing)
-  })
-})
-
-describe('Windows command cleanup', () => {
-  // The sweep is the script Git Bash runs over MSYS's /proc on Windows. Linux
-  // has the same /proc layout, so it runs here for real; macOS has no /proc.
-  test('the tag sweep ends only the processes carrying one of its tags', async () => {
-    if (!existsSync('/proc/self/environ')) return
-    const start = (tag?: string) =>
-      spawn('sleep', ['30'], {
-        env: { ...process.env, ...(tag ? { [WINDOWS_COMMAND_TAG]: tag } : {}) },
-        stdio: 'ignore',
-      })
-    const ended = (child: ReturnType<typeof start>) =>
-      new Promise<boolean>((resolve) => {
-        if (child.exitCode !== null || child.signalCode !== null) return resolve(true)
-        child.once('exit', () => resolve(true))
-        setTimeout(() => resolve(false), 2_000)
-      })
-    const tagged = [start('a'), start('c')]
-    const kept = [start('b'), start()]
-    try {
-      // Until each has exec'd, its /proc environ is the parent's.
-      await new Promise((resolve) => setTimeout(resolve, 200))
-      const swept = spawnSync(
-        'bash',
-        ['-c', WINDOWS_SWEEP_SCRIPT, 'sweep', `${WINDOWS_COMMAND_TAG}=a`, `${WINDOWS_COMMAND_TAG}=c`],
-        { env: { PATH: process.env.PATH }, timeout: 5_000 },
-      )
-      expect(swept.status).toBe(0)
-      for (const child of tagged) expect(await ended(child)).toBe(true)
-      for (const child of kept) expect(child.exitCode ?? child.signalCode).toBeNull()
-    } finally {
-      for (const child of [...tagged, ...kept]) child.kill('SIGKILL')
-    }
   })
 })

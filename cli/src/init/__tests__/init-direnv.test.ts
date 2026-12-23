@@ -132,7 +132,7 @@ describe('init-direnv', () => {
       const restrictedDir = path.join(tempDir, 'restricted')
       fs.mkdirSync(restrictedDir)
 
-      if (os.platform() === 'win32' || process.getuid?.() === 0) return
+      if (process.getuid?.() === 0) return
 
       fs.chmodSync(restrictedDir, 0o000)
       try {
@@ -173,14 +173,6 @@ describe('init-direnv', () => {
     test('returns boolean', () => {
       const result = isDirenvAvailable()
       expect(typeof result).toBe('boolean')
-    })
-
-    test('returns false on Windows', () => {
-      const result = isDirenvAvailable()
-      expect(typeof result).toBe('boolean')
-      if (os.platform() === 'win32') {
-        expect(result).toBe(false)
-      }
     })
 
     test('returns consistent results on repeated calls', () => {
@@ -588,7 +580,7 @@ describe('init-direnv', () => {
         'NODE_TLS_REJECT_UNAUTHORIZED',
         'SSL_CERT_FILE',
         'LD_PRELOAD',
-        'DYLD_INSERT_LIBRARIES',
+        'LD_LIBRARY_PATH',
       ]) {
         expect(isSteeringEnvVar(key)).toBe(true)
       }

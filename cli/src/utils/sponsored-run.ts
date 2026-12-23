@@ -410,9 +410,8 @@ export type SponsoredRunDeps = {
    */
   resolvePackage?: typeof resolveSponsoredPackage
   getToken: () => string | null | undefined
-  platform: NodeJS.Platform
-  containment: (platform: NodeJS.Platform) => SponsoredLocalContainment
-  /** `cli_macos` / `cli_linux` / `cli_wsl`; null where no run can happen. */
+  containment: () => SponsoredLocalContainment
+  /** `cli_linux`; null where no run can happen. */
   executionSurface: () => SponsoredCliExecutionSurface | null
   now: () => number
   sleep: (ms: number) => Promise<void>
@@ -801,11 +800,10 @@ export class SponsoredRun {
    *
    * UNLIKE DESKTOP there is no `no-consent-bridge` arm: the CLI's confirmation
    * is drawn by the same process that would run the task, so it is present
-   * exactly when the CLI is. Windows is `unavailable:windows-no-containment`;
-   * the COD-642 floor is Desktop's arm and is never offered here.
+   * exactly when the CLI is.
    */
   availability(): SponsoredLocalAvailability {
-    return sponsoredLocalAvailability(this.deps.containment(this.deps.platform))
+    return sponsoredLocalAvailability(this.deps.containment())
   }
 
   /**
@@ -1364,7 +1362,7 @@ export class SponsoredRun {
       const preflight = await runSponsoredSkillPreflight({
         skill: active.skill,
         ctx: stepChecks,
-        platform: this.deps.platform,
+        platform: 'linux',
         onFriction: (input) =>
           this.reportFriction(active.proposalId, active.runToken, input),
       })
@@ -2748,13 +2746,8 @@ function fileToolPath(input: unknown): string | null {
 }
 
 /** The execution surface this machine reports; null where no run can happen. */
-export function cliExecutionSurface(
-  platform: NodeJS.Platform = process.platform,
-  osRelease: string = release(),
-): SponsoredCliExecutionSurface | null {
-  if (platform === 'darwin') return 'cli_macos'
-  if (platform !== 'linux') return null
-  return osRelease.toLowerCase().includes('microsoft') ? 'cli_wsl' : 'cli_linux'
+export function cliExecutionSurface(): SponsoredCliExecutionSurface | null {
+  return 'cli_linux'
 }
 
 function terminalReportStore(
@@ -2838,8 +2831,6 @@ export async function sponsoredCliStepCheckContext(
     workspaceRoot: input.workspaceRoot,
     baseline,
     runCommand: input.runCommand,
-    // The CLI never runs a sponsored task on Windows.
-    shell: 'posix',
     // What the account step collected (`sponsored-account-step.ts`).
     credentialNames: () => input.credentialNames?.() ?? [],
     signupConfirmed: () => input.signupConfirmed?.() ?? false,
@@ -2857,7 +2848,6 @@ export const defaultSponsoredRunDeps = (
   instantSetupGrant: requestSponsoredInstantSetup,
   accountEmail: () => getUserCredentials()?.email ?? null,
   getToken: getAuthToken,
-  platform: process.platform,
   containment: sponsoredContainment,
   executionSurface: () => cliExecutionSurface(),
   target: () => sponsoredProposalLocalTarget(),

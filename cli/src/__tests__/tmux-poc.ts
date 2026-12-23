@@ -58,9 +58,7 @@ async function testCLIWithTmux() {
   if (!isTmuxAvailable()) {
     console.error('❌ tmux not found')
     console.error('\n📦 Installation:')
-    console.error('  macOS:   brew install tmux')
     console.error('  Ubuntu:  sudo apt-get install tmux')
-    console.error('  Windows: Use WSL and run sudo apt-get install tmux')
     console.error(
       '\nℹ️  This is just a proof-of-concept. See the documentation for alternatives.',
     )

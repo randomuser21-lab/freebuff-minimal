@@ -32,11 +32,9 @@ export type SponsoredEnvironmentWarning = z.infer<
   typeof sponsoredEnvironmentWarningSchema
 >
 
-export type SponsoredEnvironmentOs = 'macos' | 'windows' | 'linux'
+export type SponsoredEnvironmentOs = 'linux'
 
 const OS_LABELS: Record<SponsoredEnvironmentOs, string> = {
-  macos: 'macOS',
-  windows: 'Windows',
   linux: 'Linux',
 }
 

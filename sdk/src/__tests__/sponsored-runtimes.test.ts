@@ -154,45 +154,11 @@ describe('probeSponsoredRuntimes', () => {
     expect(hung.killed).toEqual(['SIGKILL'])
   })
 
-  test('a broker with its own shell (the Windows floor) is not asked', async () => {
-    const floor = broker('__freebuff_runtimes_done__', 0, { ownsShell: true })
-    expect(await probeSponsoredRuntimes(floor, request)).toBeUndefined()
-    expect(floor.started).toBe(0)
-  })
 })
 
 describe('SPONSORED_RUNTIME_PROBE_SCRIPT Python detection', () => {
-  testWithSystemPython(
-    'skips the macOS shim when the developer Python is missing',
-    () => {
-      const output = runRuntimeProbe({ uname: 'Darwin' })
-      expect(output).not.toContain('python\n')
-      expect(parseSponsoredRuntimeProbe(output)).not.toContain('python')
-    },
-  )
-
-  testWithSystemPython(
-    'uses the Python inside the selected developer directory',
-    () => {
-      const output = runRuntimeProbe({ uname: 'Darwin', hasDevPython: true })
-      expect(parseSponsoredRuntimeProbe(output)).toContain('python')
-    },
-  )
-
-  testWithSystemPython('skips the macOS shim when xcode-select fails', () => {
-    const output = runRuntimeProbe({
-      uname: 'Darwin',
-      xcodeSelectStatus: 1,
-    })
-    expect(output).not.toContain('python\n')
-    expect(parseSponsoredRuntimeProbe(output)).not.toContain('python')
+  testWithSystemPython('uses /usr/bin/python3 on Linux', () => {
+    const output = runRuntimeProbe({ uname: 'Linux' })
+    expect(parseSponsoredRuntimeProbe(output)).toContain('python')
   })
-
-  testWithSystemPython(
-    'keeps using /usr/bin/python3 on non-Darwin systems',
-    () => {
-      const output = runRuntimeProbe({ uname: 'Linux' })
-      expect(parseSponsoredRuntimeProbe(output)).toContain('python')
-    },
-  )
 })

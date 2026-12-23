@@ -93,7 +93,7 @@ describe.skipIf(!tmuxAvailable || !sdkBuilt)(
       if (!tmuxAvailable) {
         console.log('\n⚠️  Skipping re-render perf tests - tmux not installed')
         console.log(
-          '📦 Install with: brew install tmux (macOS) or sudo apt-get install tmux (Linux)\n',
+          '📦 Install with: sudo apt-get install tmux\n',
         )
       }
       if (!sdkBuilt) {

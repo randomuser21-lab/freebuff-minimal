@@ -68,8 +68,7 @@ function createLauncher(productConfig) {
       process.env.FREEBUFF_INSTALL_DIR ||
       installDirOverride ||
       path.join(homeDir, '.local', 'bin')
-    const binaryName =
-      process.platform === 'win32' ? `${packageName}.exe` : packageName
+    const binaryName = packageName
     const binaryPath = process.env.FREEBUFF_BINARY_PATH
       ? path.resolve(process.env.FREEBUFF_BINARY_PATH)
       : path.join(installDir, binaryName)
@@ -84,18 +83,8 @@ function createLauncher(productConfig) {
 
   const CONFIG = createConfig()
 
-  function isWindowsNativeCrashCode(code) {
-    if (process.platform !== 'win32' || code == null || code >= 0) return false
-    const unsignedCode = code >>> 0
-    return (
-      unsignedCode === 0xc000001d ||
-      unsignedCode === 0xc0000005 ||
-      unsignedCode === 0xc0000409
-    )
-  }
-
   function shouldExitAlternateScreen(code, signal) {
-    return Boolean(signal) || isWindowsNativeCrashCode(code)
+    return Boolean(signal)
   }
 
   function sanitizeForReplay(text) {
@@ -111,15 +100,12 @@ function createLauncher(productConfig) {
 
   function printCrashDiagnostics(code, signal, context = {}) {
     const { stderrTail = '' } = context
-    const unsignedCode =
-      code != null && code < 0 ? code >>> 0 : (code ?? null)
     const crashed =
       signal === 'SIGSEGV' ||
       signal === 'SIGBUS' ||
       signal === 'SIGABRT' ||
       signal === 'SIGILL' ||
-      (process.platform === 'win32' &&
-        [0xc000001d, 0xc0000005, 0xc0000409].includes(unsignedCode))
+      false
     if (!crashed) return
 
     const exitInfo = signal ? `signal ${signal}` : `code ${code}`
@@ -189,10 +175,7 @@ function createLauncher(productConfig) {
     try {
       const { env: optionEnv, ...spawnOptions } = options
       child = spawn(CONFIG.binaryPath, process.argv.slice(2), {
-        stdio:
-          process.platform === 'win32'
-            ? ['inherit', 'inherit', 'pipe']
-            : ['inherit', 'inherit', 'inherit'],
+        stdio: ['inherit', 'inherit', 'inherit'],
         ...spawnOptions,
         env: {
           ...process.env,

@@ -152,8 +152,8 @@ describe('codeSearch: ripgrep modes that ignore --json', () => {
     expect(result.stdout!.split('\n')[0]).toBe('Found 4 matches')
   })
 
-  // A colon in a file name is not legal on Windows.
-  if (process.platform !== 'win32') {
+  // A colon in a file name is legal on Linux.
+  {
     it('keeps colons in a path, in both record shapes', async () => {
       write('c:1:d.txt', 'needle\n')
       write('e:2', 'needle\nneedle\n')
@@ -268,38 +268,6 @@ describe('codeSearch: plain records as they arrive', () => {
 
   const value = (result: Awaited<ReturnType<typeof codeSearch>>) =>
     (result[0] as { value: Record<string, string> }).value
-
-  it('keeps Windows separators and a record split across chunks', async () => {
-    const { stdout, processBroker, finish } = brokered()
-    const search = codeSearch({
-      projectPath: '/test/project',
-      pattern: 'needle',
-      flags: '-c',
-      processBroker,
-    })
-    for (const chunk of ['.\\src\\a.ts\x0012', '\r\n.\\b', '.ts\x00', '3\n']) {
-      stdout.write(chunk)
-      await new Promise((resolve) => setImmediate(resolve))
-    }
-    finish(0)
-    expect(value(await search).stdout).toBe(
-      'Found 15 matches\n.\\src\\a.ts:12\n.\\b.ts:3',
-    )
-  })
-
-  it('refuses a Windows env path too', async () => {
-    const { stdout, processBroker, finish } = brokered()
-    const search = codeSearch({
-      projectPath: '/test/project',
-      pattern: 'needle',
-      flags: '-l',
-      processBroker,
-    })
-    stdout.write('.\\config\\.env\x00.\\a.ts\x00')
-    await new Promise((resolve) => setImmediate(resolve))
-    finish(0)
-    expect(value(await search).stdout).toBe('Found 1 matches\n.\\a.ts')
-  })
 
   it('returns what it has when the run is aborted', async () => {
     const { stdout, processBroker } = brokered()

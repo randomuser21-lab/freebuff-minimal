@@ -16,7 +16,7 @@ const getRipgrepPath = async (): Promise<string> => {
 
   // Compiled mode - self-extract the embedded binary to the same directory as the current binary
   const binaryDir = path.dirname(process.execPath)
-  const rgFileName = process.platform === 'win32' ? 'rg.exe' : 'rg'
+  const rgFileName = 'rg'
   const outPath = path.join(binaryDir, rgFileName)
 
   // Check if already extracted
@@ -31,20 +31,12 @@ const getRipgrepPath = async (): Promise<string> => {
     // This is necessary for Bun's binary compilation to include the ripgrep binary
     let embeddedRgPath: string
 
-    if (process.platform === 'darwin' && process.arch === 'arm64') {
-      embeddedRgPath = require('../../../sdk/dist/vendor/ripgrep/arm64-darwin/rg')
-    } else if (process.platform === 'darwin' && process.arch === 'x64') {
-      embeddedRgPath = require('../../../sdk/dist/vendor/ripgrep/x64-darwin/rg')
-    } else if (process.platform === 'linux' && process.arch === 'arm64') {
+    if (process.arch === 'arm64') {
       embeddedRgPath = require('../../../sdk/dist/vendor/ripgrep/arm64-linux/rg')
-    } else if (process.platform === 'linux' && process.arch === 'x64') {
+    } else if (process.arch === 'x64') {
       embeddedRgPath = require('../../../sdk/dist/vendor/ripgrep/x64-linux/rg')
-    } else if (process.platform === 'win32' && process.arch === 'x64') {
-      embeddedRgPath = require('../../../sdk/dist/vendor/ripgrep/x64-win32/rg.exe')
     } else {
-      throw new Error(
-        `Unsupported platform: ${process.platform}-${process.arch}`,
-      )
+      throw new Error(`Unsupported architecture: ${process.arch}`)
     }
 
     // Prefer the binary directory; protected installs use the user's cache.

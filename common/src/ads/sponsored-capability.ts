@@ -14,7 +14,6 @@ export const sponsoredCapabilityReasonSchema = z.enum([
   'git_unavailable',
   'missing_workspace_identity',
   'no_committed_head',
-  'windows_no_containment',
   'bubblewrap_missing',
   'unsupported_platform',
   'inspection_failed',
@@ -96,8 +95,8 @@ export const sponsoredCapabilitySchema = z
     hasCommittedStorageBoundary: z.boolean().optional(),
     hasGitRepository: z.boolean(),
     hasCommittedHead: z.boolean(),
-    // COD-829. Absent means unknown (older clients, Windows, a probe that
-    // failed), never "nothing installed": only a reported list can warn.
+    // COD-829. Absent means unknown (older clients, a probe that failed),
+    // never "nothing installed": only a reported list can warn.
     availableRuntimes: z.array(sponsoredRuntimeSchema).max(8).optional(),
     execution: z
       .object({
@@ -180,14 +179,6 @@ export function supabaseFoundationStackEligible(
   const mode = supabaseFoundationMode(rawMode)
   if (!mode || !supabaseFoundationFrameworkRunnable(stack.framework))
     return false
-  // The LEGACY Supabase format stays macOS/Linux until COD-649 retires it;
-  // Supabase reaches Windows only as a generic candidate under the one
-  // funnel (COD-642, 2026-09-24). Refused by name because the waves below
-  // test prefixes, and a `desktop_` prefix alone would otherwise admit
-  // Windows to every wave.
-  if (stack.surface === 'desktop_windows') return false
-  if (mode === 'foundation-mac')
-    return stack.surface === 'desktop_macos' && stack.framework === 'nextjs'
   if (mode === 'foundation-desktop' || mode === 'foundation-backend-desktop')
     return stack.surface.startsWith('desktop_')
   return true

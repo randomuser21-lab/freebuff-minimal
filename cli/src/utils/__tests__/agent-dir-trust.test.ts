@@ -139,9 +139,7 @@ describe('agent-dir-trust', () => {
         [key]: { trustedAt: '2026-09-17T00:00:00.000Z' },
       })
       expect(readTrustStore(storePath)).toEqual(store)
-      if (process.platform !== 'win32') {
-        expect(fs.statSync(storePath).mode & 0o777).toBe(0o600)
-      }
+      expect(fs.statSync(storePath).mode & 0o777).toBe(0o600)
       expect(isAgentDirTrusted(repoAgents, store)).toBe(true)
       expect(isAgentDirTrusted(parentAgents, store)).toBe(false)
     })

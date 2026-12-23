@@ -21,18 +21,12 @@ import {
   type CliAdContextSources,
 } from '../ad-client-context'
 
-const macHost: AdTermHost = {
-  platform: 'darwin',
-  release: '25.0.0',
-  fileExists: () => false,
-}
 const linuxHost: AdTermHost = {
-  platform: 'linux',
   release: '6.8.0-45-generic',
   fileExists: () => false,
 }
 
-const facts = (env: AdTermEnv, host: AdTermHost = macHost) =>
+const facts = (env: AdTermEnv, host: AdTermHost = linuxHost) =>
   detectStaticTermFacts(env, host)
 
 describe('static terminal facts', () => {
@@ -56,40 +50,13 @@ describe('static terminal facts', () => {
     })
   })
 
-  test('iTerm2 renders links and inline images', () => {
-    expect(
-      facts({ TERM_PROGRAM: 'iTerm.app', TERM: 'xterm-256color' }),
-    ).toMatchObject({
-      terminal: 'iterm',
-      links: true,
-      colors: 'truecolor',
-      images: 'iterm2',
-    })
-  })
-
-  test('Apple Terminal: no OSC 8 links, 256 colours', () => {
-    expect(
-      facts({
-        TERM_PROGRAM: 'Apple_Terminal',
-        TERM: 'xterm-256color',
-        SHELL: '/bin/bash',
-      }),
-    ).toMatchObject({
-      terminal: 'apple_terminal',
-      links: false,
-      colors: '256',
-      shell: 'bash',
-    })
-  })
-
   test('tmux: the outer emulator is found from its own markers, links and images off', () => {
     const result = facts({
       TERM_PROGRAM: 'tmux',
       TERM: 'tmux-256color',
-      TMUX: '/private/tmp/tmux-501/default,123,0',
-      GHOSTTY_RESOURCES_DIR:
-        '/Applications/Ghostty.app/Contents/Resources/ghostty',
-      SHELL: '/opt/homebrew/bin/fish',
+      TMUX: '/tmp/tmux-501/default,123,0',
+      GHOSTTY_RESOURCES_DIR: '/usr/share/ghostty',
+      SHELL: '/usr/bin/fish',
     })
     expect(result).toMatchObject({
       terminal: 'ghostty',
@@ -98,22 +65,6 @@ describe('static terminal facts', () => {
       images: 'none',
       colors: '256',
       shell: 'fish',
-    })
-  })
-
-  test('tmux inside iTerm2 keeps iTerm2 but drops its images', () => {
-    expect(
-      facts({
-        TERM_PROGRAM: 'tmux',
-        TMUX: 'x',
-        LC_TERMINAL: 'iTerm2',
-        TERM: 'screen-256color',
-      }),
-    ).toMatchObject({
-      terminal: 'iterm',
-      multiplexer: 'tmux',
-      images: 'none',
-      links: false,
     })
   })
 
@@ -175,23 +126,13 @@ describe('static terminal facts', () => {
     })
   })
 
-  test('JetBrains and Windows Terminal', () => {
+  test('JetBrains', () => {
     expect(facts({ TERMINAL_EMULATOR: 'JetBrains-JediTerm' }).terminal).toBe(
       'jetbrains',
     )
     expect(
       facts({ TERMINAL_EMULATOR: 'JetBrains-JediTerm' }).links,
     ).toBeUndefined()
-    expect(
-      facts({
-        WT_SESSION: 'guid',
-        SHELL: 'C:\\Program Files\\PowerShell\\pwsh.exe',
-      }),
-    ).toMatchObject({
-      terminal: 'windows_terminal',
-      links: true,
-      shell: 'pwsh',
-    })
   })
 
   test('kitty speaks its own image protocol', () => {
@@ -200,19 +141,6 @@ describe('static terminal facts', () => {
       images: 'kitty',
       colors: 'truecolor',
     })
-  })
-
-  test('WSL from its env vars or the kernel release', () => {
-    expect(
-      facts({ WSL_DISTRO_NAME: 'Ubuntu', WT_SESSION: 'x' }, linuxHost),
-    ).toMatchObject({
-      remote: 'wsl',
-      terminal: 'windows_terminal',
-    })
-    expect(
-      facts({}, { ...linuxHost, release: '5.15.153.1-microsoft-standard-WSL2' })
-        .remote,
-    ).toBe('wsl')
   })
 
   test('containers: docker, podman and dev containers', () => {
@@ -262,60 +190,7 @@ describe('static terminal facts', () => {
   })
 })
 
-describe('static terminal facts: the terminals that used to be `other`', () => {
-  const windowsHost: AdTermHost = {
-    platform: 'win32',
-    release: '10.0.26100',
-    fileExists: () => false,
-  }
-
-  test('a Windows console with no other marker is windows_console, links unknown', () => {
-    const result = facts(
-      { PSModulePath: 'C:\\Program Files\\WindowsPowerShell\\Modules' },
-      windowsHost,
-    )
-    expect(result).toMatchObject({
-      terminal: 'windows_console',
-      multiplexer: 'none',
-      remote: 'none',
-    })
-    // conhost renders no links; Windows Terminal as the default terminal does
-    expect(result.links).toBeUndefined()
-    // Windows Terminal, VS Code and JetBrains still win on Windows
-    expect(facts({ WT_SESSION: 'guid' }, windowsHost).terminal).toBe(
-      'windows_terminal',
-    )
-    expect(facts({ TERM_PROGRAM: 'vscode' }, windowsHost).terminal).toBe(
-      'vscode',
-    )
-    expect(
-      facts({ TERMINAL_EMULATOR: 'JetBrains-JediTerm' }, windowsHost).terminal,
-    ).toBe('jetbrains')
-  })
-
-  test('ssh into Windows says nothing about the client terminal', () => {
-    expect(
-      facts({ SSH_CONNECTION: '10.0.0.2 51234 10.0.0.3 22' }, windowsHost)
-        .terminal,
-    ).toBe('other')
-  })
-
-  test('Git Bash (mintty) and ConEmu', () => {
-    expect(
-      facts(
-        {
-          TERM_PROGRAM: 'mintty',
-          TERM: 'xterm-256color',
-          SHELL: '/usr/bin/bash',
-        },
-        windowsHost,
-      ),
-    ).toMatchObject({ terminal: 'mintty', links: true, shell: 'bash' })
-    expect(
-      facts({ ConEmuPID: '4242', ConEmuANSI: 'ON' }, windowsHost).terminal,
-    ).toBe('conemu')
-  })
-
+describe('static terminal facts: Linux terminals', () => {
   test('Linux desktop terminals', () => {
     expect(
       facts(
@@ -346,7 +221,7 @@ describe('static terminal facts: the terminals that used to be `other`', () => {
     expect(
       facts({ XTERM_VERSION: 'XTerm(390)', TERM: 'xterm' }, linuxHost),
     ).toMatchObject({ terminal: 'xterm', links: false, colors: '16' })
-    // a Linux terminal nothing identifies stays `other`, never windows_console
+    // a terminal nothing identifies stays `other`
     expect(facts({ TERM: 'xterm-256color' }, linuxHost).terminal).toBe('other')
   })
 
@@ -355,31 +230,6 @@ describe('static terminal facts: the terminals that used to be `other`', () => {
       'zed',
     )
     expect(facts({ TERM_PROGRAM: 'Tabby' }).terminal).toBe('tabby')
-  })
-
-  test("tmux on macOS: the hosting app's bundle id names the emulator", () => {
-    expect(
-      facts({
-        TERM_PROGRAM: 'tmux',
-        TMUX: 'x',
-        TERM: 'tmux-256color',
-        __CFBundleIdentifier: 'com.apple.Terminal',
-      }),
-    ).toMatchObject({ terminal: 'apple_terminal', multiplexer: 'tmux' })
-    const tmux = { TERM_PROGRAM: 'tmux', TMUX: 'x' }
-    expect(
-      facts({ ...tmux, __CFBundleIdentifier: 'dev.zed.Zed' }).terminal,
-    ).toBe('zed')
-    expect(
-      facts({
-        ...tmux,
-        __CFBundleIdentifier: 'com.todesktop.230313mzl4w4u92',
-      }).terminal,
-    ).toBe('cursor')
-    // an app outside the list identifies nothing
-    expect(
-      facts({ ...tmux, __CFBundleIdentifier: 'com.example.app' }).terminal,
-    ).toBe('other')
   })
 
   test('over ssh, a TERM that names its emulator still does', () => {
@@ -394,8 +244,6 @@ describe('static terminal facts: the terminals that used to be `other`', () => {
 
   test('every detected terminal parses', () => {
     for (const env of [
-      { TERM_PROGRAM: 'mintty' },
-      { ConEmuPID: '1' },
       { GNOME_TERMINAL_SERVICE: ':1.2' },
       { VTE_VERSION: '1' },
       { KONSOLE_VERSION: '1' },
@@ -405,20 +253,16 @@ describe('static terminal facts: the terminals that used to be `other`', () => {
       { TERM_PROGRAM: 'Tabby' },
       {},
     ]) {
-      const term = facts(env, windowsHost)
+      const term = facts(env, linuxHost)
       expect(parseAdClientContext({ v: 1, term })).toEqual({ v: 1, term })
     }
   })
 })
 
 describe('osMajorOf and median', () => {
-  test('maps Darwin to the macOS a user would name', () => {
-    expect(osMajorOf('darwin', '25.1.0')).toBe('26')
-    expect(osMajorOf('darwin', '24.6.0')).toBe('15')
-    expect(osMajorOf('darwin', '19.6.0')).toBe('10')
-    expect(osMajorOf('linux', '6.8.0-45-generic')).toBe('6')
-    expect(osMajorOf('win32', '10.0.22631')).toBe('10')
-    expect(osMajorOf('linux', 'weird')).toBeUndefined()
+  test('maps a Linux kernel release to its major', () => {
+    expect(osMajorOf('6.8.0-45-generic')).toBe('6')
+    expect(osMajorOf('weird')).toBeUndefined()
   })
 
   test('median', () => {
@@ -467,8 +311,8 @@ function sources(
       effort: 'default',
     }),
     system: () => ({
-      platform: 'darwin',
-      release: '25.0.0',
+      platform: 'linux',
+      release: '6.8.0-45-generic',
       arch: 'arm64',
       totalmem: 36 * 1024 ** 3,
     }),
@@ -512,7 +356,7 @@ describe('buildCliAdClientContext', () => {
         harness: 'base3-free-deepseek-v4-flash',
         effort: 'default',
       },
-      sys: { osMajor: '26', arch: 'arm64', ram: '32+' },
+      sys: { osMajor: '6', arch: 'arm64', ram: '32+' },
       net: { rtt: '50-150', jitter: '150+' },
     })
     expect(parseAdClientContext(context)).toEqual(context!)
@@ -634,10 +478,7 @@ describe('wave 2: terminal locale and proxy', () => {
   })
 
   test('shell rides through the shared shellOf', () => {
-    expect(facts({ SHELL: 'C:\\Program Files\\PowerShell\\7\\pwsh.exe' }).shell).toBe(
-      'pwsh',
-    )
-    expect(facts({ SHELL: '/opt/homebrew/bin/fish' }).shell).toBe('fish')
+    expect(facts({ SHELL: '/usr/bin/fish' }).shell).toBe('fish')
   })
 })
 
@@ -669,7 +510,7 @@ describe('wave 2: pure derivations', () => {
     const binary = { isBinary: true }
     expect(
       installMethodOf(
-        { npm_config_user_agent: 'npm/10.8.2 node/v22.9.0 darwin arm64', npm_command: 'exec' },
+        { npm_config_user_agent: 'npm/10.8.2 node/v22.9.0 linux x64', npm_command: 'exec' },
         binary,
       ),
     ).toBe('npx')
@@ -695,10 +536,10 @@ describe('wave 2: pure derivations', () => {
         { CODEBUFF_LAUNCHER_PID: '123', _: invoked },
         { isBinary: true },
       )
-    expect(launched('/Users/a/.bun/bin/freebuff')).toBe('bun')
-    expect(launched('/Users/a/Library/pnpm/freebuff')).toBe('pnpm')
-    expect(launched('/Users/a/.nvm/versions/node/v22/bin/freebuff')).toBe('npm')
-    expect(launched('/opt/homebrew/Cellar/freebuff/1.0/bin/freebuff')).toBe('brew')
+    expect(launched('/home/a/.bun/bin/freebuff')).toBe('bun')
+    expect(launched('/home/a/.local/share/pnpm/freebuff')).toBe('pnpm')
+    expect(launched('/home/a/.nvm/versions/node/v22/bin/freebuff')).toBe('npm')
+    expect(launched('/usr/local/lib/node_modules/freebuff/index.js')).toBe('npm')
     expect(launched('/somewhere/else/freebuff')).toBe('other')
     expect(installMethodOf({}, { isBinary: true })).toBe('binary')
     expect(installMethodOf({}, { isBinary: false })).toBe('other')
@@ -708,22 +549,22 @@ describe('wave 2: pure derivations', () => {
     const env = {
       CODEBUFF_LAUNCHER_PID: '123',
       // the bin symlink, whose own name says nothing
-      _: '/opt/homebrew/bin/freebuff',
+      _: '/usr/local/bin/freebuff',
     }
     expect(installMethodOf(env, { isBinary: true })).toBe('other')
     expect(
       installMethodOf(env, {
         isBinary: true,
-        launcherPath: '/opt/homebrew/lib/node_modules/freebuff/index.js',
+        launcherPath: '/usr/local/lib/node_modules/freebuff/index.js',
       }),
     ).toBe('npm')
-    // Windows exports no `_`: the PATH lookup's answer is all there is
+    // No `_`: the PATH lookup's answer is all there is
     expect(
       installMethodOf(
         { CODEBUFF_LAUNCHER_PID: '9' },
         {
           isBinary: true,
-          launcherPath: 'C:\\Users\\a\\AppData\\Roaming\\npm\\freebuff.cmd',
+          launcherPath: '/usr/local/lib/node_modules/freebuff/index.js',
         },
       ),
     ).toBe('npm')
@@ -738,32 +579,25 @@ describe('wave 2: pure derivations', () => {
 
   test('installMethodOfPath reads the real install locations', () => {
     const cases: [string, string | undefined][] = [
-      // npm global: macOS (Homebrew node, node.pkg), Linux, ~/.npm-global
-      ['/opt/homebrew/lib/node_modules/freebuff/index.js', 'npm'],
+      // npm global: Linux prefixes and ~/.npm-global
       ['/usr/local/lib/node_modules/freebuff/index.js', 'npm'],
       ['/usr/lib/node_modules/freebuff/index.js', 'npm'],
       ['/home/a/.npm-global/lib/node_modules/freebuff/index.js', 'npm'],
-      // npm global on Windows, nvm-windows, scoop
-      ['C:\\Users\\a\\AppData\\Roaming\\npm\\freebuff.cmd', 'npm'],
-      ['C:\\nvm4w\\nodejs\\freebuff.cmd', 'npm'],
-      ['C:\\Users\\a\\scoop\\persist\\nodejs\\bin\\freebuff.cmd', 'npm'],
       // version managers that install globals with npm
-      ['/Users/a/.nvm/versions/node/v22.9.0/bin/freebuff', 'npm'],
-      ['/Users/a/.volta/bin/volta-shim', 'npm'],
-      ['/Users/a/.asdf/shims/freebuff', 'npm'],
-      ['/Users/a/.local/state/fnm_multishells/123_456/bin/freebuff', 'npm'],
+      ['/home/a/.nvm/versions/node/v22.9.0/bin/freebuff', 'npm'],
+      ['/home/a/.volta/bin/volta-shim', 'npm'],
+      ['/home/a/.asdf/shims/freebuff', 'npm'],
+      ['/home/a/.local/state/fnm_multishells/123_456/bin/freebuff', 'npm'],
       ['/home/a/.local/share/mise/installs/node/22/bin/freebuff', 'npm'],
       // npx / bunx caches
-      ['/Users/a/.npm/_npx/6a9b/node_modules/freebuff/index.js', 'npx'],
-      ['/private/tmp/bunx-501-freebuff@latest/node_modules/freebuff/index.js', 'bunx'],
+      ['/home/a/.npm/_npx/6a9b/node_modules/freebuff/index.js', 'npx'],
+      ['/tmp/bunx-501-freebuff@latest/node_modules/freebuff/index.js', 'bunx'],
       // bun, pnpm, yarn globals
-      ['/Users/a/.bun/install/global/node_modules/freebuff/index.js', 'bun'],
-      ['C:\\Users\\a\\.bun\\bin\\freebuff.exe', 'bun'],
-      ['/Users/a/Library/pnpm/global/5/node_modules/freebuff/index.js', 'pnpm'],
-      ['/Users/a/.config/yarn/global/node_modules/freebuff/index.js', 'yarn'],
-      ['/opt/homebrew/Cellar/freebuff/1.0/bin/freebuff', 'brew'],
+      ['/home/a/.bun/install/global/node_modules/freebuff/index.js', 'bun'],
+      ['/home/a/.local/share/pnpm/global/5/node_modules/freebuff/index.js', 'pnpm'],
+      ['/home/a/.config/yarn/global/node_modules/freebuff/index.js', 'yarn'],
       // nothing to go on; an NVMe mount is not nvm
-      ['/opt/homebrew/bin/freebuff', undefined],
+      ['/snap/bin/freebuff', undefined],
       ['/mnt/nvme0/tools/freebuff', undefined],
       ['', undefined],
     ]
@@ -774,12 +608,12 @@ describe('wave 2: pure derivations', () => {
   test('invokedLauncherPath trusts `_` only when it names the wrapper', () => {
     const names = LAUNCHER_BIN_NAMES
     const realpath = (path: string) =>
-      path === '/opt/homebrew/bin/freebuff'
-        ? '/opt/homebrew/lib/node_modules/freebuff/index.js'
+      path === '/usr/local/bin/freebuff'
+        ? '/usr/local/lib/node_modules/freebuff/index.js'
         : path
     expect(
-      invokedLauncherPath({ _: '/opt/homebrew/bin/freebuff' }, names, realpath),
-    ).toBe('/opt/homebrew/lib/node_modules/freebuff/index.js')
+      invokedLauncherPath({ _: '/usr/local/bin/freebuff' }, names, realpath),
+    ).toBe('/usr/local/lib/node_modules/freebuff/index.js')
     // `node index.js`, `env`, an unrelated last command
     expect(
       invokedLauncherPath({ _: '/usr/local/bin/node' }, names, realpath),
@@ -793,11 +627,11 @@ describe('wave 2: pure derivations', () => {
     ).toBe('/home/a/.bun/bin/freebuff')
     expect(
       invokedLauncherPath(
-        { _: 'C:\\Users\\a\\AppData\\Roaming\\npm\\FREEBUFF.CMD' },
+        { _: '/usr/local/bin/freebuff' },
         names,
         (p) => p,
       ),
-    ).toBe('C:\\Users\\a\\AppData\\Roaming\\npm\\FREEBUFF.CMD')
+    ).toBe('/usr/local/bin/freebuff')
   })
 
   test('findLauncherOnPath finds the first wrapper on PATH, as `which` does', async () => {
@@ -809,39 +643,26 @@ describe('wave 2: pure derivations', () => {
     })
     expect(
       await findLauncherOnPath(
-        { PATH: '/usr/bin:/opt/homebrew/bin:/Users/a/.bun/bin' },
-        'darwin',
+        { PATH: '/usr/bin:/usr/local/bin:/home/a/.bun/bin' },
         ['freebuff'],
         fsOf({
-          '/opt/homebrew/bin/freebuff':
-            '/opt/homebrew/lib/node_modules/freebuff/index.js',
-          '/Users/a/.bun/bin/freebuff':
-            '/Users/a/.bun/install/global/node_modules/freebuff/index.js',
+          '/usr/local/bin/freebuff':
+            '/usr/local/lib/node_modules/freebuff/index.js',
+          '/home/a/.bun/bin/freebuff':
+            '/home/a/.bun/install/global/node_modules/freebuff/index.js',
         }),
       ),
-    ).toBe('/opt/homebrew/lib/node_modules/freebuff/index.js')
-    // Windows: `;` separated, `Path` spelling, shim extensions
-    expect(
-      await findLauncherOnPath(
-        { Path: 'C:\\Windows\\system32;C:\\Users\\a\\AppData\\Roaming\\npm\\' },
-        'win32',
-        ['freebuff'],
-        fsOf({
-          'C:\\Users\\a\\AppData\\Roaming\\npm\\freebuff.cmd':
-            'C:\\Users\\a\\AppData\\Roaming\\npm\\freebuff.cmd',
-        }),
-      ),
-    ).toBe('C:\\Users\\a\\AppData\\Roaming\\npm\\freebuff.cmd')
+    ).toBe('/usr/local/lib/node_modules/freebuff/index.js')
     // not on PATH at all, and no PATH
     expect(
-      await findLauncherOnPath({ PATH: '/usr/bin' }, 'linux', ['freebuff'], fsOf({})),
+      await findLauncherOnPath({ PATH: '/usr/bin' }, ['freebuff'], fsOf({})),
     ).toBeUndefined()
     expect(
-      await findLauncherOnPath({}, 'linux', ['freebuff'], fsOf({})),
+      await findLauncherOnPath({}, ['freebuff'], fsOf({})),
     ).toBeUndefined()
     // a realpath failure falls back to the path that was found
     expect(
-      await findLauncherOnPath({ PATH: '/x/pnpm' }, 'linux', ['freebuff'], {
+      await findLauncherOnPath({ PATH: '/x/pnpm' }, ['freebuff'], {
         access: async () => undefined,
         realpath: async () => {
           throw new Error('EACCES')
@@ -918,8 +739,8 @@ function waveTwoSources(
     }),
     rows: () => 50,
     system: () => ({
-      platform: 'darwin',
-      release: '25.0.0',
+      platform: 'linux',
+      release: '6.8.0-45-generic',
       arch: 'arm64',
       totalmem: 36 * GIB,
       uptimeSec: 3 * 86_400,
@@ -967,7 +788,7 @@ describe('buildCliAdClientContext: wave 2', () => {
   test('buckets every new field and parses', () => {
     const context = buildCliAdClientContext(waveTwoSources())!
     expect(context.sys).toEqual({
-      osMajor: '26',
+      osMajor: '6',
       arch: 'arm64',
       ram: '32+',
       uptime: '1-7d',
@@ -1025,12 +846,12 @@ describe('buildCliAdClientContext: wave 2', () => {
       expect(raw).not.toContain(leak)
   })
 
-  test('Windows has no load average; unknowns are absent, not zero', () => {
+  test('unknowns are absent, not zero', () => {
     const context = buildCliAdClientContext(
       waveTwoSources({
         system: () => ({
-          platform: 'win32',
-          release: '10.0.26100',
+          platform: 'linux',
+          release: '10.0.0',
           arch: 'x64',
           totalmem: 16 * GIB,
           load1: 0,
@@ -1064,6 +885,7 @@ describe('buildCliAdClientContext: wave 2', () => {
       osMajor: '10',
       arch: 'x64',
       ram: '16-32',
+      load: 'low',
       cores: '5-8',
       cpu: 'other',
       cpuTier: 'other',
@@ -1099,10 +921,10 @@ describe('buildCliAdClientContext: wave 2', () => {
   test('a malformed runtime label costs only its own field, never rides raw', () => {
     const context = buildCliAdClientContext(
       waveTwoSources({
-        app: () => ({ runtime: 'Bun 1.3.2 (macOS)', channel: 'stable' }),
+        app: () => ({ runtime: 'Bun 1.3.2 (FreeBSD)', channel: 'stable' }),
       }),
     )!
     expect(context.app).toEqual({ channel: 'stable' })
-    expect(JSON.stringify(context)).not.toContain('macOS')
+    expect(JSON.stringify(context)).not.toContain('FreeBSD')
   })
 })

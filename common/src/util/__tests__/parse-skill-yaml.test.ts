@@ -38,9 +38,9 @@ describe('skill frontmatter YAML', () => {
     expect(skill?.description).toBe('Does a thing')
   })
 
-  // A SKILL.md saved on Windows: gray-matter left the last frontmatter line's
-  // `\r` in the block, so `name: x\r` failed the name rule and the skill was
-  // skipped without a word (Discord #help, 2026-11-08).
+  // A SKILL.md with CRLF line endings: gray-matter left the last frontmatter
+  // line's `\r` in the block, so `name: x\r` failed the name rule and the
+  // skill was skipped without a word.
   describe('CRLF and BOM files parse as their LF twins', () => {
     const lf = (lines: string[]) => [...lines, 'Body', ''].join('\n')
     const variants = (doc: string) => ({

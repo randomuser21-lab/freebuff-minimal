@@ -356,7 +356,7 @@ export function codeSearch({
       // a `.env` still says whether the pattern matches its secret.
       if (isSensitiveEnvFilePath(filePath)) return
       // `--hidden` reaches `.github` from `.` as well as from its own search path.
-      const fileKey = filePath.replace(/^\.[\\/]/, '')
+      const fileKey = filePath.replace(/^\.\//, '')
       if (fileGroups.has(fileKey)) return
       const formattedLine = count ? `${filePath}:${count}` : filePath
       fileGroups.set(fileKey, [formattedLine])

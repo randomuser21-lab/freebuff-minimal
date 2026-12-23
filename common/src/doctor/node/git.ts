@@ -10,7 +10,7 @@ export type RunCommand = (command: string, args: string[], options?: { cwd?: str
 export const runCommand: RunCommand = (command, args, options = {}) =>
   new Promise(resolve => {
     execFile(command, args, {
-      cwd: options.cwd, timeout: options.timeoutMs ?? 5_000, maxBuffer: 256 * 1024, windowsHide: true,
+      cwd: options.cwd, timeout: options.timeoutMs ?? 5_000, maxBuffer: 256 * 1024,
       env: { ...process.env, GIT_TERMINAL_PROMPT: '0', LC_ALL: 'C' },
     }, (error, stdout, stderr) => {
       const code = error ? (typeof (error as { code?: unknown }).code === 'number' ? (error as { code: number }).code : null) : 0
@@ -55,18 +55,10 @@ export function gitFolderFinding(state: GitFolderState, label: string, dir: stri
   return null
 }
 
-export async function gitInstallFindings(platform: string, run: RunCommand = runCommand): Promise<DoctorFinding[]> {
+export async function gitInstallFindings(run: RunCommand = runCommand): Promise<DoctorFinding[]> {
   const version = await run('git', ['--version'], { timeoutMs: 4_000 })
   if (version.missing || version.code !== 0)
     return [finding('git.missing', 'error', 'git', 'Git is not installed', 'Freebuff uses git for changes, worktrees and pull requests.',
-      [platform === 'darwin' ? 'Run `xcode-select --install`, or install git from git-scm.com.' : 'Install git from git-scm.com (or your package manager), then restart Freebuff.'])]
-  const out: DoctorFinding[] = [finding('git.ok', 'ok', 'git', 'Git is installed', version.stdout.trim())]
-  if (platform === 'win32') {
-    const longpaths = await run('git', ['config', '--global', '--get', 'core.longpaths'], { timeoutMs: 4_000 })
-    if (longpaths.stdout.trim() !== 'true')
-      out.push(finding('git.longpaths-off', 'info', 'git', 'Git long paths are off',
-        'On Windows, git cannot check out files whose path is longer than 260 characters unless core.longpaths is on. Deep node_modules trees and worktrees hit this.',
-        ['Run `git config --global core.longpaths true`.'], { learnMore: LEARN_MORE.windowsLongPaths }))
-  }
-  return out
+      ['Install git from git-scm.com (or your package manager), then restart Freebuff.'])]
+  return [finding('git.ok', 'ok', 'git', 'Git is installed', version.stdout.trim())]
 }

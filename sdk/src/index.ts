@@ -166,7 +166,6 @@ export {
   findBubblewrap,
   sponsoredCodeSearchFlagsRefusal,
   sponsoredContainment,
-  sponsoredMacProfile,
 } from './tools/sponsored-sandbox'
 export type { SponsoredSandboxOptions } from './tools/sponsored-sandbox'
 export {

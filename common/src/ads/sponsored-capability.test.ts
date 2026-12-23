@@ -23,7 +23,7 @@ const capability: SponsoredCapability = {
   hasCommittedDatabaseBoundary: false,
   hasGitRepository: true,
   hasCommittedHead: true,
-  execution: { surface: 'desktop_macos', status: 'available' },
+  execution: { surface: 'desktop_linux', status: 'available' },
 }
 describe('foundation execution admission', () => {
   test('preserves outbound network evidence and accepts older clients without it', () => {
@@ -72,7 +72,7 @@ describe('foundation execution admission', () => {
   test('waves admit only their qualified surfaces and frameworks', () => {
     expect(
       supabaseFoundationCapabilityEligible(capability, 'foundation-mac'),
-    ).toBe(true)
+    ).toBe(false)
     const linux: SponsoredCapability = {
       ...capability,
       framework: 'react-vite',
@@ -86,7 +86,7 @@ describe('foundation execution admission', () => {
     ).toBe(true)
     const cli: SponsoredCapability = {
       ...linux,
-      execution: { surface: 'cli_wsl', status: 'available' },
+      execution: { surface: 'cli_linux', status: 'available' },
     }
     expect(
       supabaseFoundationCapabilityEligible(cli, 'foundation-desktop'),
@@ -155,36 +155,19 @@ describe('foundation execution admission', () => {
       }).success,
     ).toBe(false)
   })
-  test('the wire carries desktop_windows (COD-642), but no Supabase wave admits it', () => {
-    const windows = {
-      ...capability,
-      execution: {
-        surface: 'desktop_windows' as const,
-        status: 'available' as const,
-      },
-    }
-    expect(sponsoredCapabilitySchema.safeParse(windows).success).toBe(true)
-    // The Supabase format stays macOS/Linux: a `desktop_` prefix test would
-    // otherwise have admitted Windows to every desktop wave.
-    for (const mode of [...SUPABASE_FOUNDATION_MODES, 'on', undefined]) {
-      expect(supabaseFoundationCapabilityEligible(windows, mode)).toBe(false)
-      for (const framework of SUPABASE_FOUNDATION_RUNNABLE_FRAMEWORKS)
-        expect(
-          supabaseFoundationStackEligible(
-            { framework, surface: 'desktop_windows' },
-            mode,
-          ),
-        ).toBe(false)
+  test('the wire rejects retired non-Linux surfaces', () => {
+    for (const surface of ['desktop_windows', 'desktop_macos', 'cli_wsl']) {
+      expect(
+        sponsoredCapabilitySchema.safeParse({
+          ...capability,
+          execution: { surface, status: 'available' },
+        }).success,
+      ).toBe(false)
     }
   })
   test('the stack half is the serve gate: it agrees with full admission on every wave, framework and surface', () => {
     const frameworks = sponsoredCapabilitySchema.shape.framework.options
-    const surfaces = [
-      'desktop_macos',
-      'desktop_linux',
-      'desktop_windows',
-      'cli_wsl',
-    ] as const
+    const surfaces = ['desktop_linux', 'cli_linux'] as const
     for (const mode of [...SUPABASE_FOUNDATION_MODES, 'on', undefined]) {
       for (const framework of frameworks) {
         for (const surface of surfaces) {
@@ -214,7 +197,7 @@ describe('foundation execution admission', () => {
       expect(supabaseFoundationFrameworkRunnable(framework)).toBe(false)
       expect(
         supabaseFoundationStackEligible(
-          { framework, surface: 'desktop_macos' },
+          { framework, surface: 'desktop_linux' },
           'foundation-backend-desktop',
         ),
       ).toBe(false)
@@ -222,17 +205,13 @@ describe('foundation execution admission', () => {
   })
 })
 
-describe('the Desktop surface a process reports (COD-642)', () => {
-  test('each OS names its own surface, and no other', () => {
-    expect(sponsoredDesktopExecutionSurfaceForPlatform('darwin')).toBe(
-      'desktop_macos',
-    )
+describe('the Desktop surface a process reports', () => {
+  test('only Linux names a surface', () => {
     expect(sponsoredDesktopExecutionSurfaceForPlatform('linux')).toBe(
       'desktop_linux',
     )
-    expect(sponsoredDesktopExecutionSurfaceForPlatform('win32')).toBe(
-      'desktop_windows',
-    )
+    expect(sponsoredDesktopExecutionSurfaceForPlatform('darwin')).toBeNull()
+    expect(sponsoredDesktopExecutionSurfaceForPlatform('win32')).toBeNull()
     expect(sponsoredDesktopExecutionSurfaceForPlatform('freebsd')).toBeNull()
   })
 })
@@ -244,20 +223,13 @@ describe('the CLI execution surface a request proves', () => {
     reason?: string,
   ) => ({ execution: { surface, status, ...(reason ? { reason } : {}) } })
 
-  test('macOS proves cli_macos; Linux proves cli_linux or cli_wsl', () => {
-    expect(
-      sponsoredCliExecutionSurfaceForRequest('macos', execution('cli_macos')),
-    ).toBe('cli_macos')
+  test('Linux proves cli_linux', () => {
     expect(
       sponsoredCliExecutionSurfaceForRequest('linux', execution('cli_linux')),
     ).toBe('cli_linux')
-    // WSL reports `linux`; only the capability can tell it apart.
-    expect(
-      sponsoredCliExecutionSurfaceForRequest('linux', execution('cli_wsl')),
-    ).toBe('cli_wsl')
   })
 
-  test('nothing is proven by a mismatched OS, a Desktop surface, an unavailable run or no capability', () => {
+  test('nothing is proven by a mismatched OS, another surface, an unavailable run or no capability', () => {
     expect(
       sponsoredCliExecutionSurfaceForRequest('linux', execution('cli_macos')),
     ).toBeNull()
@@ -266,8 +238,8 @@ describe('the CLI execution surface a request proves', () => {
     ).toBeNull()
     expect(
       sponsoredCliExecutionSurfaceForRequest(
-        'macos',
-        execution('desktop_macos'),
+        'linux',
+        execution('desktop_linux'),
       ),
     ).toBeNull()
     expect(
@@ -282,17 +254,13 @@ describe('the CLI execution surface a request proves', () => {
         execution('cli_linux', 'available', 'bubblewrap_missing'),
       ),
     ).toBeNull()
-    expect(
-      sponsoredCliExecutionSurfaceForRequest('windows', execution('cli_wsl')),
-    ).toBeNull()
-    expect(sponsoredCliExecutionSurfaceForRequest('macos', null)).toBeNull()
+    expect(sponsoredCliExecutionSurfaceForRequest('linux', null)).toBeNull()
     expect(sponsoredCliExecutionSurfaceForRequest(null, undefined)).toBeNull()
   })
 
-  test('the CLI surfaces are exactly the schema’s cli_ members', () => {
-    for (const surface of ['cli_macos', 'cli_linux', 'cli_wsl'])
-      expect(isSponsoredCliExecutionSurface(surface)).toBe(true)
-    for (const surface of ['desktop_macos', 'cli_chat', 'cli_windows', '', null])
+  test('the CLI surfaces are exactly the schema members', () => {
+    expect(isSponsoredCliExecutionSurface('cli_linux')).toBe(true)
+    for (const surface of ['desktop_linux', 'cli_macos', 'cli_wsl', '', null])
       expect(isSponsoredCliExecutionSurface(surface)).toBe(false)
   })
 })

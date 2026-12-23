@@ -1,12 +1,11 @@
 /**
- * Where the Freebuff CLI keeps its auth token: the operating system's
- * credential store (macOS Keychain, Windows Credential Manager, the Linux
- * Secret Service) through `Bun.secrets`, instead of `credentials.json`.
+ * Where the Freebuff CLI keeps its auth token: the Linux Secret Service
+ * through `Bun.secrets`, instead of `credentials.json`.
  *
  * Why: the token in a plain file is readable by any program running as the
  * user. Local bridges read it to drive free mode from other tools, and one
  * leaked into a public dotfiles repo (2026-09-30). The keychain item belongs
- * to this binary; on macOS another program reading it prompts the user.
+ * to this binary.
  *
  * Freebuff only. The Codebuff CLI shares `~/.config/manicode/credentials.json`
  * with the public SDK's `getUserCredentials()`, which runs under Node (no
@@ -102,8 +101,7 @@ export function resolveSecretStore(params: {
 }): SecretStore | null {
   if (storeOverride !== undefined) return storeOverride
   if (getCliEnv().NODE_ENV === 'test') return null
-  // A locally built binary: macOS ties the Keychain item to each binary's
-  // ad-hoc signature, so every rebuild would ask for the login password.
+  // A locally built binary may run outside the packaged desktop session.
   if (getCliEnv().CODEBUFF_LOCAL_BUILD === 'true') return null
   // One item per credentials file, so FREEBUFF_CONFIG_DIR profiles and dev
   // stacks never share a token.

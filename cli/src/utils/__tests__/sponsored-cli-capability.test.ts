@@ -46,10 +46,6 @@ function git(
   }
 }
 
-const mac = (): SponsoredLocalContainment => ({
-  available: true,
-  mechanism: 'sandbox-exec',
-})
 const linux = (): SponsoredLocalContainment => ({
   available: true,
   mechanism: 'bubblewrap',
@@ -68,8 +64,7 @@ describe('sponsoredCliCapability', () => {
         remote: 'git@github.com:acme/app.git',
         files: ['package.json', 'bun.lock', 'supabase/migrations/1.sql'],
       }),
-      'darwin',
-      mac,
+      linux,
     )
     expect(result).toEqual({
       sponsoredCapability: {
@@ -81,7 +76,7 @@ describe('sponsoredCliCapability', () => {
         hasCommittedDatabaseBoundary: true,
         hasGitRepository: true,
         hasCommittedHead: true,
-        execution: { surface: 'cli_macos', status: 'available' },
+        execution: { surface: 'cli_linux', status: 'available', outboundNetwork: true },
       },
       capabilityInspection: { status: 'available' },
     })
@@ -96,7 +91,7 @@ describe('sponsoredCliCapability', () => {
       join(root, '.freebuff', 'project-id'),
       '00000000-0000-4000-8000-000000000000\n',
     )
-    const result = await sponsoredCliCapability(root, git(), 'linux', linux)
+    const result = await sponsoredCliCapability(root, git(), linux)
     expect(result.sponsoredCapability).toMatchObject({
       target: {
         kind: 'workspace',
@@ -116,17 +111,16 @@ describe('sponsoredCliCapability', () => {
     const head = await sponsoredCliCapability(
       root,
       git({ remote: 'https://github.com/acme/api.git', head: false }),
-      'darwin',
-      mac,
+      linux,
     )
-    const windows = await sponsoredCliCapability(root, git(), 'win32', mac)
+    const unavailable = await sponsoredCliCapability(root, git(), () => ({ available: false, reason: 'bubblewrap-missing' }))
     expect(head.capabilityInspection).toEqual({
       status: 'unavailable',
       reason: 'no_committed_head',
     })
-    expect(windows.capabilityInspection).toEqual({
+    expect(unavailable.capabilityInspection).toEqual({
       status: 'unavailable',
-      reason: 'windows_no_containment',
+      reason: 'bubblewrap_missing',
     })
   })
 
@@ -135,8 +129,7 @@ describe('sponsoredCliCapability', () => {
     const result = await sponsoredCliCapability(
       root,
       git({ remote: 'https://github.com/acme/vue.git' }),
-      'darwin',
-      mac,
+      linux,
     )
     expect(result.sponsoredCapability?.framework).toBe('unsupported')
   })

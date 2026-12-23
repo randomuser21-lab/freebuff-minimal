@@ -17,7 +17,7 @@ export const TOOL_JSON_REPAIRS: readonly {
   { name: 'raw-control-character', repair: escapeControlCharacters },
   // Same sample: the `replacements` array closed with `}` instead of `]}`.
   { name: 'unclosed-array', repair: closeArraysBeforeBraces },
-  // Solar Pro 4 and Flash, Nov 2026 (~400/day): a backslash JSON does not allow, mostly Windows
+  // Solar Pro 4 and Flash, Nov 2026 (~400/day): a backslash JSON does not allow, mostly file
   // paths (`["hunt\NEXT.md"]`) and regexes in code (`\s`, `\x`).
   { name: 'invalid-escape', repair: escapeLoneBackslashes },
 ]

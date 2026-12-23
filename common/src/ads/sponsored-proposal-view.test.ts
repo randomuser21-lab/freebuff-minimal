@@ -510,8 +510,8 @@ describe('sponsoredProposalMenu', () => {
  * A surface with no room for a primary needs somewhere to put the answer to the
  * offer, and the only honest place is the top of the list of answers. It is
  * passed in rather than derived from the row, so a surface that cannot RUN a
- * sponsored task (Windows, per COD-336 item 3) simply does not offer it instead
- * of drawing a control that refuses.
+ * sponsored task simply does not offer it instead of drawing a control that
+ * refuses.
  */
 describe('sponsoredProposalMenu and the optional Accept', () => {
   test('VM-25 is unchanged when no accept label is given', () => {

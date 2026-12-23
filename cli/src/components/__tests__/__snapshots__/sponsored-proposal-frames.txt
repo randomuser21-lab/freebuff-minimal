@@ -778,23 +778,21 @@
 
 
 
-=== offered-windows @ 20 ===
+=== offered-unavailable @ 20 ===
 ┌──────────────────┐
 │ SPONSORED        │
 │ Acme Deploys     │
 │ Add one-click    │
 │ dep…             │
 │ Sponsored tasks  │
-│ can’t run on     │
-│ Windows yet:     │
-│ Freebuff has no  │
-│ way to keep an   │
-│ advertiser’s     │
-│ commands inside  │
-│ the workspace    │
-│ on this          │
-│ operating        │
-│ system.          │
+│ need bubblewrap  │
+│ (`bwrap`) to     │
+│ stay inside the  │
+│ workspace.       │
+│ Install it and   │
+│ reopen this      │
+│ project to       │
+│ accept.          │
 │ Not now          │
 └──────────────────┘
 
@@ -804,14 +802,15 @@
 
 
 
-=== offered-windows @ 48 ===
+
+
+=== offered-unavailable @ 48 ===
 ┌──────────────────────────────────────────────┐
 │ Acme Deploys                       SPONSORED │
 │ Add one-click deploys to this project        │
-│ Sponsored tasks can’t run on Windows yet:    │
-│ Freebuff has no way to keep an advertiser’s  │
-│ commands inside the workspace on this        │
-│ operating system.                            │
+│ Sponsored tasks need bubblewrap (`bwrap`)    │
+│ to stay inside the workspace. Install it     │
+│ and reopen this project to accept.           │
 │ Not now                                      │
 └──────────────────────────────────────────────┘
 
@@ -830,13 +829,14 @@
 
 
 
-=== offered-windows @ 60 ===
+
+=== offered-unavailable @ 60 ===
 ┌──────────────────────────────────────────────────────────┐
 │ Acme Deploys                                   SPONSORED │
 │ Add one-click deploys to this project                    │
-│ Sponsored tasks can’t run on Windows yet: Freebuff has   │
-│ no way to keep an advertiser’s commands inside the       │
-│ workspace on this operating system.                      │
+│ Sponsored tasks need bubblewrap (`bwrap`) to stay        │
+│ inside the workspace. Install it and reopen this         │
+│ project to accept.                                       │
 │ Not now                                                  │
 └──────────────────────────────────────────────────────────┘
 

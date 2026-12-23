@@ -292,7 +292,7 @@ describe('runSponsoredSkillPreflight', () => {
     return {
       ...skill(STEPS),
       requirements: {
-        os: ['darwin', 'linux'],
+        os: ['linux'],
         runtimes: [],
         packageManagers: [],
         frameworks: [],
@@ -388,29 +388,6 @@ describe('runSponsoredSkillPreflight', () => {
     ).toBe(true)
   })
 
-  test('the wrong OS fails without running any command', async () => {
-    const { ran, ctx } = commands({ exitCode: 0, output: '' })
-    const friction: SponsoredFrictionInput[] = []
-    const out = await runSponsoredSkillPreflight({
-      skill: preflighted(),
-      ctx,
-      platform: 'win32',
-      onFriction: (input) => friction.push(input),
-    })
-    if (out.passed) throw new Error('expected a failed preflight')
-    expect(ran).toEqual([])
-    expect(out.checks).toEqual([
-      {
-        id: SPONSORED_PREFLIGHT_OS_CHECK_ID,
-        label: 'Runs on darwin or linux',
-        status: 'fail',
-        detail: 'this skill supports darwin, linux; this run is on win32',
-      },
-    ])
-    expect(out.reason).toContain('"Runs on darwin or linux"')
-    expect(friction[0]!.category).toBe('project_mismatch')
-  })
-
   test('an unknown platform skips the OS check; the commands still decide', async () => {
     for (const platform of [null, undefined, 'freebsd']) {
       const { ran, ctx } = commands({ exitCode: 0, output: '' })
@@ -434,11 +411,10 @@ describe('runSponsoredSkillPreflight', () => {
     expect(out).toEqual({ passed: true, checks: [] })
   })
 
-  test('sponsoredSkillOs names only the platforms the skill format knows', () => {
-    expect(sponsoredSkillOs('darwin')).toBe('darwin')
+  test('sponsoredSkillOs names only Linux', () => {
     expect(sponsoredSkillOs('linux')).toBe('linux')
-    expect(sponsoredSkillOs('win32')).toBe('win32')
-    expect(sponsoredSkillOs('aix')).toBeNull()
+    expect(sponsoredSkillOs('darwin')).toBeNull()
+    expect(sponsoredSkillOs('win32')).toBeNull()
     expect(sponsoredSkillOs(undefined)).toBeNull()
   })
 })

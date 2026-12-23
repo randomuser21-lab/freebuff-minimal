@@ -95,7 +95,6 @@ describe('env-process', () => {
     test('returns undefined for most vars by default', () => {
       const env = createTestProcessEnv()
       expect(env.SHELL).toBeUndefined()
-      expect(env.COMSPEC).toBeUndefined()
       expect(env.TERM_PROGRAM).toBeUndefined()
       expect(env.KITTY_WINDOW_ID).toBeUndefined()
       expect(env.CODEBUFF_IS_BINARY).toBeUndefined()

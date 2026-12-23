@@ -486,7 +486,6 @@ describe('terminal command broker', () => {
   })
 
   test('kills the broker process group after a timeout', async () => {
-    if (process.platform === 'win32') return
     const protocolFilesBefore = protocolFilesForThisProcess()
     const existing = new Set(
       getActiveTerminalCommandProcesses().map(({ pid }) => pid),
@@ -527,7 +526,6 @@ describe('terminal command broker', () => {
   })
 
   test('leaves no live background descendants after successful completion', async () => {
-    if (process.platform === 'win32') return
     const tempDir = mkdtempSync(path.join(tmpdir(), 'codebuff-broker-child-'))
     const pidFile = path.join(tempDir, 'child.pid')
     try {
@@ -653,7 +651,7 @@ describe('terminal command broker', () => {
     name: string,
     fn: () => Promise<void>,
     options: Parameters<typeof test>[2] = START_READY_TEST_TIMEOUT_MS,
-  ) => (process.platform === 'win32' ? test.skip : test)(name, fn, options)
+  ) => test(name, fn, options)
   const descendants = (root: number): number[] => {
     const rows = spawnSync('ps', ['-A', '-o', 'pid=,ppid='], {
       encoding: 'utf8',
@@ -1098,16 +1096,9 @@ describe('terminal command broker', () => {
         owner.kill('SIGKILL')
       } catch {}
       if (brokerPid && isProcessRunning(brokerPid)) {
-        if (process.platform === 'win32') {
-          spawnSync('taskkill.exe', ['/pid', String(brokerPid), '/t', '/f'], {
-            stdio: 'ignore',
-            windowsHide: true,
-          })
-        } else {
-          try {
-            process.kill(-brokerPid, 'SIGKILL')
-          } catch {}
-        }
+        try {
+          process.kill(-brokerPid, 'SIGKILL')
+        } catch {}
       }
       if (commandPid && isProcessRunning(commandPid)) {
         try {

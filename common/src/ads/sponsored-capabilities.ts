@@ -400,8 +400,7 @@ export function evaluateSponsoredWritePath(
     }
   }
 
-  // Either separator, like `isSensitiveEnvFilePath` above: `keys\id_rsa` is
-  // `id_rsa` on Windows.
+  // Match the basename regardless of separator.
   const basename = lower.split(/[\\/]/).at(-1) ?? lower
   if (
     CREDENTIAL_BASENAMES.has(basename) ||
@@ -433,8 +432,8 @@ export function evaluateSponsoredWritePath(
  * cannot read the file it is meant to extend would have to guess at it.
  *
  * `containSponsoredPath` in the SDK refuses everything outside the
- * workspace; this narrows what is refused INSIDE it, for the file tools. On
- * macOS and Linux the OS sandbox denies the same paths to the shell.
+ * workspace; this narrows what is refused INSIDE it, for the file tools. The
+ * Linux OS sandbox denies the same paths to the shell.
  */
 export function evaluateSponsoredReadPath(
   rawPath: unknown,

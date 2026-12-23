@@ -21,7 +21,6 @@ import type { BackgroundCommandExit } from '../tools/run-terminal-command'
 // Real processes: a host spends a prompt on every exit reported here, so one
 // too many (a killed command, a server still running) costs the user a turn.
 // Over a second because "never reported" has to outlast the 1 s group poll.
-const posixTest = process.platform === 'win32' ? test.skip : test
 const PAST_ONE_POLL_MS = 1200
 const cleanups: Array<() => void> = []
 
@@ -68,7 +67,7 @@ async function start(
 }
 
 describe('onBackgroundCommandExit', () => {
-  posixTest('reports an exit once, with its code and logs', async () => {
+  test('reports an exit once, with its code and logs', async () => {
     const exits: BackgroundCommandExit[] = []
     const started = await start(
       'echo out; echo bad >&2; exit 3',
@@ -88,7 +87,7 @@ describe('onBackgroundCommandExit', () => {
     expect(readFileSync(exits[0]!.stderrPath, 'utf8')).toBe('bad\n')
   })
 
-  posixTest('never reports a command its run aborted', async () => {
+  test('never reports a command its run aborted', async () => {
     const exits: BackgroundCommandExit[] = []
     const turn = new AbortController()
     const started = await start('sleep 60', {
@@ -102,7 +101,7 @@ describe('onBackgroundCommandExit', () => {
     expect(exits).toEqual([])
   })
 
-  posixTest('waits for the whole process group, not the shell', async () => {
+  test('waits for the whole process group, not the shell', async () => {
     const exits: BackgroundCommandExit[] = []
     const dir = mkdtempSync(join(tmpdir(), 'bg-exit-'))
     cleanups.push(() => rmSync(dir, { recursive: true, force: true }))
@@ -126,7 +125,7 @@ describe('onBackgroundCommandExit', () => {
     expect(readFileSync(exits[0]!.stdoutPath, 'utf8')).toContain('stopped')
   })
 
-  posixTest('does not report a server killed by an abort after its shell', async () => {
+  test('does not report a server killed by an abort after its shell', async () => {
     const exits: BackgroundCommandExit[] = []
     const turn = new AbortController()
     const started = await start('sleep 60 & exit 0', {
@@ -139,7 +138,7 @@ describe('onBackgroundCommandExit', () => {
     expect(exits).toEqual([])
   })
 
-  posixTest('hands a released command over, its end included', async () => {
+  test('hands a released command over, its end included', async () => {
     const exits: BackgroundCommandExit[] = []
     const turn = new AbortController()
     const started = await start('sleep 0.3', {
@@ -152,7 +151,7 @@ describe('onBackgroundCommandExit', () => {
     expect(exits).toEqual([])
   })
 
-  posixTest('says leftovers are killed only for a broker that kills them', async () => {
+  test('says leftovers are killed only for a broker that kills them', async () => {
     const message = async (endsWithShell: boolean, opted: boolean) => {
       const [output] = await runTerminalCommand({
         command: 'x',
@@ -187,7 +186,7 @@ describe('onBackgroundCommandExit', () => {
     expect(await message(true, false)).not.toMatch(/is killed|10 seconds/)
   })
 
-  posixTest('promises the agent a message only when the host asked', async () => {
+  test('promises the agent a message only when the host asked', async () => {
     const plain = await start('exit 0', {})
     const opted = await start('exit 0', { onBackgroundCommandExit: () => {} })
     expect(plain.message).not.toContain('new message')

@@ -35,12 +35,12 @@ import {
 } from './sponsored-run-funnel-metadata'
 
 describe('buildSponsoredRunFunnelMetadata', () => {
-  test('an in-place Windows Desktop failure names mode, surface, OS, client, containment and code', () => {
+  test('an in-place Linux Desktop failure names mode, surface, OS, client, containment and code', () => {
     const metadata = buildSponsoredRunFunnelMetadata({
       eventType: 'run_failed',
       row: {
         in_place_execution: true,
-        execution_surface: 'desktop_windows',
+        execution_surface: 'desktop_linux',
         surface: 'desktop',
         acceptance: { surface: 'desktop', containment: 'floor' },
         diagnostic_reason:
@@ -50,9 +50,9 @@ describe('buildSponsoredRunFunnelMetadata', () => {
     })
     expect(metadata).toEqual({
       execution_mode: 'in_place',
-      execution_surface: 'desktop_windows',
+      execution_surface: 'desktop_linux',
       client: 'desktop',
-      os: 'windows',
+      os: 'linux',
       containment: 'floor',
       from_state: 'running',
       failure_code: 'no_edits',
@@ -69,13 +69,13 @@ describe('buildSponsoredRunFunnelMetadata', () => {
     expect(
       buildSponsoredRunFunnelMetadata({
         eventType: 'run_committed',
-        row: { execution_surface: 'desktop_macos' },
+        row: { execution_surface: 'cli_linux' },
         fromState: 'running',
       }),
     ).toEqual({
       execution_mode: 'worktree',
-      execution_surface: 'desktop_macos',
-      os: 'macos',
+      execution_surface: 'cli_linux',
+      os: 'linux',
       from_state: 'running',
       llm_called: true,
     })
@@ -208,7 +208,7 @@ describe('buildSponsoredRunFunnelMetadata', () => {
     const rows = [
       {},
       { project_id: 'p' },
-      { in_place_execution: true as const, execution_surface: 'cli_wsl' },
+      { in_place_execution: true as const, execution_surface: 'cli_linux' },
       { diagnostic_reason: 'x'.repeat(5_000) },
     ]
     for (const row of rows) {
@@ -495,27 +495,23 @@ describe('the execution surface the builder records', () => {
   // `sponsoredExecutionSurfaceSchema.safeParse`; it now uses a list check so
   // Convex need not evaluate zod. These pin the two to the same answer.
   const OS: Record<SponsoredExecutionSurface, string> = {
-    desktop_macos: 'macos',
     desktop_linux: 'linux',
-    desktop_windows: 'windows',
-    cli_macos: 'macos',
     cli_linux: 'linux',
-    cli_wsl: 'linux',
   }
   const INVALID: unknown[] = [
     'cloud',
     '',
-    ' desktop_macos',
-    'desktop_macos ',
-    'DESKTOP_MACOS',
+    ' desktop_linux',
+    'desktop_linux ',
+    'DESKTOP_LINUX',
     'cli_windows',
     'desktop',
     null,
     undefined,
     0,
     true,
-    ['desktop_macos'],
-    { surface: 'desktop_macos' },
+    ['desktop_linux'],
+    { surface: 'desktop_linux' },
   ]
 
   test('a Freebuff Web run in its Freestyle VM is recorded as cloud_linux on Linux', () => {
@@ -592,12 +588,12 @@ describe('the receiver schema', () => {
   test('records an unknown failure code as other and keeps every other fact', () => {
     const parsed = sponsoredRunFunnelMetadataReceiverSchema.safeParse({
       execution_mode: 'in_place',
-      os: 'windows',
+      os: 'linux',
       failure_code: 'code_from_the_future',
     })
     expect(parsed.success && parsed.data).toEqual({
       execution_mode: 'in_place',
-      os: 'windows',
+      os: 'linux',
       failure_code: 'other',
     })
   })

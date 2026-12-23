@@ -92,13 +92,13 @@ describe('sdk/env', () => {
     test('allows overriding build flags', () => {
       const env = createTestSdkEnv({
         VERBOSE: 'true',
-        OVERRIDE_TARGET: 'darwin-arm64',
-        OVERRIDE_PLATFORM: 'darwin',
+        OVERRIDE_TARGET: 'linux-arm64',
+        OVERRIDE_PLATFORM: 'linux',
         OVERRIDE_ARCH: 'arm64',
       })
       expect(env.VERBOSE).toBe('true')
-      expect(env.OVERRIDE_TARGET).toBe('darwin-arm64')
-      expect(env.OVERRIDE_PLATFORM).toBe('darwin')
+      expect(env.OVERRIDE_TARGET).toBe('linux-arm64')
+      expect(env.OVERRIDE_PLATFORM).toBe('linux')
       expect(env.OVERRIDE_ARCH).toBe('arm64')
     })
 

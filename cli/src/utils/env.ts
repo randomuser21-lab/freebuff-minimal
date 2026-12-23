@@ -16,9 +16,6 @@ import type { CliEnv } from '../types/env'
 export const getCliEnv = (): CliEnv => ({
   ...getBaseEnv(),
 
-  // Windows system paths
-  SystemRoot: process.env.SystemRoot,
-
   // Display server detection (Linux headless check)
   DISPLAY: process.env.DISPLAY,
   WAYLAND_DISPLAY: process.env.WAYLAND_DISPLAY,
@@ -39,7 +36,6 @@ export const getCliEnv = (): CliEnv => ({
   GITPOD_WORKSPACE_ID: process.env.GITPOD_WORKSPACE_ID,
   CLOUD_SHELL: process.env.CLOUD_SHELL,
   CODER: process.env.CODER,
-  WSL_DISTRO_NAME: process.env.WSL_DISTRO_NAME,
 
   // Where Bun extracts embedded native libraries (the terminal renderer)
   BUN_TMPDIR: process.env.BUN_TMPDIR,

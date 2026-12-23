@@ -142,11 +142,7 @@ SESSION_INFO="$SESSION_DIR/session-info.yaml"
 if [[ -f "$SESSION_INFO" ]]; then
     # Update status to 'stopped' and add stopped timestamp
     STOPPED_TIME=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
-    if [[ "$(uname)" == "Darwin" ]]; then
-        sed -i '' "s/^status: active$/status: stopped/" "$SESSION_INFO"
-    else
-        sed -i "s/^status: active$/status: stopped/" "$SESSION_INFO"
-    fi
+    sed -i "s/^status: active$/status: stopped/" "$SESSION_INFO"
     echo "stopped: $STOPPED_TIME" >> "$SESSION_INFO"
 fi
 

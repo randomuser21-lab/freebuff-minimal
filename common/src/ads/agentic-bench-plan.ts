@@ -15,8 +15,7 @@
  *   `should_run` core repositories plus one run per smoke environment.
  * - `full` (about 3h of Lab plus a Desktop matrix): every Lab `should_run`
  *   core cell (failures re-run, up to 3 attempts), the full environments
- *   sampled, 3 live `should_refuse` cells, and Desktop shards (Linux about 12
- *   runs, Windows ≤18, macOS ≤6; macOS only on a minor or major bump).
+ *   sampled, 3 live `should_refuse` cells, and Linux Desktop shards.
  * - `sweep` (weekly, and when a skill is first seeded): `full` with the
  *   extended entries live too. It never gates a PR.
  */
@@ -54,7 +53,7 @@ export type BenchMode = 'smoke' | 'full' | 'sweep'
 /** `first`: a skill with no earlier version (seeded): every surface, as a major. */
 export type BenchBump = SkillBump | 'first'
 
-export const BENCH_OSES: readonly BenchOs[] = ['linux', 'win32', 'darwin']
+export const BENCH_OSES: readonly BenchOs[] = ['linux']
 
 /** Planner constants: tunables, not env vars. */
 export const BENCH_PLAN_LIMITS = {
@@ -65,8 +64,6 @@ export const BENCH_PLAN_LIMITS = {
   fullRefusalCells: 3,
   desktop: {
     linux: { default: 8, perEnvironment: 1 },
-    win32: { default: 12, perEnvironment: 1 },
-    darwin: { default: 2, perEnvironment: 1 },
   },
   /** Lab chats at once: 3 batches × 3 chats each (`serverLabBatchRunner`). */
   /** Desktop runs per shard (one GitHub job): 4 × 30 min stays well inside a job's limit. */
@@ -74,8 +71,7 @@ export const BENCH_PLAN_LIMITS = {
   labConcurrentRuns: 9,
   labRunMinutes: 15,
   desktopRunMinutes: 30,
-  /** GitHub bills macOS at 10×, Windows at 2× Linux minutes. */
-  githubMinuteMultiplier: { linux: 1, win32: 2, darwin: 10 },
+  githubMinuteMultiplier: { linux: 1 },
 } as const
 
 export type BenchCell = {
@@ -144,15 +140,14 @@ const byHash = <T>(
     return ha < hb ? -1 : ha > hb ? 1 : 0
   })
 
-/** The surfaces a mode and bump require (B5: patch → Lab + Windows; minor/major → all). */
+/** The surfaces a mode requires. */
 export function benchSurfaces(
   mode: BenchMode,
   bump: BenchBump,
 ): Array<'lab' | `desktop-${BenchOs}`> {
+  void bump
   if (mode === 'smoke') return ['lab']
-  return bump === 'patch'
-    ? ['lab', 'desktop-linux', 'desktop-win32']
-    : ['lab', 'desktop-linux', 'desktop-win32', 'desktop-darwin']
+  return ['lab', 'desktop-linux']
 }
 
 function toCell(

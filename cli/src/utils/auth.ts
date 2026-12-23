@@ -69,12 +69,10 @@ const CONFIG_DIR_MODE = 0o700
  * is also asserted here. Called on each write's temp file -- the mode rides
  * the inode across the rename onto the real file -- and on read, so an
  * install that already has a umask-wide `credentials.json` (e.g.
- * `-rw-rw-r--`) is healed on the next launch. Skipped on Windows, where POSIX
- * mode bits do not apply and `chmod` can throw. Never throws: a failed chmod
+ * `-rw-rw-r--`) is healed on the next launch. Never throws: a failed chmod
  * must not cost the user their login.
  */
 const tightenCredentialsFileMode = (credentialsPath: string): void => {
-  if (process.platform === 'win32') return
   try {
     const mode = fs.statSync(credentialsPath).mode & 0o777
     if (mode !== CREDENTIALS_FILE_MODE) {
@@ -106,8 +104,7 @@ const tightenCredentialsFileMode = (credentialsPath: string): void => {
  * the file corrupt for good.
  *
  * `rename(2)` within one directory is atomic: a reader sees either the whole
- * old file or the whole new one, never a partial one. Node's `renameSync`
- * replaces an existing destination on Windows as well. The temp file is
+ * old file or the whole new one, never a partial one. The temp file is
  * created owner-only and tightened before the rename, so the token is never
  * briefly group/other-readable, and the mode rides the inode across the
  * rename. A failed write leaves the previous file untouched.

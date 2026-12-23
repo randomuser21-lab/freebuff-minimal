@@ -8,10 +8,7 @@ export const createTestBaseEnv = (
   overrides: Partial<BaseEnv> = {},
 ): BaseEnv => ({
   SHELL: undefined,
-  COMSPEC: undefined,
   HOME: '/home/test',
-  USERPROFILE: undefined,
-  APPDATA: undefined,
   XDG_CONFIG_HOME: undefined,
   TERM: 'xterm-256color',
   TERM_PROGRAM: undefined,
