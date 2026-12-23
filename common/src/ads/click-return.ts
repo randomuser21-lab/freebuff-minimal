@@ -26,7 +26,7 @@
  */
 
 /** The client that MEASURED the return, which fixes what the signal means. */
-export const CLICK_RETURN_CLIENTS = ['cli', 'desktop', 'web'] as const
+const CLICK_RETURN_CLIENTS = ['cli', 'desktop', 'web'] as const
 export type ClickReturnClient = (typeof CLICK_RETURN_CLIENTS)[number]
 
 /**
@@ -38,15 +38,15 @@ export type ClickReturnClient = (typeof CLICK_RETURN_CLIENTS)[number]
  *   after the click, so the landing page most likely never opened (a blocked
  *   popup, a failed redirect). A click-quality filter, not a label.
  */
-export const CLICK_RETURN_OUTCOMES = [
+const CLICK_RETURN_OUTCOMES = [
   'returned',
   'not_returned',
   'never_left',
 ] as const
-export type ClickReturnOutcome = (typeof CLICK_RETURN_OUTCOMES)[number]
+type ClickReturnOutcome = (typeof CLICK_RETURN_OUTCOMES)[number]
 
 /** What observed the outcome. Each outcome admits a fixed subset. */
-export const CLICK_RETURN_SIGNALS = [
+const CLICK_RETURN_SIGNALS = [
   /** CLI: the next prompt the user submitted. */
   'next_turn',
   /** Any client: another ad click, which proves the user was back. */
@@ -60,7 +60,7 @@ export const CLICK_RETURN_SIGNALS = [
   /** `never_left`: the leave grace elapsed with no blur or hide. */
   'leave_grace_expired',
 ] as const
-export type ClickReturnSignal = (typeof CLICK_RETURN_SIGNALS)[number]
+type ClickReturnSignal = (typeof CLICK_RETURN_SIGNALS)[number]
 
 const RETURN_SIGNALS: readonly ClickReturnSignal[] = [
   'next_turn',
@@ -86,7 +86,7 @@ export const CLICK_RETURN_WATCH_MS = 30 * 60_000
 export const CLICK_RETURN_LEAVE_GRACE_MS = 5_000
 
 /** A validated report, as a route receives it. */
-export type ClickReturnReport = {
+type ClickReturnReport = {
   client: ClickReturnClient
   outcome: ClickReturnOutcome
   signal: ClickReturnSignal
@@ -159,7 +159,7 @@ export function parseClickReturnBody(body: unknown): ClickReturnReport | null {
 
 type TimerHandle = unknown
 
-export type ClickReturnWatcherDeps<Key> = {
+type ClickReturnWatcherDeps<Key> = {
   client: ClickReturnClient
   now: () => number
   setTimer: (fn: () => void, ms: number) => TimerHandle
@@ -341,7 +341,7 @@ type ListenerTarget = {
   removeEventListener: (type: string, listener: () => void) => void
 }
 
-export type ClickReturnDomTargets = {
+type ClickReturnDomTargets = {
   document: ListenerTarget & { visibilityState?: string }
   window: ListenerTarget
 }

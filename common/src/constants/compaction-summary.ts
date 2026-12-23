@@ -8,7 +8,7 @@
  * The section format follows Factory's anchored iterative summary
  * (https://factory.com/news/evaluating-compression) as OpenCode words it.
  */
-export const COMPACTION_SUMMARY_PROMPT_OPENING =
+const COMPACTION_SUMMARY_PROMPT_OPENING =
   'Stop working on the task. Write a structured summary of this whole conversation.'
 
 /** `codebuff_metadata` key that marks a summary request. */

@@ -5,7 +5,7 @@ import { useTheme } from '../hooks/use-theme'
 
 type FormatLinesFn = (text: string, maxWidth?: number) => string[]
 
-export interface TerminalLinkProps {
+interface TerminalLinkProps {
   text: string
   maxWidth?: number
   formatLines?: FormatLinesFn

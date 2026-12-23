@@ -1,7 +1,7 @@
 /** Immutable, token-free handoff. The Desktop host fetches only from Freebuff. */
 import { z } from 'zod/v4'
 
-export const labDesktopTestRefSchema = z
+const labDesktopTestRefSchema = z
   .object({
     skillId: z
       .string()
@@ -14,7 +14,7 @@ export const labDesktopTestRefSchema = z
     sha256: z.string().regex(/^sha256:[a-f0-9]{64}$/),
   })
   .strict()
-export type LabDesktopTestRef = z.infer<typeof labDesktopTestRefSchema>
+type LabDesktopTestRef = z.infer<typeof labDesktopTestRefSchema>
 
 export function labDesktopTestUrl(ref: LabDesktopTestRef): string {
   const parsed = labDesktopTestRefSchema.parse({

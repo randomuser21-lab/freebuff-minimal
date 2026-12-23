@@ -36,7 +36,7 @@ export const UNRECOGNIZED_CLIENT = 'unrecognized'
 /** A version-ish token: starts with a digit, then dotted/alphanumeric parts. */
 const VERSION_RE = /^\d[0-9A-Za-z.+-]*$/
 
-export type NormalizedClientUserAgent = {
+type NormalizedClientUserAgent = {
   /** Lowercased product token, e.g. `freebuff-cli`, or `unrecognized`. */
   product: string
   /** Version token when the product declared a parseable one. */

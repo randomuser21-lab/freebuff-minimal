@@ -20,13 +20,13 @@ export type ApiResponse<T> =
 // ============================================================================
 
 /** User fields that can be fetched from /api/v1/me */
-export type UserField = 'id' | 'email' | 'discord_id'
+type UserField = 'id' | 'email' | 'discord_id'
 
-export type UserDetails<T extends UserField = UserField> = {
+type UserDetails<T extends UserField = UserField> = {
   [K in T]: K extends 'discord_id' ? string | null : string
 }
 
-export interface LoginCodeRequest {
+interface LoginCodeRequest {
   fingerprintId: string
 }
 
@@ -36,17 +36,17 @@ export interface LoginCodeResponse {
   expiresAt: string
 }
 
-export interface LoginStatusRequest {
+interface LoginStatusRequest {
   fingerprintId: string
   fingerprintHash: string
   expiresAt: string
 }
 
-export interface LoginStatusResponse {
+interface LoginStatusResponse {
   user?: Record<string, unknown>
 }
 
-export interface LogoutRequest {
+interface LogoutRequest {
   userId?: string
   fingerprintId?: string
   fingerprintHash?: string
@@ -55,7 +55,7 @@ export interface LogoutRequest {
 /**
  * Retry configuration
  */
-export interface RetryConfig {
+interface RetryConfig {
   /** Maximum number of retry attempts (default: 3) */
   maxRetries?: number
   /** Initial delay in ms before first retry (default: 1000) */
@@ -76,7 +76,7 @@ const DEFAULT_RETRY_CONFIG: Required<RetryConfig> = {
 /**
  * Configuration for creating a Codebuff API client
  */
-export interface CodebuffApiClientConfig {
+interface CodebuffApiClientConfig {
   /** Base URL for API requests (defaults to WEBSITE_URL from SDK) */
   baseUrl?: string
   /** Auth token for Bearer authentication */
@@ -92,7 +92,7 @@ export interface CodebuffApiClientConfig {
 /**
  * Options for individual requests
  */
-export interface RequestOptions {
+interface RequestOptions {
   /** Query parameters to append to URL */
   query?: Record<string, string>
   /** Include Authorization header (default: true when authToken is set) */

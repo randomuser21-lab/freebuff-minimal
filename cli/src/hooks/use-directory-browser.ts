@@ -8,12 +8,12 @@ import { getDirectories, hasGitDirectory } from '../utils/directory-browser'
 
 import type { DirectoryEntry } from '../utils/directory-browser'
 
-export interface UseDirectoryBrowserOptions {
+interface UseDirectoryBrowserOptions {
   /** Initial path to browse from (defaults to home directory) */
   initialPath?: string
 }
 
-export interface UseDirectoryBrowserReturn {
+interface UseDirectoryBrowserReturn {
   /** Current directory path */
   currentPath: string
   /** Set the current directory path */

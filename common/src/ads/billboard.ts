@@ -13,25 +13,21 @@ import { desktopPlacementSource } from './web-desktop-placements'
 export const BILLBOARD_SIDEBAR_PLACEMENT_ID = 'Desktop-Billboard-Sidebar'
 export const BILLBOARD_PANEL_PLACEMENT_ID = 'Desktop-Billboard-Panel'
 
-export const BILLBOARD_SHAPES = [
+const BILLBOARD_SHAPES = [
   'sidebar',
   'panel_tall',
   'panel_portrait',
   'panel_square',
   'panel_landscape',
 ] as const
-export type BillboardShape = (typeof BILLBOARD_SHAPES)[number]
-
-export function isBillboardShape(value: unknown): value is BillboardShape {
-  return (BILLBOARD_SHAPES as readonly unknown[]).includes(value)
-}
+type BillboardShape = (typeof BILLBOARD_SHAPES)[number]
 
 /**
  * Width:height and the minimum stored size of each shape. The minimums are
  * the 2x exports the Desktop renders at (a 320x240 CSS-pixel sidebar card),
  * so an upload is never upscaled on a high-density display.
  */
-export const BILLBOARD_SHAPE_SPECS: Record<
+const BILLBOARD_SHAPE_SPECS: Record<
   BillboardShape,
   { ratio: number; minWidth: number; minHeight: number; label: string }
 > = {
@@ -43,14 +39,13 @@ export const BILLBOARD_SHAPE_SPECS: Record<
 }
 
 /** Relative aspect-ratio tolerance for an upload. */
-export const BILLBOARD_RATIO_TOLERANCE = 0.02
+const BILLBOARD_RATIO_TOLERANCE = 0.02
 
 /** Visible time before a billboard's close control unlocks. */
-export const BILLBOARD_DISMISS_LOCK_MS = 10_000
-/** Maximum lifetime of a sidebar showing, unchanged by duplicate deliveries. */
-export const BILLBOARD_SIDEBAR_MAX_SHOW_MS = 3 * 60_000
 
-export type BillboardFrequencyCap = {
+/** Maximum lifetime of a sidebar showing, unchanged by duplicate deliveries. */
+
+type BillboardFrequencyCap = {
   /** Whose serves share one count: the campaign's, or a single ad's. */
   per: 'campaign' | 'ad'
   /** Every limit must have room. The first is the slot's daily allowance. */
@@ -79,22 +74,9 @@ const DAY_MS = 24 * HOUR_MS
  * minute). In every list the daily limit stays first: it keeps the bare key,
  * so counts carry across deploys.
  */
-export const BILLBOARD_FREQUENCY_CAPS: Readonly<Record<string, BillboardFrequencyCap>> = {
-  [BILLBOARD_SIDEBAR_PLACEMENT_ID]: {
-    per: 'campaign',
-    limits: [
-      { maxImpressions: 5, windowMs: DAY_MS },
-      { maxImpressions: 1, windowMs: HOUR_MS },
-    ],
-  },
-  [BILLBOARD_PANEL_PLACEMENT_ID]: {
-    per: 'campaign',
-    limits: [{ maxImpressions: 1, windowMs: DAY_MS }],
-  },
-}
 
-export type BillboardAsset = { url: string; width: number; height: number }
-export type BillboardAssets = Partial<Record<BillboardShape, BillboardAsset>>
+type BillboardAsset = { url: string; width: number; height: number }
+type BillboardAssets = Partial<Record<BillboardShape, BillboardAsset>>
 
 /** The shapes that can fill a placement; any one of them suffices. */
 export function billboardShapesForPlacement(
@@ -116,7 +98,7 @@ export function billboardAssetsFillPlacement(
   )
 }
 
-export function isBillboardAsset(value: unknown): value is BillboardAsset {
+function isBillboardAsset(value: unknown): value is BillboardAsset {
   if (!value || typeof value !== 'object') return false
   const asset = value as Record<string, unknown>
   return (

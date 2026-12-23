@@ -1,9 +1,6 @@
 import { z } from 'zod'
 
-import {
-  sponsoredRuntimeSchema,
-  type SponsoredRuntime,
-} from './sponsored-capability'
+import { sponsoredRuntimeSchema } from './sponsored-capability';
 
 /**
  * THE SOFT ENVIRONMENT WARNING (COD-829): an agentic offer whose campaign
@@ -17,8 +14,8 @@ import {
  * grader files a warned run that then failed for that reason as
  * `environment_limited` rather than as our failure.
  */
-export const SPONSORED_ENVIRONMENT_WARNING_REASONS = ['os', 'runtime'] as const
-export type SponsoredEnvironmentWarningReason =
+const SPONSORED_ENVIRONMENT_WARNING_REASONS = ['os', 'runtime'] as const
+type SponsoredEnvironmentWarningReason =
   (typeof SPONSORED_ENVIRONMENT_WARNING_REASONS)[number]
 
 export const sponsoredEnvironmentWarningSchema = z.object({
@@ -28,22 +25,11 @@ export const sponsoredEnvironmentWarningSchema = z.object({
   missingRuntimes: z.array(sponsoredRuntimeSchema).optional(),
 })
 
-export type SponsoredEnvironmentWarning = z.infer<
+type SponsoredEnvironmentWarning = z.infer<
   typeof sponsoredEnvironmentWarningSchema
 >
 
-export type SponsoredEnvironmentOs = 'linux'
-
-const OS_LABELS: Record<SponsoredEnvironmentOs, string> = {
-  linux: 'Linux',
-}
-
-const RUNTIME_LABELS: Record<SponsoredRuntime, string> = {
-  node: 'Node.js',
-  npx: 'npx',
-  bun: 'Bun',
-  python: 'Python',
-}
+type SponsoredEnvironmentOs = 'linux'
 
 function listed(items: readonly string[]): string {
   if (items.length <= 1) return items.join('')
@@ -56,36 +42,3 @@ function listed(items: readonly string[]): string {
  * Only a KNOWN mismatch warns: an unknown OS, or a client that reported no
  * runtime list, says nothing, because a false "may not work" costs an Accept.
  */
-export function sponsoredEnvironmentWarning(input: {
-  supportedOs?: readonly SponsoredEnvironmentOs[]
-  requiredRuntimes?: readonly SponsoredRuntime[]
-  reportedOs: SponsoredEnvironmentOs | null
-  availableRuntimes?: readonly SponsoredRuntime[]
-}): SponsoredEnvironmentWarning | null {
-  const reasons: SponsoredEnvironmentWarningReason[] = []
-  const clauses: string[] = []
-  const os = input.reportedOs
-  if (input.supportedOs?.length && os && !input.supportedOs.includes(os)) {
-    reasons.push('os')
-    clauses.push(
-      `built for ${listed(input.supportedOs.map((item) => OS_LABELS[item]))}, not ${OS_LABELS[os]}`,
-    )
-  }
-  const available = input.availableRuntimes
-  const missingRuntimes =
-    available && input.requiredRuntimes
-      ? input.requiredRuntimes.filter((runtime) => !available.includes(runtime))
-      : []
-  if (missingRuntimes.length > 0) {
-    reasons.push('runtime')
-    clauses.push(
-      `${listed(missingRuntimes.map((runtime) => RUNTIME_LABELS[runtime]))} ${missingRuntimes.length === 1 ? 'was' : 'were'} not found`,
-    )
-  }
-  if (reasons.length === 0) return null
-  return {
-    reasons,
-    message: `May not work on your machine: ${clauses.join(', and ')}.`,
-    ...(missingRuntimes.length > 0 ? { missingRuntimes } : {}),
-  }
-}

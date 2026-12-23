@@ -1,7 +1,7 @@
 import type { AgentTemplateTypes } from '../types/session-state'
 
 // Define agent personas with their shared characteristics
-export const AGENT_PERSONAS = {
+const AGENT_PERSONAS = {
   // Base agents - all use Buffy persona
   base: {
     displayName: 'Buffy the Base Agent',
@@ -55,12 +55,6 @@ export const AGENT_PERSONAS = {
 >
 
 // Agent names for client-side reference
-export const AGENT_NAMES = Object.fromEntries(
-  Object.entries(AGENT_PERSONAS).map(([agentType, persona]) => [
-    agentType,
-    persona.displayName,
-  ]),
-) as Record<keyof typeof AGENT_PERSONAS, string>
 
 export type AgentName =
   (typeof AGENT_PERSONAS)[keyof typeof AGENT_PERSONAS]['displayName']

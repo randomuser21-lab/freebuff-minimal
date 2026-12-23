@@ -32,7 +32,7 @@ const MESSAGE_BATCH_SIZE = 6
 /**
  * Options for useChatMessages hook.
  */
-export interface UseChatMessagesOptions {
+interface UseChatMessagesOptions {
   /** Current messages array from store */
   messages: ChatMessage[]
   /** Setter for messages */
@@ -44,7 +44,7 @@ export interface UseChatMessagesOptions {
 /**
  * Return type for useChatMessages hook.
  */
-export interface UseChatMessagesReturn {
+interface UseChatMessagesReturn {
   /** Map of parent ID to child messages */
   messageTree: Map<string, ChatMessage[]>
   /** Messages without a parent (root level) */

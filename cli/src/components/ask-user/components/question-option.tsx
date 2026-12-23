@@ -9,7 +9,7 @@ import { useTheme } from '../../../hooks/use-theme'
 import { Button } from '../../button'
 import { SYMBOLS } from '../constants'
 
-export interface QuestionOptionProps {
+interface QuestionOptionProps {
   option: string | { label: string; description?: string }
   indent: number
   isSelected: boolean

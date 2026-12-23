@@ -24,7 +24,7 @@ export const hasChanges = <T extends object>(obj: T, partial: Partial<T>) => {
   return !isEqual(currValues, partial)
 }
 
-export const hasSignificantDeepChanges = <T extends object>(
+const hasSignificantDeepChanges = <T extends object>(
   obj: T,
   partial: Partial<T>,
   epsilonForNumbers: number,

@@ -1,6 +1,6 @@
 import { mock } from 'bun:test'
 
-export type MockResult = {
+type MockResult = {
   clear: () => void
 }
 

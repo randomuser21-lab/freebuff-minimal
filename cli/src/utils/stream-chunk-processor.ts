@@ -3,7 +3,7 @@ import { appendTextToAgentBlock, appendTextToRootStream } from './block-operatio
 import type { StreamChunkEvent } from './sdk-event-handlers'
 import type { ContentBlock } from '../types/chat'
 
-export type ChunkDestination =
+type ChunkDestination =
   | { type: 'root'; textType: 'text' | 'reasoning' }
   | { type: 'agent'; agentId: string; textType: 'text' | 'reasoning' }
 

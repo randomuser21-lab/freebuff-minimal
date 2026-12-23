@@ -16,7 +16,7 @@
  * drain or clear a newer run's buffer.
  */
 
-export type SteeringEntry = {
+type SteeringEntry = {
   /** Transcript id of the bubble echoed when the entry was pushed. */
   messageId: string
   text: string

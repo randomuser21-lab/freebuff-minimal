@@ -1,4 +1,4 @@
-import { FREEBUFF_DEEPSEEK_V4_FLASH_MODEL_ID } from '../constants/freebuff-model-ids'
+
 import { SPONSORED_RUN_TOKEN_TTL_MS } from './sponsored-run-token'
 
 import type {
@@ -10,7 +10,7 @@ import type { SPONSORED_RUN_SPEC_VERSION } from './sponsored-run-spec'
 import type { SPONSORED_CONVERSION_TOOLS_VERSION } from './sponsored-conversion'
 
 /** The clients a funded Accept can come from. */
-export const SPONSORED_ACCEPT_SURFACES = ['desktop', 'cli', 'web'] as const
+const SPONSORED_ACCEPT_SURFACES = ['desktop', 'cli', 'web'] as const
 
 export type SponsoredAcceptSurface = (typeof SPONSORED_ACCEPT_SURFACES)[number]
 
@@ -18,7 +18,7 @@ export type SponsoredAcceptSurface = (typeof SPONSORED_ACCEPT_SURFACES)[number]
  * The funded Accept request, `POST /api/v1/ads/proposal/{id}/accept`, as the
  * accepting surface sends it and the route reads it.
  */
-export type SponsoredAcceptRequest = {
+type SponsoredAcceptRequest = {
   /**
    * Which kind of client accepts: `desktop` or `cli` over the bearer route,
    * `web` (the browser workspace) from the browser workspace's server.
@@ -77,15 +77,13 @@ export type SponsoredAcceptRequest = {
  * The same fact on the read-only preview (`GET .../accept`), which has no
  * body: a query parameter named like the body field.
  */
-export const SPONSORED_ACCEPT_EXECUTION_SURFACE_PARAM =
-  'clientExecutionSurface' as const satisfies keyof SponsoredAcceptRequest
 
 /**
  * Whether a client on `clientSurface` may accept a row minted for
  * `rowSurface`. A row with no recorded surface (older rows, Cloud) is not a
  * mismatch; a recorded one must be exactly the client's own.
  */
-export function sponsoredAcceptSurfaceMatchesRow(
+function sponsoredAcceptSurfaceMatchesRow(
   clientSurface: string | null | undefined,
   rowSurface: string | null | undefined,
 ): boolean {
@@ -118,14 +116,14 @@ export function acceptClientSurfacePairsWithRow(
  * Accept + 24h). Replaced the 60-minute wall-clock window, which killed ~121
  * Desktop runs a week at exactly 60 minutes while they waited on the user.
  */
-export const SPONSORED_COMPUTE_ACTIVE_WINDOW_MS = 90 * 60_000
+const SPONSORED_COMPUTE_ACTIVE_WINDOW_MS = 90 * 60_000
 
 /**
  * The most one gap between two reserved calls can add to a grant's active
  * time. A longer gap is the run waiting (on the user, or on a long command
  * Desktop is timing itself), and counts only this much.
  */
-export const SPONSORED_ACTIVE_GAP_CAP_MS = 5 * 60_000
+const SPONSORED_ACTIVE_GAP_CAP_MS = 5 * 60_000
 
 /**
  * A grant's active time after one more reserved call at `nowMs`: the previous
@@ -133,7 +131,7 @@ export const SPONSORED_ACTIVE_GAP_CAP_MS = 5 * 60_000
  * {@link SPONSORED_ACTIVE_GAP_CAP_MS}. The first call (`lastCallAtMs` null)
  * adds nothing, and a clock that went backwards adds nothing.
  */
-export function sponsoredActiveMsAfterCall(
+function sponsoredActiveMsAfterCall(
   prevActiveMs: number,
   lastCallAtMs: number | null,
   nowMs: number,
@@ -144,9 +142,6 @@ export function sponsoredActiveMsAfterCall(
 }
 
 /** Whether a grant has spent its active window. */
-export function sponsoredActiveWindowSpent(activeMs: number): boolean {
-  return activeMs > SPONSORED_COMPUTE_ACTIVE_WINDOW_MS
-}
 
 /**
  * @deprecated The wall-clock run window (COD-665), now equal to
@@ -156,7 +151,7 @@ export function sponsoredActiveWindowSpent(activeMs: number): boolean {
  * server no longer brings a grant's `expires_at` in by it; it meters active
  * time instead.
  */
-export const SPONSORED_COMPUTE_RUN_WINDOW_MS =
+const SPONSORED_COMPUTE_RUN_WINDOW_MS =
   SPONSORED_COMPUTE_ACTIVE_WINDOW_MS
 
 /**
@@ -167,7 +162,7 @@ export const SPONSORED_COMPUTE_RUN_WINDOW_MS =
  * could not report its own verdict, so a grant that outlived the token would
  * fund work nobody can close out.
  */
-export const SPONSORED_COMPUTE_START_DEADLINE_MS = SPONSORED_RUN_TOKEN_TTL_MS
+const SPONSORED_COMPUTE_START_DEADLINE_MS = SPONSORED_RUN_TOKEN_TTL_MS
 
 /**
  * The deadline a grant has once its run starts at `startedAtMs`: the run
@@ -200,7 +195,7 @@ export function sponsoredComputeRunDeadlineMs(
  * grant closes, and the client's terminal report after that; half an hour
  * covers both without leaving a dead run on the card for a day.
  */
-export const SPONSORED_RUNNING_SWEEP_GRACE_MS = 30 * 60_000
+const SPONSORED_RUNNING_SWEEP_GRACE_MS = 30 * 60_000
 
 /**
  * How long a Freebuff Web Accept may wait for its run to START before the
@@ -214,7 +209,6 @@ export const SPONSORED_RUNNING_SWEEP_GRACE_MS = 30 * 60_000
  * worker applies the same deadline, so a run the sweep could fail is never
  * started.
  */
-export const SPONSORED_WEB_START_WINDOW_MS = 2 * 60 * 60_000
 
 /**
  * When the stale sweep may fail an off-Cloud row that reported `running` at
@@ -233,34 +227,6 @@ export const SPONSORED_WEB_START_WINDOW_MS = 2 * 60 * 60_000
  * Called with two arguments (the legacy Convex sweep), it is the second arm
  * from `runningAtMs`.
  */
-export function sponsoredRunningSweepDeadlineMs(
-  runningAtMs: number,
-  acceptedAtMs: number,
-  activity: Readonly<{
-    lastReservedAtMs?: number | null
-    awaitingUserSinceMs?: number | null
-    /** When the run last stopped waiting on the user (the marker cleared). */
-    resumedAtMs?: number | null
-  }> = {},
-): number {
-  const tokenExpiry = acceptedAtMs + SPONSORED_RUN_TOKEN_TTL_MS
-  if (
-    activity.awaitingUserSinceMs !== undefined &&
-    activity.awaitingUserSinceMs !== null
-  )
-    return tokenExpiry
-  const lastActivity = Math.max(
-    runningAtMs,
-    activity.lastReservedAtMs ?? 0,
-    activity.resumedAtMs ?? 0,
-  )
-  return Math.min(
-    lastActivity +
-      SPONSORED_COMPUTE_ACTIVE_WINDOW_MS +
-      SPONSORED_RUNNING_SWEEP_GRACE_MS,
-    tokenExpiry,
-  )
-}
 
 /**
  * The run-state report a Desktop run sends while it is parked on the user (a
@@ -272,7 +238,6 @@ export function sponsoredRunningSweepDeadlineMs(
  * the resumed run a fresh active window. Neither writes a funnel row or changes the row's state. A server
  * older than this answers 400 for it, which the client ignores.
  */
-export const SPONSORED_AWAITING_USER_STATE = 'awaiting_user' as const
 
 /**
  * Durable developer-wait interval report sent by hosted runs (`desktop-cloud`)
@@ -281,14 +246,13 @@ export const SPONSORED_AWAITING_USER_STATE = 'awaiting_user' as const
  * Records open/close spans in `ad_sponsored_run_wait` without modifying
  * `ad_sponsored_proposal.state`, `awaiting_user_since`, or sweep deadlines.
  */
-export const SPONSORED_WAIT_INTERVAL_STATE = 'wait_interval' as const
 
-export const SPONSORED_WAIT_INTERVAL_ACTIONS = ['open', 'close'] as const
-export type SponsoredWaitIntervalAction =
+const SPONSORED_WAIT_INTERVAL_ACTIONS = ['open', 'close'] as const
+type SponsoredWaitIntervalAction =
   (typeof SPONSORED_WAIT_INTERVAL_ACTIONS)[number]
 
 /** Wait close reasons a hosted runner reports on `waitAction: 'close'`. */
-export const SPONSORED_WAIT_CLIENT_OUTCOMES = [
+const SPONSORED_WAIT_CLIENT_OUTCOMES = [
   'confirmed',
   'instant_ok',
   'declined',
@@ -296,7 +260,7 @@ export const SPONSORED_WAIT_CLIENT_OUTCOMES = [
   'expired',
   'cancelled',
 ] as const
-export type SponsoredWaitClientOutcome =
+type SponsoredWaitClientOutcome =
   (typeof SPONSORED_WAIT_CLIENT_OUTCOMES)[number]
 
 /** Public response shape. The bearer belongs in host memory, never a thread. */
@@ -322,11 +286,11 @@ export type SponsoredComputeGrant = Readonly<{
  * campaign; each consumer still requires the campaign's own reviewed procedure,
  * so approval is what makes a campaign runnable. `listed` is the scalpel.
  */
-export type SponsoredComputeCampaigns =
+type SponsoredComputeCampaigns =
   | Readonly<{ kind: 'all' }>
   | Readonly<{ kind: 'listed'; ids: readonly string[] }>
 
-export type SponsoredComputePolicy = Readonly<{
+type SponsoredComputePolicy = Readonly<{
   modelId: string
   campaigns: SponsoredComputeCampaigns
   allowanceUsdMicros: number
@@ -338,7 +302,7 @@ export type SponsoredComputePolicy = Readonly<{
   ttlMs: number
 }>
 
-export type SponsoredComputePolicyEnv = {
+type SponsoredComputePolicyEnv = {
   FREEBUFF_SPONSORED_COMPUTE_ENABLED?: string
   FREEBUFF_SPONSORED_COMPUTE_CAMPAIGN_IDS?: string
   FREEBUFF_SPONSORED_COMPUTE_MODEL_ID?: string
@@ -349,74 +313,9 @@ const UUID =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 
 /** Absent preserves the existing paid contract; malformed prices close admission. */
-export function sponsoredComputeAcceptancePriceCents(
-  raw?: string,
-): number | null {
-  if (raw === undefined) return 200
-  if (!/^[1-9][0-9]*$/.test(raw)) return null
-  const cents = Number(raw)
-  return Number.isSafeInteger(cents) ? cents : null
-}
 
 /** The value of `FREEBUFF_SPONSORED_COMPUTE_CAMPAIGN_IDS` that admits every campaign. */
-export const SPONSORED_COMPUTE_ALL_CAMPAIGNS = '*'
-
-function parseSponsoredComputeCampaigns(
-  raw: string | undefined,
-): SponsoredComputeCampaigns | null {
-  const trimmed = raw?.trim()
-  if (!trimmed) return null
-  // Only the whole value. `*,<uuid>` is a typo, and a typo must close
-  // admission rather than widen it.
-  if (trimmed === SPONSORED_COMPUTE_ALL_CAMPAIGNS) {
-    return Object.freeze({ kind: 'all' })
-  }
-  const ids = trimmed.split(',').map((id) => id.trim())
-  if (ids.length > 100 || ids.some((id) => !UUID.test(id))) return null
-  return Object.freeze({
-    kind: 'listed',
-    ids: Object.freeze([...new Set(ids)]),
-  })
-}
 
 /** Whether the sponsored runtime may execute this campaign's reviewed procedure. */
-export function sponsoredComputeAdmitsCampaign(
-  policy: Pick<SponsoredComputePolicy, 'campaigns'>,
-  campaignId: string,
-): boolean {
-  return policy.campaigns.kind === 'all'
-    ? UUID.test(campaignId)
-    : policy.campaigns.ids.includes(campaignId)
-}
 
 /** Server configuration only. An absent or incomplete policy admits nothing. */
-export function readSponsoredComputePolicy(
-  env: SponsoredComputePolicyEnv,
-): SponsoredComputePolicy | null {
-  if (env.FREEBUFF_SPONSORED_COMPUTE_ENABLED !== 'true') return null
-  const acceptancePriceCents = sponsoredComputeAcceptancePriceCents(
-    env.FREEBUFF_SPONSORED_COMPUTE_ACCEPTANCE_PRICE_CENTS,
-  )
-  const modelId = env.FREEBUFF_SPONSORED_COMPUTE_MODEL_ID?.trim()
-  const campaigns = parseSponsoredComputeCampaigns(
-    env.FREEBUFF_SPONSORED_COMPUTE_CAMPAIGN_IDS,
-  )
-  if (
-    acceptancePriceCents === null ||
-    !modelId ||
-    modelId !== FREEBUFF_DEEPSEEK_V4_FLASH_MODEL_ID ||
-    modelId.length > 128 ||
-    !/^[a-zA-Z0-9._:/-]+$/.test(modelId) ||
-    !campaigns
-  )
-    return null
-  return Object.freeze({
-    modelId,
-    campaigns,
-    // The configured acceptance fee is the only commercial charge. Compute is an
-    // internal, bounded cost of fulfilling that offer, capped here.
-    allowanceUsdMicros: 2_500_000,
-    acceptancePriceCents,
-    ttlMs: SPONSORED_COMPUTE_ACTIVE_WINDOW_MS,
-  })
-}

@@ -15,7 +15,7 @@ if (filteredModels.length === 0) {
 }
 
 // Simplified JSON Schema definition - supports object schemas with nested properties
-export const JsonSchemaSchema: z.ZodType<JsonSchema, JsonSchema> = z.lazy(() =>
+const JsonSchemaSchema: z.ZodType<JsonSchema, JsonSchema> = z.lazy(() =>
   z.looseObject({
     type: z
       .enum([
@@ -62,7 +62,7 @@ const PromptFieldSchema = z.union([
   z.string(), // Direct string content
   z.object({ path: z.string() }), // Path reference to external file
 ])
-export type PromptField = z.infer<typeof PromptFieldSchema>
+type PromptField = z.infer<typeof PromptFieldSchema>
 
 const functionSchema = <T extends z.core.$ZodFunction>(schema: T) =>
   z.custom<Parameters<T['implement']>[0]>((fn: any) => schema.implement(fn))
@@ -229,7 +229,7 @@ export const DynamicAgentDefinitionSchema = z.object({
 export type DynamicAgentDefinition = z.input<
   typeof DynamicAgentDefinitionSchema
 >
-export type DynamicAgentDefinitionParsed = z.infer<
+type DynamicAgentDefinitionParsed = z.infer<
   typeof DynamicAgentDefinitionSchema
 >
 

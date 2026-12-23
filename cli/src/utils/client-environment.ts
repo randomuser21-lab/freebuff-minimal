@@ -149,7 +149,7 @@ export function bucketProcessName(
 }
 
 export type ProcessInfo = { ppid: number | null; name: string | undefined }
-export type ReadProcessInfo = (pid: number) => Promise<ProcessInfo | null>
+type ReadProcessInfo = (pid: number) => Promise<ProcessInfo | null>
 
 /** `/proc/<pid>/stat` on Linux. Resolves null on any failure. */
 export const readProcessInfo: ReadProcessInfo = async (pid) => {
@@ -172,7 +172,7 @@ export const readProcessInfo: ReadProcessInfo = async (pid) => {
   return null
 }
 
-export type ProcessAncestry = {
+type ProcessAncestry = {
   /** Our npm launcher is the direct parent (and was skipped over). */
   launcher: boolean
   parent: ProcessKindBucket
@@ -219,7 +219,7 @@ export async function lookupProcessAncestry(params: {
 
 /** Where the proxy environment variables point. `loopback` = a proxy on this
  *  machine (127.0.0.0/8, ::1, localhost). */
-export type ProxyBucket = 'none' | 'loopback' | 'remote'
+type ProxyBucket = 'none' | 'loopback' | 'remote'
 
 const LOOPBACK_HOST = /^(localhost|127(?:\.\d{1,3}){3}|\[?::1\]?|0\.0\.0\.0)$/i
 
@@ -270,13 +270,13 @@ export function zoneFromZoneinfo(value: string | undefined): string | null {
   return ZONE_NAME.test(zone) && zone.length <= 64 ? zone : null
 }
 
-export type ReadSystemTimeZone = () => Promise<string | null>
+type ReadSystemTimeZone = () => Promise<string | null>
 
 /**
  * The zone the operating system is set to, independent of `TZ`: the
  * `/etc/localtime` link target, else `/etc/timezone`. Null on any failure.
  */
-export const readSystemTimeZone: ReadSystemTimeZone = async () => {
+const readSystemTimeZone: ReadSystemTimeZone = async () => {
   try {
     const zone = zoneFromZoneinfo(await readlink('/etc/localtime'))
     if (zone) return zone
@@ -302,7 +302,7 @@ export type MachineFacts = {
   procVersion: string | null
 }
 
-export type ReadMachineFacts = () => Promise<MachineFacts | null>
+type ReadMachineFacts = () => Promise<MachineFacts | null>
 
 const readText = async (path: string): Promise<string | null> => {
   try {
@@ -321,7 +321,7 @@ const exists = async (path: string): Promise<boolean> => {
 }
 
 /** Null when the files cannot be read, and nothing is spawned anywhere. */
-export const readMachineFacts: ReadMachineFacts = async () => {
+const readMachineFacts: ReadMachineFacts = async () => {
   const [dockerenv, containerenv, cgroup, dmiVendor, dmiProduct, procVersion] =
     await Promise.all([
       exists('/.dockerenv'),
@@ -383,7 +383,7 @@ export function virtualizationOf(
   return 'none'
 }
 
-export type ClientEnvironmentInputs = {
+type ClientEnvironmentInputs = {
   env: CliEnv
   ciEnv: CiEnv
   stdinIsTTY: boolean
@@ -392,7 +392,7 @@ export type ClientEnvironmentInputs = {
   rows: number | undefined
 }
 
-export type TerminalColorReply = 'yes' | 'no' | 'na'
+type TerminalColorReply = 'yes' | 'no' | 'na'
 
 const flag = (value: unknown): '1' | '0' => (value ? '1' : '0')
 

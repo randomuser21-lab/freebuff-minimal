@@ -35,7 +35,6 @@ const placements = new Set<string>([
   ...Object.keys(BUFFY_PLACEMENT_SOURCES),
   ...Object.values(BUFFY_BUBBLE_WEB_PLACEMENTS),
 ])
-export const BUFFY_AD_BODY_MAX = 48 * 1024
 const snapshot = z.object({
   placementId: z.string().refine((id) => placements.has(id)),
   provider: z.enum(['gravity', 'first_party', 'house']),

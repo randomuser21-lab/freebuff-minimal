@@ -106,7 +106,7 @@ export const SOLAR_PRICE_CHANGES = [
   },
 ] as const
 
-export function solarOfferAt(
+function solarOfferAt(
   now: number = Date.now(),
   modelId: string = FREEBUFF_SOLAR_PRO_4_MODEL_ID,
 ) {

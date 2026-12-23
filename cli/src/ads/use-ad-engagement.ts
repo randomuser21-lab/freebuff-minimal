@@ -41,7 +41,7 @@ import type { AdEngagement } from '@codebuff/common/types/ad-client-context'
 export const TRANSCRIPT_VISIBILITY_POLL_MS = 1_000
 
 /** How often a transcript card waiting for its first view re-measures itself. */
-export const TRANSCRIPT_SEEN_POLL_MS = 500
+const TRANSCRIPT_SEEN_POLL_MS = 500
 
 /** One POST to `/api/v1/ads/engagement`. Resolves either way; never throws. */
 async function sendAdEngagement(record: AdEngagement): Promise<void> {
@@ -68,7 +68,7 @@ async function sendAdEngagement(record: AdEngagement): Promise<void> {
   }
 }
 
-export interface AdEngagementPoster {
+interface AdEngagementPoster {
   /** Queue a record behind any still in flight for the same impression. */
   post(record: AdEngagement): Promise<void>
   /** Resolves once everything queued so far has settled. */
@@ -112,7 +112,7 @@ export function createAdEngagementPoster(
 const poster = createAdEngagementPoster(sendAdEngagement)
 
 /** Fire-and-forget; never retried, never thrown. */
-export function postAdEngagement(record: AdEngagement): void {
+function postAdEngagement(record: AdEngagement): void {
   void poster.post(record)
 }
 
@@ -218,7 +218,7 @@ type MeasurableNode = {
   isDestroyed?: boolean
 }
 
-export type AdEngagementBinding = {
+type AdEngagementBinding = {
   /** Attach to the card's outermost box; only a `measured` card reads it. */
   ref: (node: MeasurableNode | null) => void
   onHover: (hovering: boolean) => void

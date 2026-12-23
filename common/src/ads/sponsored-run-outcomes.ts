@@ -48,15 +48,6 @@ export const SPONSORED_RUN_OUTCOMES = [
 
 export type SponsoredRunOutcome = (typeof SPONSORED_RUN_OUTCOMES)[number]
 
-export function isSponsoredRunOutcome(
-  value: unknown,
-): value is SponsoredRunOutcome {
-  return (
-    typeof value === 'string' &&
-    (SPONSORED_RUN_OUTCOMES as readonly string[]).includes(value)
-  )
-}
-
 /**
  * The procedure with its declaration, for a caller that has a structured
  * contract in hand. Today no such contract exists anywhere in the repo — the
@@ -68,7 +59,7 @@ export function isSponsoredRunOutcome(
  * structured contract (COD-446's Supabase Postgres and Auth procedures, when
  * they land) can carry the same list as a field without re-parsing prose.
  */
-export type SponsoredProcedureContract = {
+type SponsoredProcedureContract = {
   text: string
   /** Explicit declaration. When present it WINS over any directive in `text`. */
   outcomes?: readonly string[] | null
@@ -89,7 +80,7 @@ export type SponsoredProcedureContract = {
  * declares what the funnel MAY credit, and the model cannot make the diff
  * satisfy a rule by having read the rule's name.
  */
-export const SPONSORED_OUTCOMES_DIRECTIVE = 'outcomes:'
+const SPONSORED_OUTCOMES_DIRECTIVE = 'outcomes:'
 
 const DIRECTIVE_LINE = /^\s*outcomes\s*:\s*(.*?)\s*$/i
 
@@ -126,7 +117,7 @@ export function declaredOutcomes(
  * - `mcpServers`: the MCP servers it declares, one per `mcp-server:` line,
  *   each as an MCP config names it (an npm package or a URL).
  */
-export type SponsoredOutcomeEvidence = {
+type SponsoredOutcomeEvidence = {
   envNames: readonly string[]
   mcpServers: readonly string[]
 }
@@ -307,8 +298,8 @@ export function parseAddedLines(unifiedDiff: string): SponsoredDiffFile[] {
  * framework-prefixed forms (`NEXT_PUBLIC_SUPABASE_URL`, `VITE_SUPABASE_URL`,
  * `EXPO_PUBLIC_SUPABASE_ANON_KEY`) count without being enumerated.
  */
-export const SUPABASE_URL_VARIABLE = 'SUPABASE_URL'
-export const SUPABASE_KEY_VARIABLES = [
+const SUPABASE_URL_VARIABLE = 'SUPABASE_URL'
+const SUPABASE_KEY_VARIABLES = [
   'SUPABASE_ANON_KEY',
   'SUPABASE_SERVICE_ROLE_KEY',
   /** Supabase's newer name for the anon key; same wiring, same evidence. */
@@ -783,7 +774,7 @@ const RULES: Record<
 }
 
 /** An outcome the diff proved, with the paths that proved it. Paths only. */
-export type SponsoredVerifiedOutcome = {
+type SponsoredVerifiedOutcome = {
   outcome: SponsoredRunOutcome
   files: string[]
 }
@@ -863,13 +854,6 @@ export function sponsoredOutcomeMetadata(files: readonly string[]): {
  * so every `+` line is an addition, no colour, no external diff driver, and
  * renames followed so a moved-and-edited file is one entry under its new path.
  */
-export const SPONSORED_OUTCOME_DIFF_ARGS = [
-  'diff',
-  '--unified=0',
-  '--no-color',
-  '--no-ext-diff',
-  '--find-renames',
-] as const
 
 /** `<base>..<head>` — the run's commits and nothing the user had before. */
 export function sponsoredOutcomeDiffRange(base: string, head: string): string {

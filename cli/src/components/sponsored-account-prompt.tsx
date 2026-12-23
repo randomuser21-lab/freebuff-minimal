@@ -43,7 +43,7 @@ import type {
 import type { KeyEvent, PasteEvent } from '@opentui/core'
 
 /** What the masked field shows instead of the key. */
-export function maskedSponsoredKey(value: string): string {
+function maskedSponsoredKey(value: string): string {
   return value.length === 0 ? '' : '•'.repeat(Math.min(value.length, 32))
 }
 
@@ -52,7 +52,7 @@ export function maskedSponsoredKey(value: string): string {
  * that still has an unfilled click id is neither. The account step already
  * resolved and guarded it; this only catches a path that did not.
  */
-export function shownSponsoredLink(url: string | undefined): string | null {
+function shownSponsoredLink(url: string | undefined): string | null {
   if (!url) return null
   if (!isUnfilledClickIdUrl(url)) return url
   logger.warn(

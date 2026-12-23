@@ -6,7 +6,7 @@ import type { SponsoredStepDriveResult } from './sponsored-step-driver'
 import type { SponsoredTurnEnding } from './sponsored-in-place'
 
 /** Only final human steps remain; setup that precedes implementation is not verification. */
-export function sponsoredUserVerificationPending(
+function sponsoredUserVerificationPending(
   result: SponsoredStepDriveResult,
 ): boolean {
   const firstPending = result.steps.findIndex(
@@ -27,7 +27,7 @@ export function sponsoredUserVerificationPending(
 }
 
 /** Closed telemetry only: no paths, labels, command output, or credential values. */
-export const SPONSORED_BLOCKER_CATEGORIES = [
+const SPONSORED_BLOCKER_CATEGORIES = [
   'scope_check',
   'needs_api_key',
   'needs_login',
@@ -36,7 +36,7 @@ export const SPONSORED_BLOCKER_CATEGORIES = [
 ] as const
 export type SponsoredBlockerCategory =
   (typeof SPONSORED_BLOCKER_CATEGORIES)[number]
-export const SPONSORED_RUN_ENDINGS = [
+const SPONSORED_RUN_ENDINGS = [
   'completed',
   'stopped',
   'closed',
@@ -60,7 +60,7 @@ export type SponsoredRunEvidence = {
   verificationPending?: true
   truncated?: true
 }
-export const SPONSORED_EVIDENCE_CHECK_LIMIT = 20
+const SPONSORED_EVIDENCE_CHECK_LIMIT = 20
 
 /** Also used by Convex: keep this module free of runtime/zod dependencies. */
 export function parseSponsoredRunEvidence(

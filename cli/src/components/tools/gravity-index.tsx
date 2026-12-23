@@ -8,7 +8,7 @@ const asTrimmedString = (value: unknown): string =>
 
 const DEFAULT_NAME = 'Services'
 
-export interface GravityIndexParts {
+interface GravityIndexParts {
   /** Bold label naming the action in plain verb-first language. */
   name: string
   /** Non-bold target the action operates on (query, slug, category). May be empty. */

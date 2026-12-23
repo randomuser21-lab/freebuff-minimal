@@ -47,7 +47,7 @@ const USER_INPUT_SEPARATOR = '/'
  * explicit allowlist; a server absent from the returned map allows all tools
  * exposed by that server.
  */
-export function requestedMcpToolsByServer(
+function requestedMcpToolsByServer(
   toolNames: AgentTemplate['toolNames'],
 ): Map<string, string[]> {
   const requested = new Map<string, string[]>()

@@ -11,9 +11,8 @@ import {
  * the pinned bench tester. A batch still runs at most
  * `LAB_BATCH_MAX_REPOSITORIES` (30) of them.
  */
-export const LAB_MAX_REPOSITORIES = 100
 
-export const labAdSchema = z
+const labAdSchema = z
   .object({
     id: z.string().uuid(),
     name: z.string().trim().min(1).max(200).optional(),
@@ -58,7 +57,7 @@ const flightDay = z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
  * the advertiser's campaigns whose remaining settings (conversion goal,
  * frequency cap, the ad's CTA and brand colors) the draft copies.
  */
-export const labPublishSchema = z
+const labPublishSchema = z
   .object({
     requestId: z.string().uuid(),
     draft: labAdSchema,
@@ -83,15 +82,15 @@ export const labPublishSchema = z
     copyAcceptanceCriteria: z.boolean(),
   })
   .strict()
-export type LabPublishInput = z.infer<typeof labPublishSchema>
-export type LabPublishAdvertiser = {
+type LabPublishInput = z.infer<typeof labPublishSchema>
+type LabPublishAdvertiser = {
   id: string
   name: string
   websiteUrl: string
   campaigns: number
   agenticCampaigns: number
 }
-export type LabPublishCampaign = {
+type LabPublishCampaign = {
   id: string
   name: string
   status: string
@@ -107,7 +106,7 @@ export type LabPublishCampaign = {
   countryTargeting: { mode: 'include' | 'exclude'; countries: string[] } | null
   hasAcceptanceCriteria: boolean
 }
-export type LabPublishResult = {
+type LabPublishResult = {
   campaignId: string
   campaignName: string
   advertiserName: string
@@ -116,14 +115,14 @@ export type LabPublishResult = {
   /** Why the campaign stayed a draft. */
   note?: string
 }
-export const labSelectionSchema = z.discriminatedUnion('kind', [
+const labSelectionSchema = z.discriminatedUnion('kind', [
   z
     .object({ kind: z.literal('creative'), id: z.string().min(1).max(120) })
     .strict(),
   z.object({ kind: z.literal('campaign'), id: z.string().uuid() }).strict(),
   z.object({ kind: z.literal('draft'), id: z.string().uuid() }).strict(),
 ])
-export type LabSelection = z.infer<typeof labSelectionSchema>
+type LabSelection = z.infer<typeof labSelectionSchema>
 /**
  * What a batch may test: any selection, or a skill version (`<id>@<version>`,
  * shipped or Lab) run as the custom ad it renders. Settings never hold one.
@@ -137,8 +136,8 @@ export const labBatchSelectionSchema = z.union([
     })
     .strict(),
 ])
-export type LabBatchSelection = z.infer<typeof labBatchSelectionSchema>
-export type LabAdSearchPage = {
+type LabBatchSelection = z.infer<typeof labBatchSelectionSchema>
+type LabAdSearchPage = {
   items: Array<{
     id: string
     name: string
@@ -149,20 +148,20 @@ export type LabAdSearchPage = {
   }>
   nextOffset: number | null
 }
-export type LabRepository = {
+type LabRepository = {
   projectId: string
   fullName: string
   branch: string
   /** Every chat starts at this commit instead of the branch tip. */
   commit?: string
 }
-export type LabSettings = {
+type LabSettings = {
   revision: number
   selection: LabSelection | null
   drafts: LabAd[]
   repositories: LabRepository[]
 }
-export type LabOffer = {
+type LabOffer = {
   id: string
   workspaceId: string
   projectId: string
@@ -185,7 +184,7 @@ export type LabOffer = {
   runStatus: string | null
   runError: string | null
 }
-export type LabSignupStage = 'instant' | 'instant_pending' | 'account'
+type LabSignupStage = 'instant' | 'instant_pending' | 'account'
 /** What `POST …/instant-setup` would answer Desktop: an assertion for one endpoint. */
 export const labInstantSetupGrantSchema = z
   .object({
@@ -202,7 +201,7 @@ export type LabInstantSetupGrant = z.infer<typeof labInstantSetupGrantSchema>
  * (`POST /cloud/runs/{runId}/lab-signup`), which seals it for the worker;
  * answers without a secret go through `agenticAdLab:answerSignup`.
  */
-export const labSignupSecretSchema = z.discriminatedUnion('kind', [
+const labSignupSecretSchema = z.discriminatedUnion('kind', [
   z
     .object({
       kind: z.literal('credentials'),
@@ -213,9 +212,9 @@ export const labSignupSecretSchema = z.discriminatedUnion('kind', [
     .object({ kind: z.literal('instant'), grant: labInstantSetupGrantSchema })
     .strict(),
 ])
-export type LabSignupSecret = z.infer<typeof labSignupSecretSchema>
+type LabSignupSecret = z.infer<typeof labSignupSecretSchema>
 /** Accept only a GitHub repository, never a user-supplied fetch host or revision. */
-export function publicRepositoryName(input: string): string | null {
+function publicRepositoryName(input: string): string | null {
   let name = input
     .trim()
     .replace(/\/$/, '')

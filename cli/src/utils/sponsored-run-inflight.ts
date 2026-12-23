@@ -60,7 +60,7 @@ import { changedReceipts, readSponsoredLedger } from './sponsored-receipts'
 import type { SponsoredStateUpdate } from './sponsored-proposal-api'
 import type { SponsoredReceiptStore } from './sponsored-receipts'
 
-export const SPONSORED_INFLIGHT_VERSION = 1
+const SPONSORED_INFLIGHT_VERSION = 1
 
 /** One run this process owns while it spends the sponsor's compute. */
 export type SponsoredInflightRecord = {

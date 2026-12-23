@@ -19,7 +19,6 @@ import { summarizeLabBatch, type LabBatch } from './agentic-ad-lab-batch'
  * Never edit an entry in place: a pinned commit is what makes two batches
  * comparable. Add a new version of the bench instead.
  */
-export const LAB_BENCH_VERSION = 'bench-v1'
 
 export type LabBenchFacets = {
   framework: SponsoredCapability['framework']
@@ -399,7 +398,7 @@ export const labBenchSpec = (entry: LabBenchRepository) =>
   `${entry.fullName}@${entry.commit}`
 
 /** Whether a lab repository's name is this bench entry's, now or before a rename. */
-export const labBenchNamed = (entry: LabBenchRepository, fullName: string) =>
+const labBenchNamed = (entry: LabBenchRepository, fullName: string) =>
   [entry.fullName, entry.formerly].some(
     (name) => name?.toLowerCase() === fullName.toLowerCase(),
   )
@@ -432,7 +431,7 @@ function repoTallies(batch: LabBatch) {
   return tallies
 }
 
-export type LabBenchFacetRow = {
+type LabBenchFacetRow = {
   facet: 'framework' | 'packageManager' | 'language' | 'supabase'
   value: string
   repositories: number
@@ -479,7 +478,7 @@ export function labBatchFacetBreakdown(batch: LabBatch): LabBenchFacetRow[] {
   return [...rows.values()]
 }
 
-export type LabBatchRepoChange = {
+type LabBatchRepoChange = {
   fullName: string
   commit: string | null
   base: Tally & { perfectRate: number | null }
@@ -487,7 +486,7 @@ export type LabBatchRepoChange = {
   change: 'regressed' | 'improved' | 'same' | 'unmeasured'
 }
 
-export type LabBatchComparison = {
+type LabBatchComparison = {
   /**
    * pass: same repositories at the same commits and setup, every planned run
    * graded on both sides, and no repository's perfect rate went down.

@@ -23,7 +23,7 @@ const READ_LIMIT_BYTES = 16 * 1024 * 1024
  * resolves that magic link to the open directory itself, so
  * `/proc/self/fd/<fd>/<name>` is `openat(fd, name)`.
  */
-export type SponsoredDirectoryPinning = 'proc-fd'
+type SponsoredDirectoryPinning = 'proc-fd'
 
 function errorCode(error: unknown): string | null {
   return error &&

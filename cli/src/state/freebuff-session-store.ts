@@ -10,7 +10,7 @@ import {
 
 import type { FreebuffSessionResponse } from '../types/freebuff-session'
 
-export interface FreebuffSessionRetry {
+interface FreebuffSessionRetry {
   /** One-based number of the request that will be made next. */
   attempt: number
   /** Absolute client timestamp when the poll loop will retry. */

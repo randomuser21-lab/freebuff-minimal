@@ -24,7 +24,7 @@ export const FREEBUFF_DEEPSEEK_V4_FLASH_FAST_MODEL_ID =
  * output budget, image handling) and is NOT one to the two things that follow
  * the lane.
  */
-export const FREEBUFF_FAST_MODE_MODEL_IDS: ReadonlySet<string> = new Set([
+const FREEBUFF_FAST_MODE_MODEL_IDS: ReadonlySet<string> = new Set([
   FREEBUFF_DEEPSEEK_V4_FLASH_FAST_MODEL_ID,
 ])
 

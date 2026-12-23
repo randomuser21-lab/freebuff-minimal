@@ -220,7 +220,7 @@ function canonicalRunCredentials(
 
 // ------------------------------------------------------------------ values
 
-export const SPONSORED_CREDENTIAL_VALUE_MIN = 8
+const SPONSORED_CREDENTIAL_VALUE_MIN = 8
 export const SPONSORED_CREDENTIAL_VALUE_MAX = 4096
 
 /**
@@ -314,7 +314,7 @@ export function withSponsoredRunCredentialEnv(
 export type SponsoredRedactableSecret = { name: string; value: string }
 
 /** What a redacted value reads as, in every surface the model can see. */
-export function sponsoredCredentialPlaceholder(name: string): string {
+function sponsoredCredentialPlaceholder(name: string): string {
   return `[redacted:${name}]`
 }
 

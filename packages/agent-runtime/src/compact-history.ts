@@ -872,7 +872,7 @@ ${SUMMARY_DISCLAIMER}${imageParts.length > 0 ? `\n\n${CARRIED_IMAGES_NOTE}` : ''
   }
 }
 
-export type CompactionResult = {
+type CompactionResult = {
   messages: Message[]
   summaryText: string
   /**

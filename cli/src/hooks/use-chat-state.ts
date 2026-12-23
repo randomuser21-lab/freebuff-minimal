@@ -15,7 +15,7 @@ import type { AgentMode } from '../utils/constants'
 /**
  * Return type for useChatState hook.
  */
-export interface UseChatStateReturn {
+interface UseChatStateReturn {
   // Input state
   inputValue: string
   cursorPosition: number

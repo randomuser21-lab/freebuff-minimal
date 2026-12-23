@@ -192,7 +192,7 @@ export class BoundedOutputBuffer {
 }
 
 /** Ends a shell and everything it started: its process group. */
-export function killProcessGroup(child: ChildProcess, signal: NodeJS.Signals) {
+function killProcessGroup(child: ChildProcess, signal: NodeJS.Signals) {
   if (child.pid) {
     try {
       // Negative pid signals the whole process group.
@@ -320,7 +320,7 @@ export function missingDirectoryError(
  * the same reap. A group seen empty is then never signalled again: its id may
  * be another program's. A shell that exits by itself is reaped as without it.
  */
-export function spawnDirectTerminalCommand(
+function spawnDirectTerminalCommand(
   request: TerminalCommandSpawnRequest,
   { ownerGraceMs }: { ownerGraceMs?: number } = {},
 ): TerminalCommandProcess {

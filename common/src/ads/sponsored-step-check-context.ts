@@ -29,7 +29,7 @@ const STEP_CHECK_MAX_FILE_BYTES = 512 * 1024
 export const SPONSORED_STEP_FIX_MIN_GRANT_MS = 2 * 60_000
 
 /** Each project file's size and mtime when the turn started. */
-export type SponsoredStepBaseline = ReadonlyMap<string, string>
+type SponsoredStepBaseline = ReadonlyMap<string, string>
 
 /** `.env.example` and its exact-name siblings: what a run may write. */
 const ENV_TEMPLATE_NAMES = ENV_TEMPLATE_FILE_PATTERNS.filter(
@@ -126,7 +126,7 @@ export async function sponsoredPackageManagerFromLockfiles(
 }
 
 /** One argv as a command line, quoted for the shell the broker runs. */
-export function sponsoredStepCommandLine(argv: readonly string[]): string {
+function sponsoredStepCommandLine(argv: readonly string[]): string {
   return argv
     .map((arg) =>
       /^[A-Za-z0-9_@%+=:,./-]+$/.test(arg)

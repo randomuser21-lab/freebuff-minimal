@@ -80,12 +80,12 @@ export type CommandResult = {
   openTodoPanel?: boolean
 } | void
 
-export type CommandHandler = (
+type CommandHandler = (
   params: RouterParams,
   args: string,
 ) => Promise<CommandResult> | CommandResult
 
-export type CommandDefinition = {
+type CommandDefinition = {
   name: string
   aliases: string[]
   handler: CommandHandler

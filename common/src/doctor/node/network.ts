@@ -12,7 +12,7 @@ const CLOCK_SKEW_WARN_MS = 20_000
 /** Past this, commands (5 min deadline), sign-in and certificate checks break too. */
 const CLOCK_SKEW_ERROR_MS = 5 * 60_000
 
-export type ClockReading = { skewMs: number; rttMs: number } | { error: string }
+type ClockReading = { skewMs: number; rttMs: number } | { error: string }
 
 /**
  * Compares this computer's clock with the server's `Date` header. The header has one-second
@@ -59,7 +59,7 @@ export function clockFinding(reading: ClockReading, product: 'desktop' | 'cli'):
 
 // ---------------------------------------------------------------- reachability
 
-export type NetworkErrorKind = 'dns' | 'refused' | 'timeout' | 'reset' | 'tls' | 'offline' | 'other'
+type NetworkErrorKind = 'dns' | 'refused' | 'timeout' | 'reset' | 'tls' | 'offline' | 'other'
 
 const TLS_ERROR = /CERT|certificate|SSL|TLS|self[- ]signed|UNABLE_TO_(?:GET|VERIFY)/i
 
@@ -76,7 +76,7 @@ export function classifyNetworkError(error: unknown): NetworkErrorKind {
 }
 
 export type Endpoint = { id: string; label: string; url: string }
-export type EndpointResult = { endpoint: Endpoint; ms: number } & ({ ok: true; status: number } | { ok: false; error: NetworkErrorKind })
+type EndpointResult = { endpoint: Endpoint; ms: number } & ({ ok: true; status: number } | { ok: false; error: NetworkErrorKind })
 
 export async function probeEndpoint(endpoint: Endpoint, options: { fetch?: Fetch; timeoutMs?: number; now?: () => number } = {}): Promise<EndpointResult> {
   const now = options.now ?? Date.now
@@ -120,7 +120,7 @@ export function endpointFindings(results: EndpointResult[]): DoctorFinding[] {
 // Issuers that only appear when something on this computer or network re-signs HTTPS traffic.
 const INTERCEPTORS = /Avast|AVG|Kaspersky|ESET|Bitdefender|Norton|Symantec|McAfee|Sophos|Trend ?Micro|Webroot|F-Secure|Malwarebytes|Zscaler|Netskope|Fortinet|FortiGate|Palo Alto|Cisco Umbrella|Blue ?Coat|Forcepoint|Barracuda|Check ?Point|Cloudflare Gateway|mitmproxy|Charles Proxy|Fiddler|DO_NOT_TRUST|Proxy/i
 
-export type TlsInspection =
+type TlsInspection =
   | { authorized: boolean; authorizationError: string | null; issuers: string[] }
   | { error: NetworkErrorKind }
 

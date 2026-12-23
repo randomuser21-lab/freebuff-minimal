@@ -9,9 +9,9 @@ import { createPatch, formatPatch } from 'diff'
  * runner (7 runners in a row, ~100 turns cut). A 32k-line mixed file took
  * ~70 s; with these caps a 100k-line one takes ~0.25 s.
  */
-export const PATCH_MAX_EDIT_LINES = 2_000
+const PATCH_MAX_EDIT_LINES = 2_000
 /** Backstop for a huge file whose edit stays under the line cap. */
-export const PATCH_DIFF_TIMEOUT_MS = 1_000
+const PATCH_DIFF_TIMEOUT_MS = 1_000
 /** jsdiff's default context. */
 const CONTEXT_LINES = 4
 

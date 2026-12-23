@@ -5,14 +5,14 @@ import { MAX_AGENT_STEPS_DEFAULT } from '../constants/agents'
 import type { Message } from './messages/codebuff-message'
 import type { ProjectFileContext } from '../util/file'
 
-export const toolCallSchema = z.object({
+const toolCallSchema = z.object({
   toolName: z.string(),
   toolCallId: z.string(),
   input: z.record(z.string(), z.any()),
 })
 export type ToolCall = z.infer<typeof toolCallSchema>
 
-export const subgoalSchema = z.object({
+const subgoalSchema = z.object({
   objective: z.string().optional(),
   status: z
     .enum(['NOT_STARTED', 'IN_PROGRESS', 'COMPLETE', 'ABORTED'])

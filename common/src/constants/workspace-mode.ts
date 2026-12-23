@@ -26,7 +26,7 @@
 export type WorkspaceMode = 'code' | 'chat' | 'buffy'
 
 /** The modes a project can be created in, and the two the Code | Chat toggle switches between. */
-export type ProjectWorkspaceMode = 'code' | 'chat'
+type ProjectWorkspaceMode = 'code' | 'chat'
 
 export function isWorkspaceMode(value: unknown): value is WorkspaceMode {
   return value === 'code' || value === 'chat' || value === 'buffy'

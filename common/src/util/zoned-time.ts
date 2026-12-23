@@ -1,4 +1,4 @@
-export interface ZonedDateParts {
+interface ZonedDateParts {
   year: number
   month: number
   day: number

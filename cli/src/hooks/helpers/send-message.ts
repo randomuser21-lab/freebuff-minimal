@@ -52,7 +52,7 @@ import type { MessageContent, RunState } from '@codebuff/sdk'
 import type { MutableRefObject, SetStateAction } from 'react'
 
 /** Resets queue state on early return (before streaming starts). */
-export type ResetEarlyReturnStateParams = {
+type ResetEarlyReturnStateParams = {
   setCanProcessQueue: (can: boolean) => void
   updateChainInProgress: (value: boolean) => void
   isProcessingQueueRef?: MutableRefObject<boolean>
@@ -77,7 +77,7 @@ export const resetEarlyReturnState = (
 }
 
 /** Resets queue state after streaming completes, aborts, or errors. */
-export type FinalizeQueueStateParams = {
+type FinalizeQueueStateParams = {
   setStreamStatus: (status: StreamStatus) => void
   setCanProcessQueue: (can: boolean) => void
   updateChainInProgress: (value: boolean) => void
@@ -112,7 +112,7 @@ export const finalizeQueueState = (params: FinalizeQueueStateParams): void => {
 
 const DEFAULT_RUN_OUTPUT_ERROR_MESSAGE = 'No output from agent run'
 
-export type PrepareUserMessageDeps = {
+type PrepareUserMessageDeps = {
   setMessages: (update: SetStateAction<ChatMessage[]>) => void
   scrollToLatest: () => void
 }

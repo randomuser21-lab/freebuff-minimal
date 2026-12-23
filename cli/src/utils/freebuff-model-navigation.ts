@@ -1,4 +1,4 @@
-export type FreebuffModelNavigationDirection = 'forward' | 'backward'
+type FreebuffModelNavigationDirection = 'forward' | 'backward'
 
 const FORWARD_KEY_NAMES = new Set(['right', 'down'])
 const BACKWARD_KEY_NAMES = new Set(['left', 'up'])

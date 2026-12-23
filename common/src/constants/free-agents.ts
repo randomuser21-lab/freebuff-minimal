@@ -79,12 +79,10 @@ import {
 } from './gemini'
 import { parseAgentId } from '../util/agent-id-parsing'
 
-
 /**
  * The cost mode that indicates FREE mode.
  * Only allowlisted agent+model combinations cost 0 credits in this mode.
  */
-export const FREE_COST_MODE = 'free' as const
 
 /**
  * The root agent family Freebuff Desktop's hosted (codebuff) harness runs every
@@ -146,9 +144,9 @@ export const FREEBUFF_PROJECT_UNDERSTANDING_MODEL_ID =
  * base3 comparison possible while both are live across a staggered client
  * rollout. Without it the two blend into one id and neither can be measured.
  */
-export const FREEBUFF_DESKTOP_THREAD_V3_SUFFIX = 'v3'
+const FREEBUFF_DESKTOP_THREAD_V3_SUFFIX = 'v3'
 
-export function getFreebuffDesktopThreadAgentId(
+function getFreebuffDesktopThreadAgentId(
   executionMode: 'local' | 'worktree',
   agentGeneration: 'base2' | 'base3' = 'base2',
 ): string {
@@ -202,7 +200,7 @@ export const FREEBUFF_PROJECTS_SUBAGENT_ID = 'freebuff-projects-subagent'
  * and reports the four-dimension audit back to the root, which makes the
  * fixes.
  */
-export const FREEBUFF_AUDITOR_AGENT_ID = 'freebuff-auditor'
+const FREEBUFF_AUDITOR_AGENT_ID = 'freebuff-auditor'
 
 /**
  * Most Projects subagents one root run may have running at once, nested ones
@@ -355,14 +353,14 @@ export const FREEBUFF_BASE3_AGENT_IDS: ReadonlySet<string> = new Set([
 // admitted, and its requests are answered by DeepSeek V4.1 Flash without a
 // training trace (mimo-on-deepseek.ts), so Cloud is unchanged.
 const CLOUD_MODEL_ID = FREEBUFF_MIMO_V25_MODEL_ID
-export const CLOUD_PLANNER_AGENT_ID = 'base2-free-cloud-planner'
-export const CLOUD_PLANNER_MODEL_ID = CLOUD_MODEL_ID
-export const CLOUD_PLANNER_LIMITED_AGENT_ID = 'base2-free-cloud-planner-limited'
+
+const CLOUD_PLANNER_MODEL_ID = CLOUD_MODEL_ID
+
 /** The unlimited model, not LIMITED_FREEBUFF_MODEL_ID: the planner and build
  *  are the token-heavy paths and want the cheapest row (see
  *  CLOUD_BUILD_MODEL_ID). Must be in LIMITED_FREEBUFF_MODEL_IDS, or limited
  *  planner turns fail admission — a test pins that. */
-export const CLOUD_PLANNER_LIMITED_MODEL_ID = CLOUD_MODEL_ID
+const CLOUD_PLANNER_LIMITED_MODEL_ID = CLOUD_MODEL_ID
 
 /**
  * The model the build runs on after "Start building".
@@ -381,11 +379,11 @@ export const CLOUD_PLANNER_LIMITED_MODEL_ID = CLOUD_MODEL_ID
  * (BlankCloudPlanControls.beginBuild), which is what a model-locked session
  * requires and remains correct whether or not the two models agree.
  */
-export const CLOUD_BUILD_MODEL_ID = CLOUD_MODEL_ID
+const CLOUD_BUILD_MODEL_ID = CLOUD_MODEL_ID
 
 /** The build model a given access tier is permitted to run. Limited regions
  *  build on the same model they plan on — it is the only one they may use. */
-export function cloudBuildModelForAccessTier(
+function cloudBuildModelForAccessTier(
   accessTier: string | null | undefined,
 ): string {
   return accessTier === 'limited'
@@ -408,15 +406,6 @@ export function cloudBuildModelForAccessTier(
  * that tier stopped building on Flash. Without it this rejected the very model
  * cloudBuildModelForAccessTier('limited') hands the client.
  */
-const CLOUD_BUILD_MODEL_IDS: ReadonlySet<string> = new Set([
-  CLOUD_BUILD_MODEL_ID,
-  FALLBACK_FREEBUFF_MODEL_ID,
-  cloudBuildModelForAccessTier('limited'),
-])
-
-export function isCloudBuildModelId(model: string | null | undefined): boolean {
-  return !!model && CLOUD_BUILD_MODEL_IDS.has(model)
-}
 
 /**
  * Root-orchestrator agent IDs counted as "a freebuff session" for abuse
@@ -1171,17 +1160,13 @@ export function isFreebuffRootAgent(fullAgentId: string): boolean {
  */
 /** base3's old first sentence. No root sends it now, but released clients
  *  bundle it, so every gate still accepts it. */
-export const BASE3_CODEBUFF_OPENING =
+const BASE3_CODEBUFF_OPENING =
   'You are Buffy, the coding agent behind Codebuff.'
 /** base3's first sentence, on every root. */
 export const BASE3_FREEBUFF_OPENING =
   'You are Buffy, the coding agent behind Freebuff.'
 /** Every base3 opening. Released clients still send the Codebuff one, so
  *  every gate accepts both. */
-export const BASE3_OPENINGS = [
-  BASE3_FREEBUFF_OPENING,
-  BASE3_CODEBUFF_OPENING,
-] as const
 
 export const FREEBUFF_ROOT_SYSTEM_PROMPT_OPENINGS = [
   // agents/base2/base2.ts createBase2('free', …) — every `base2-free-*` CLI

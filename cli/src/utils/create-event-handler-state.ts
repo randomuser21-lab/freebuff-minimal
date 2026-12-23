@@ -8,7 +8,7 @@ import type { StreamController } from '../hooks/stream-state'
 import type { Logger } from '@codebuff/common/types/contracts/logger'
 import type { MutableRefObject } from 'react'
 
-export type CreateEventHandlerStateParams = {
+type CreateEventHandlerStateParams = {
   isActive?: () => boolean
   streamRefs: StreamController
   setStreamingAgents: SetStreamingAgentsFn

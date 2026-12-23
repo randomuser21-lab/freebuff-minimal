@@ -29,7 +29,7 @@ export function getFreebuffCliAgentIdForModel(model: string): string {
  * catalog key) runs the ONE catalog root, whose definition is built at runtime
  * from the row (`freebuffCatalogRootAgent`); a compiled model keeps its own.
  */
-export function getFreebuffCliAgentIdForSelection(selection: string): string {
+function getFreebuffCliAgentIdForSelection(selection: string): string {
   return getFreebuffModelDirectory().row(selection)?.key === selection
     ? FREEBUFF_CLI_CATALOG_ROOT_AGENT_ID
     : getFreebuffCliAgentIdForModel(selection)

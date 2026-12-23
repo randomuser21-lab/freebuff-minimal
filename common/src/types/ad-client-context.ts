@@ -22,7 +22,7 @@ export const AD_ENGAGEMENT_VERSION = 1
 /** Upper bound for every millisecond field: one hour. */
 export const AD_MS_CAP = 3_600_000
 
-export const SINCE_BUCKETS = [
+const SINCE_BUCKETS = [
   '<1s',
   '1-5s',
   '5-30s',
@@ -32,18 +32,18 @@ export const SINCE_BUCKETS = [
   '>1h',
   'never',
 ] as const
-export type SinceBucket = (typeof SINCE_BUCKETS)[number]
+type SinceBucket = (typeof SINCE_BUCKETS)[number]
 
-export const WINDOW_SIZE_BUCKETS = ['xs', 's', 'm', 'l', 'xl'] as const
-export const DISPLAY_COUNT_BUCKETS = ['1', '2', '3+'] as const
-export const RAM_BUCKETS = ['<8', '8-16', '16-32', '32+'] as const
-export const RTT_BUCKETS = ['<50', '50-150', '150-400', '400+'] as const
-export const TURN_INDEX_BUCKETS = ['1', '2-5', '6-20', '21+'] as const
-export const ADS_SESSION_BUCKETS = ['0', '1-3', '4-10', '11+'] as const
+const WINDOW_SIZE_BUCKETS = ['xs', 's', 'm', 'l', 'xl'] as const
+const DISPLAY_COUNT_BUCKETS = ['1', '2', '3+'] as const
+const RAM_BUCKETS = ['<8', '8-16', '16-32', '32+'] as const
+const RTT_BUCKETS = ['<50', '50-150', '150-400', '400+'] as const
+const TURN_INDEX_BUCKETS = ['1', '2-5', '6-20', '21+'] as const
+const ADS_SESSION_BUCKETS = ['0', '1-3', '4-10', '11+'] as const
 export const ARCHES = ['arm64', 'x64', 'other'] as const
-export const PANELS = ['none', 'changes', 'preview', 'files', 'other'] as const
+const PANELS = ['none', 'changes', 'preview', 'files', 'other'] as const
 export const EDITORS = ['vscode', 'cursor', 'zed'] as const
-export const MCP_VENDORS = [
+const MCP_VENDORS = [
   'github',
   'gitlab',
   'linear',
@@ -64,7 +64,7 @@ export const MCP_VENDORS = [
   'browser',
   'other',
 ] as const
-export type McpVendor = (typeof MCP_VENDORS)[number]
+type McpVendor = (typeof MCP_VENDORS)[number]
 
 // CLI (terminal) vocabularies. A terminal has no viewport to measure, so these describe whether an ad can be seen and
 // clicked at all: a link that cannot open (ssh, a container, no OSC 8) is a different impression from one that can.
@@ -89,17 +89,17 @@ export const TERMINALS = [
 ] as const
 export const MULTIPLEXERS = ['none', 'tmux', 'screen', 'zellij'] as const
 export const REMOTE_KINDS = ['none', 'ssh', 'codespaces', 'gitpod', 'container'] as const
-export const TERMINAL_COLUMN_BUCKETS = ['<80', '80-119', '120-159', '160+'] as const
+const TERMINAL_COLUMN_BUCKETS = ['<80', '80-119', '120-159', '160+'] as const
 export const COLOR_DEPTHS = ['16', '256', 'truecolor'] as const
 export const IMAGE_PROTOCOLS = ['none', 'iterm2', 'kitty', 'sixel'] as const
 export const SHELLS = ['zsh', 'bash', 'fish', 'nu', 'other'] as const
 
 // Web (browser) vocabularies.
-export const BROWSERS = ['chrome', 'safari', 'firefox', 'edge', 'brave', 'arc', 'other'] as const
-export const CONNECTION_TYPES = ['wifi', 'cellular', 'ethernet', 'other'] as const
-export const EFFECTIVE_TYPES = ['slow-2g', '2g', '3g', '4g'] as const
+const BROWSERS = ['chrome', 'safari', 'firefox', 'edge', 'brave', 'arc', 'other'] as const
+const CONNECTION_TYPES = ['wifi', 'cellular', 'ethernet', 'other'] as const
+const EFFECTIVE_TYPES = ['slow-2g', '2g', '3g', '4g'] as const
 
-export const ENGAGEMENT_EXITS = [
+const ENGAGEMENT_EXITS = [
   'rotation',
   'new_message',
   'thread_switch',
@@ -125,7 +125,7 @@ export const CLICK_REGIONS = ['title', 'body', 'cta', 'logo', 'other'] as const
  * does not know (keeping the rest of the record), so a client may send a new
  * value before every server knows it.
  */
-export const ENGAGEMENT_ENDED_BY = [
+const ENGAGEMENT_ENDED_BY = [
   'outranked',
   'gravity_took_screen',
   'retired_by_newer_inline',
@@ -150,7 +150,7 @@ export const ENGAGEMENT_ENDED_BY = [
  * Its own field, not new `exit` values, for the reason {@link ENGAGEMENT_ENDED_BY} gives;
  * an unknown value is dropped, not refused.
  */
-export const ENGAGEMENT_NOT_DRAWN = [
+const ENGAGEMENT_NOT_DRAWN = [
   'next_turn',
   'thread_switch',
   'policy_changed',
@@ -169,7 +169,7 @@ export const ENGAGEMENT_NOT_DRAWN = [
  * - `panel_billboard`: a Gravity ad waits while the panel billboard is up;
  * - `no_owner`: the slot remounted and lost the request that fetched it.
  */
-export const ENGAGEMENT_NOT_DRAWN_HELD_BY = [
+const ENGAGEMENT_NOT_DRAWN_HELD_BY = [
   'not_completed',
   'never_focused',
   'panel_billboard',
@@ -181,7 +181,7 @@ export const ENGAGEMENT_NOT_DRAWN_HELD_BY = [
  * - `network_ad_on_screen`: one of our own ads gave way to an ad-network ad on screen;
  * - `newer_inline_card`: an older answer's card gave way to a newer answer's card.
  */
-export const AD_YIELD_REASONS = [
+const AD_YIELD_REASONS = [
   'inline_card_in_view',
   'network_ad_on_screen',
   'newer_inline_card',
@@ -192,14 +192,14 @@ export const AD_YIELD_REASONS = [
 // Machine (Desktop, CLI). Every value is coarse on purpose: these describe the kind of machine and how loaded it is,
 // never which machine it is. Raw GPU strings, exact screen sizes, exact battery levels, fonts and similar
 // fingerprint-grade values are deliberately absent.
-export const THERMAL_STATES = ['nominal', 'fair', 'serious', 'critical'] as const
-export const UPTIME_BUCKETS = ['<1h', '1-8h', '8-24h', '1-7d', '7d+'] as const
+const THERMAL_STATES = ['nominal', 'fair', 'serious', 'critical'] as const
+const UPTIME_BUCKETS = ['<1h', '1-8h', '8-24h', '1-7d', '7d+'] as const
 /** 1-minute load average divided by core count */
-export const LOAD_BUCKETS = ['low', 'medium', 'high'] as const
+const LOAD_BUCKETS = ['low', 'medium', 'high'] as const
 /** free memory as a share of total */
-export const FREE_MEMORY_BUCKETS = ['<10%', '10-25%', '25-50%', '50%+'] as const
-export const CORE_BUCKETS = ['<=4', '5-8', '9-12', '13+'] as const
-export const CPU_FAMILIES = [
+const FREE_MEMORY_BUCKETS = ['<10%', '10-25%', '25-50%', '50%+'] as const
+const CORE_BUCKETS = ['<=4', '5-8', '9-12', '13+'] as const
+const CPU_FAMILIES = [
   'apple_m1',
   'apple_m2',
   'apple_m3',
@@ -211,15 +211,15 @@ export const CPU_FAMILIES = [
   'qualcomm',
   'other',
 ] as const
-export const GPU_VENDORS = ['apple', 'nvidia', 'amd', 'intel', 'qualcomm', 'software', 'other'] as const
+const GPU_VENDORS = ['apple', 'nvidia', 'amd', 'intel', 'qualcomm', 'software', 'other'] as const
 /** free disk on the volume holding the user's home directory, in GB */
-export const DISK_FREE_BUCKETS = ['<10', '10-50', '50-200', '200+'] as const
-export const DISPLAY_SCALE_BUCKETS = ['1', '1.25-1.75', '2', '2.5+'] as const
+const DISK_FREE_BUCKETS = ['<10', '10-50', '50-200', '200+'] as const
+const DISPLAY_SCALE_BUCKETS = ['1', '1.25-1.75', '2', '2.5+'] as const
 /** page / window zoom in percent */
-export const ZOOM_BUCKETS = ['<90', '90-110', '110-150', '150+'] as const
+const ZOOM_BUCKETS = ['<90', '90-110', '110-150', '150+'] as const
 
 // App install and preferences (Desktop, CLI).
-export const INSTALL_AGE_BUCKETS = ['<1d', '1-7d', '7-30d', '30-90d', '90d+'] as const
+const INSTALL_AGE_BUCKETS = ['<1d', '1-7d', '7-30d', '30-90d', '90d+'] as const
 export const RELEASE_CHANNELS = ['stable', 'beta', 'staging', 'dev', 'other'] as const
 export const INSTALL_METHODS = [
   'npx',
@@ -237,8 +237,8 @@ export const INSTALL_METHODS = [
   'deb',
   'other',
 ] as const
-export const THEME_SOURCES = ['system', 'light', 'dark'] as const
-export const LANGUAGE_COUNT_BUCKETS = ['1', '2', '3+'] as const
+const THEME_SOURCES = ['system', 'light', 'dark'] as const
+const LANGUAGE_COUNT_BUCKETS = ['1', '2', '3+'] as const
 
 // Workload (what the agent and the app are busy with).
 export const COUNT_BUCKETS = ['0', '1', '2-5', '6-20', '21+'] as const
@@ -268,15 +268,15 @@ export const ERROR_CLASSES = [
 ] as const
 
 // Network.
-export const TTFT_BUCKETS = ['<1s', '1-3s', '3-10s', '10s+'] as const
+const TTFT_BUCKETS = ['<1s', '1-3s', '3-10s', '10s+'] as const
 /** request latency in ms (ad fetch, image load) */
-export const LATENCY_BUCKETS = ['<100', '100-300', '300-1000', '1000+'] as const
-export const JITTER_BUCKETS = ['<10', '10-50', '50-150', '150+'] as const
+const LATENCY_BUCKETS = ['<100', '100-300', '300-1000', '1000+'] as const
+const JITTER_BUCKETS = ['<10', '10-50', '50-150', '150+'] as const
 
 // ---- COD-883. Additive and optional, so `v` stays 1. ----
 
 /** The chip's tier within its family (`sys.cpu`), never its model number. */
-export const CPU_TIERS = [
+const CPU_TIERS = [
   'apple_base',
   'apple_pro',
   'apple_max',
@@ -290,14 +290,14 @@ export const CPU_TIERS = [
   'other',
 ] as const
 /** estimated downstream bandwidth in Mbps; Chromium's estimate stops at 10, so a browser never reports above `5-25` */
-export const DOWNLINK_BUCKETS = ['<1', '1-5', '5-25', '25-100', '100+'] as const
+const DOWNLINK_BUCKETS = ['<1', '1-5', '5-25', '25-100', '100+'] as const
 
 // Terminal (CLI).
-export const TERMINAL_ROW_BUCKETS = ['<24', '24-39', '40-59', '60+'] as const
+const TERMINAL_ROW_BUCKETS = ['<24', '24-39', '40-59', '60+'] as const
 
 // Web.
-export const REFERRER_CLASSES = ['none', 'search', 'social', 'github', 'community', 'internal', 'other'] as const
-export const UTM_SOURCES = [
+const REFERRER_CLASSES = ['none', 'search', 'social', 'github', 'community', 'internal', 'other'] as const
+const UTM_SOURCES = [
   'none',
   'google',
   'reddit',
@@ -313,41 +313,41 @@ export const UTM_SOURCES = [
 
 // Pointer and typing. Coarse buckets only: no raw keystroke timings or pointer paths ever leave the machine, so none
 // of this can act as a behavioural-biometric identifier.
-export const POINTER_SPEEDS = ['still', 'slow', 'fast'] as const
+const POINTER_SPEEDS = ['still', 'slow', 'fast'] as const
 /** pixels */
-export const DISTANCE_BUCKETS = ['<50', '50-200', '200-500', '500+'] as const
+const DISTANCE_BUCKETS = ['<50', '50-200', '200-500', '500+'] as const
 /** words per minute over the recent typing window */
-export const TYPING_SPEEDS = ['none', 'slow', 'medium', 'fast'] as const
-export const TYPING_RHYTHMS = ['steady', 'bursty'] as const
+const TYPING_SPEEDS = ['none', 'slow', 'medium', 'fast'] as const
+const TYPING_RHYTHMS = ['steady', 'bursty'] as const
 /** deletions as a share of keystrokes */
-export const EDIT_RATIO_BUCKETS = ['<5%', '5-15%', '15-30%', '30%+'] as const
+const EDIT_RATIO_BUCKETS = ['<5%', '5-15%', '15-30%', '30%+'] as const
 
 /** rendered ad card size, CSS pixels */
-export const CARD_DIMENSION_BUCKETS = ['<120', '120-300', '300-600', '600+'] as const
+const CARD_DIMENSION_BUCKETS = ['<120', '120-300', '300-600', '600+'] as const
 
 // Android. Only values the app reads without a runtime permission, and never one that names the device: no
 // advertising id, installed-app list, usage stats, location, sensors or accessibility state
 // (docs/freebuff-android.md, "Ad signals").
-export const BATTERY_BUCKETS = ['<15', '15-50', '50-80', '80+'] as const
-export const ORIENTATIONS = ['portrait', 'landscape'] as const
+const BATTERY_BUCKETS = ['<15', '15-50', '50-80', '80+'] as const
+const ORIENTATIONS = ['portrait', 'landscape'] as const
 /** Material window size class of the app window, by width */
-export const WINDOW_CLASSES = ['compact', 'medium', 'expanded'] as const
+const WINDOW_CLASSES = ['compact', 'medium', 'expanded'] as const
 /** what brought the app to the foreground for this session */
-export const ANDROID_ENTRIES = ['launcher', 'notification', 'share', 'deep_link', 'recents', 'other'] as const
+const ANDROID_ENTRIES = ['launcher', 'notification', 'share', 'deep_link', 'recents', 'other'] as const
 /** who installed the app (`PackageManager.getInstallSourceInfo`), classified; never the raw package name */
-export const INSTALL_SOURCES = ['play', 'other_store', 'sideload', 'unknown'] as const
+const INSTALL_SOURCES = ['play', 'other_store', 'sideload', 'unknown'] as const
 /** `UsageStatsManager.getAppStandbyBucket()` for our own app: how engaged the OS thinks the user is with Freebuff */
-export const STANDBY_BUCKETS = ['active', 'working_set', 'frequent', 'rare', 'restricted', 'other'] as const
-export const FONT_SCALE_BUCKETS = ['<1', '1', '1-1.3', '1.3+'] as const
+const STANDBY_BUCKETS = ['active', 'working_set', 'frequent', 'rare', 'restricted', 'other'] as const
+const FONT_SCALE_BUCKETS = ['<1', '1', '1-1.3', '1.3+'] as const
 
 /** Where a post-click landing measurement came from. */
-export const LANDING_SOURCES = ['custom_tabs'] as const
+const LANDING_SOURCES = ['custom_tabs'] as const
 
 /**
  * Developer-tool vendors whose adoption after a click is recorded (`postClick.packageInstalled` / `mcpAdded`). A
  * package or MCP server outside this list is never reported, only whether it matched the clicked ad's vendor.
  */
-export const AD_VENDORS = [
+const AD_VENDORS = [
   'supabase',
   'stripe',
   'vercel',
@@ -386,7 +386,7 @@ const label = z.string().min(1).max(64)
 const ms = z.number().int().min(0).max(AD_MS_CAP)
 const count = z.number().int().min(0).max(10_000)
 
-export const adClientContextSchema = z.object({
+const adClientContextSchema = z.object({
   v: z.literal(AD_CLIENT_CONTEXT_VERSION),
   win: z
     .object({
@@ -609,7 +609,7 @@ export const adClientContextSchema = z.object({
 })
 export type AdClientContext = z.infer<typeof adClientContextSchema>
 
-export const adEngagementSchema = z.object({
+const adEngagementSchema = z.object({
   v: z.literal(AD_ENGAGEMENT_VERSION),
   impUrl: z.string().min(1).max(4096),
   /** ms from mount to first frame with >=1px intersecting while the document is visible */
@@ -1347,7 +1347,7 @@ const ERROR_CLASS_PATTERNS: readonly [(typeof ERROR_CLASSES)[number], RegExp][] 
 ]
 
 /** Only this much of an error's text is scanned, so classifying a huge tool output stays bounded. */
-export const ERROR_CLASS_SCAN_CHARS = 4_096
+const ERROR_CLASS_SCAN_CHARS = 4_096
 
 /**
  * Classifies an error message or failed tool output. Runs on the client; only the class leaves the machine, never
@@ -1372,7 +1372,7 @@ export type TypingSummary = {
   editRatio?: (typeof EDIT_RATIO_BUCKETS)[number]
 }
 
-export interface TypingTracker {
+interface TypingTracker {
   /** One keystroke. Records WHEN and whether it deleted, never WHICH key. */
   note(deletion: boolean): void
   summary(): TypingSummary
@@ -1431,7 +1431,7 @@ export function createTypingTracker(now: () => number = Date.now): TypingTracker
   }
 }
 
-export type RectLike = { left: number; top: number; right: number; bottom: number }
+type RectLike = { left: number; top: number; right: number; bottom: number }
 
 /** Distance from a point to a rectangle's nearest edge; 0 inside it. */
 export function distanceToRect(x: number, y: number, rect: RectLike): number {
@@ -1441,18 +1441,18 @@ export function distanceToRect(x: number, y: number, rect: RectLike): number {
 }
 
 /** Pointer movement is summarised over this trailing window. */
-export const POINTER_WINDOW_MS = 2_000
+const POINTER_WINDOW_MS = 2_000
 const POINTER_MAX_SAMPLES = 64
 /** The pointer must close at least this much distance on the slot to count as heading toward it. */
 const POINTER_TOWARD_MIN_PX = 20
 
-export type PointerSummary = {
+type PointerSummary = {
   pointerSpeed: (typeof POINTER_SPEEDS)[number]
   pointerTowardSlot?: boolean
   pointerDistance?: (typeof DISTANCE_BUCKETS)[number]
 }
 
-export interface PointerTracker {
+interface PointerTracker {
   /** One (already throttled) pointer position, in viewport CSS pixels. */
   note(x: number, y: number): void
   /** Buckets only; undefined until the pointer has moved at all. `slot` absent: only the speed is known. */

@@ -4,7 +4,7 @@ import type {
   ToolContentBlock,
 } from '../types/chat'
 
-export const IMPLEMENTOR_AGENT_IDS = [
+const IMPLEMENTOR_AGENT_IDS = [
   'editor-implementor',
   'editor-implementor-opus',
   'editor-implementor-gemini',
@@ -458,7 +458,7 @@ export function shouldShowEditDiff(toolBlock: ToolContentBlock): boolean {
   return true
 }
 
-export interface TimelineItem {
+interface TimelineItem {
   type: 'commentary' | 'edit'
   content: string // For commentary: the text. For edits: file path
   diff?: string // For edits: the unified diff
@@ -466,9 +466,9 @@ export interface TimelineItem {
 }
 
 /** Git-style change type for files */
-export type FileChangeType = 'A' | 'M' | 'D' | 'R'
+type FileChangeType = 'A' | 'M' | 'D' | 'R'
 
-export interface DiffStats {
+interface DiffStats {
   linesAdded: number
   linesRemoved: number
   hunks: number
@@ -627,7 +627,7 @@ export function truncateWithEllipsis(text: string, maxWidth: number): string {
   return text.slice(0, maxWidth - 3) + '...'
 }
 
-export interface MultiPromptProgress {
+interface MultiPromptProgress {
   /** Total number of implementor agents */
   total: number
   /** Number of successfully completed implementors */

@@ -6,7 +6,7 @@
 export const THINK_OPEN_TAG = '<think>'
 export const THINK_CLOSE_TAG = '</think>'
 
-export type ThinkSegment = {
+type ThinkSegment = {
   type: 'text' | 'thinking'
   content: string
 }

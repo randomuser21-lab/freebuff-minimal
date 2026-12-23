@@ -13,7 +13,7 @@ import type { OpenAICompatibleImageModelId } from './openai-compatible-image-set
 import type { ImageModelV2, ImageModelV2CallWarning } from '@ai-sdk/provider'
 import type { FetchFunction } from '@ai-sdk/provider-utils'
 
-export type OpenAICompatibleImageModelConfig = {
+type OpenAICompatibleImageModelConfig = {
   provider: string
   headers: () => Record<string, string | undefined>
   url: (options: { modelId: string; path: string }) => string

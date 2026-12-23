@@ -23,7 +23,7 @@ export const surveyForecastQuerySchema = z.object({
   countryMode: sponsoredSurveyAdvertiserTargetingSchema.shape.countryMode,
 })
 export type SurveyForecastInput = z.infer<typeof surveyForecastQuerySchema>
-export const surveyForecastSchema = z.discriminatedUnion('status', [
+const surveyForecastSchema = z.discriminatedUnion('status', [
   z.object({
     status: z.literal('ready'),
     minResponses: z.number().int().nonnegative(),
@@ -35,7 +35,7 @@ export const surveyForecastSchema = z.discriminatedUnion('status', [
     reason: z.enum(['insufficient_data', 'custom_length']),
   }),
 ])
-export type SurveyForecast = z.infer<typeof surveyForecastSchema>
+type SurveyForecast = z.infer<typeof surveyForecastSchema>
 
 export type SurveyForecastHistory = {
   audience: {

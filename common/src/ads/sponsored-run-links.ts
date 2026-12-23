@@ -51,9 +51,9 @@ import type { SponsoredSkill } from './sponsored-skill'
  *   (no signed click id), so there is a sign-up step and nothing to open;
  * - null: no sign-up step.
  */
-export type SponsoredRunSignupSource = 'procedure' | 'landing' | 'unresolved'
+type SponsoredRunSignupSource = 'procedure' | 'landing' | 'unresolved'
 
-export type SponsoredRunLinks = {
+type SponsoredRunLinks = {
   /**
    * The sign-up link with its click id filled in, or null. An `{email}` slot
    * is KEPT: a surface that asks the user may fill it, every other removes it

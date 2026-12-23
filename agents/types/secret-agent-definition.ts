@@ -2,7 +2,7 @@ import type { AgentDefinition } from './agent-definition'
 import type * as Tools from './tools'
 export type { Tools }
 
-export type AllToolNames =
+type AllToolNames =
   | Tools.ToolName
   | 'add_subgoal'
   | 'browser_logs'

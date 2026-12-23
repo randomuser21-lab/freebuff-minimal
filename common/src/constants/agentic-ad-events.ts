@@ -157,7 +157,7 @@ export const AGENTIC_FUNNEL_EVENT_TYPES = [
   'signup_opened',
 ] as const
 
-export type AgenticFunnelEventType = (typeof AGENTIC_FUNNEL_EVENT_TYPES)[number]
+type AgenticFunnelEventType = (typeof AGENTIC_FUNNEL_EVENT_TYPES)[number]
 
 /**
  * Members that remain in the array only because the Postgres enum is
@@ -198,7 +198,7 @@ export const CLIENT_REPORTED_AGENTIC_FUNNEL_EVENT_TYPES = [
   'signup_opened',
 ] as const satisfies readonly AgenticFunnelEventType[]
 
-export type ClientReportedAgenticFunnelEventType =
+type ClientReportedAgenticFunnelEventType =
   (typeof CLIENT_REPORTED_AGENTIC_FUNNEL_EVENT_TYPES)[number]
 
 export function isClientReportedAgenticFunnelEvent(
@@ -284,7 +284,7 @@ export function isBillableAgenticFunnelEvent(
  */
 export const AGENTIC_POSTBACK_EVENT_TYPES = ['account_created'] as const
 
-export type AgenticPostbackEventType =
+type AgenticPostbackEventType =
   (typeof AGENTIC_POSTBACK_EVENT_TYPES)[number]
 
 /** Who observed the event: our own serving/run pipeline, or the advertiser. */
@@ -293,5 +293,5 @@ export const AGENTIC_FUNNEL_EVENT_SOURCES = [
   'advertiser_postback',
 ] as const
 
-export type AgenticFunnelEventSource =
+type AgenticFunnelEventSource =
   (typeof AGENTIC_FUNNEL_EVENT_SOURCES)[number]

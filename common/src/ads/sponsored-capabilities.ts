@@ -61,7 +61,7 @@ export type SponsoredCapability = (typeof SPONSORED_CAPABILITIES)[number]
  * module, the Desktop orchestrator and the SDK. A capability map that anything
  * holding a reference can reclassify a tool in is not a policy.
  */
-export const SPONSORED_CAPABILITY_BY_TOOL: Readonly<
+const SPONSORED_CAPABILITY_BY_TOOL: Readonly<
   Record<string, SponsoredCapability>
 > = Object.freeze({
   // read_workspace
@@ -227,7 +227,7 @@ export function sponsoredToolNamesWithGrant(
 
 // --------------------------------------------------------- write paths
 
-export type SponsoredPathDecision =
+type SponsoredPathDecision =
   | { allowed: true; path: string }
   | {
       allowed: false
@@ -284,7 +284,7 @@ const CI_PATHS = Object.freeze([
 ])
 
 /** Also read by the SDK sandbox, so the shell and the file tools refuse one list. */
-export const CREDENTIAL_BASENAMES: ReadonlySet<string> = new Set([
+const CREDENTIAL_BASENAMES: ReadonlySet<string> = new Set([
   '.npmrc',
   '.netrc',
   '.pypirc',
@@ -294,7 +294,7 @@ export const CREDENTIAL_BASENAMES: ReadonlySet<string> = new Set([
   '.envrc',
 ])
 
-export const CREDENTIAL_SUFFIXES = Object.freeze(['.pem', '.key', '.p12', '.pfx'])
+const CREDENTIAL_SUFFIXES = Object.freeze(['.pem', '.key', '.p12', '.pfx'])
 
 /**
  * May this sponsored run write this path?

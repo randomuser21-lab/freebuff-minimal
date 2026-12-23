@@ -7,7 +7,7 @@ import { Jimp, ResizeStrategy } from 'jimp'
 
 import { logger } from './logger'
 
-export interface ThumbnailPixel {
+interface ThumbnailPixel {
   r: number
   g: number
   b: number

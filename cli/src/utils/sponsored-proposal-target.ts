@@ -27,7 +27,7 @@ import { logger } from './logger'
 import { tryGetProjectRoot } from '../project-files'
 
 /** A `git remote get-url origin` that answers a string or nothing. */
-export type RemoteReader = (cwd: string) => Promise<string | null>
+type RemoteReader = (cwd: string) => Promise<string | null>
 
 const REMOTE_TIMEOUT_MS = 5_000
 const WORKSPACE_TARGET =

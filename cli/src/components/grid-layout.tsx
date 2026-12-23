@@ -3,7 +3,7 @@ import React, { memo, type ReactNode } from 'react'
 import { useGridLayout } from '../hooks/use-grid-layout'
 import { MIN_COLUMN_WIDTH } from '../utils/layout-helpers'
 
-export interface GridLayoutProps<T> {
+interface GridLayoutProps<T> {
   items: T[]
   availableWidth: number
   getItemKey: (item: T) => string

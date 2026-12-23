@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import { immer } from 'zustand/middleware/immer'
 
-export type LoginStoreState = {
+type LoginStoreState = {
   loginUrl: string | null
   loading: boolean
   error: string | null

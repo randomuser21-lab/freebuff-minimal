@@ -40,8 +40,8 @@ import { isSignedConversionToken } from './sponsored-proposal-cta'
 
 /** The exact text a procedure contains to declare it wants the link. */
 export const ADVERTISER_LINK_PLACEHOLDER = '{{advertiserLink}}'
-export const ADVERTISER_CLICK_ID_PLACEHOLDER = '{{advertiserClickId}}'
-export const BFCID_PLACEHOLDER = '{bfcid}'
+const ADVERTISER_CLICK_ID_PLACEHOLDER = '{{advertiserClickId}}'
+const BFCID_PLACEHOLDER = '{bfcid}'
 
 // Saving a procedure may URL-encode braces while adding its UTM parameters.
 const BFCID_SLOT = /\{bfcid\}|%7Bbfcid%7D/gi

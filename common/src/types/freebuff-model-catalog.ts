@@ -42,7 +42,7 @@ export const FREEBUFF_MODEL_CATALOG_PATH = '/api/v1/freebuff/models'
 
 /** Prefix every handle carries, so a client (and a log reader) can tell a
  *  handle from a legacy model id without parsing it. */
-export const FREEBUFF_MODEL_HANDLE_PREFIX = 'fbm1.'
+const FREEBUFF_MODEL_HANDLE_PREFIX = 'fbm1.'
 
 export function isFreebuffModelHandle(value: string | null | undefined) {
   return !!value && value.startsWith(FREEBUFF_MODEL_HANDLE_PREFIX)
@@ -103,7 +103,7 @@ const effortSchema = z.enum(REASONING_EFFORTS)
  * (Desktop since the release that reads it). Any other badge is data those
  * pickers never show, so a label users must see sets `besideName`.
  */
-export const freebuffCatalogBadgeSchema = z.object({
+const freebuffCatalogBadgeSchema = z.object({
   /** Semantic kind, for clients that style kinds differently. An unknown kind
    *  renders by its tone. `stalled` is also read by the server: it refuses
    *  sessions on the row while its provider is down. */
@@ -125,7 +125,7 @@ export type FreebuffCatalogBadge = z.infer<typeof freebuffCatalogBadgeSchema>
  * section's own pick (the Recommended pill). Server-decided, so a reorder is a
  * catalog edit, never a client release. Absent: the client's compiled place.
  */
-export const freebuffCatalogPlacementSchema = z.object({
+const freebuffCatalogPlacementSchema = z.object({
   /** A section id from the catalog's `sections` (or a compiled one). */
   section: z.string().min(1),
   /** Lower first, within the section. */
@@ -133,30 +133,30 @@ export const freebuffCatalogPlacementSchema = z.object({
   more: z.boolean().optional(),
   recommended: z.boolean().optional(),
 })
-export type FreebuffCatalogPlacement = z.infer<
+type FreebuffCatalogPlacement = z.infer<
   typeof freebuffCatalogPlacementSchema
 >
 
 /** One picker section, as the server names and orders them. */
-export const freebuffCatalogSectionSchema = z.object({
+const freebuffCatalogSectionSchema = z.object({
   id: z.string().min(1),
   label: z.string().min(1),
   /** What the section's models are for, on its info icon. */
   tooltip: z.string(),
 })
-export type FreebuffCatalogSection = z.infer<typeof freebuffCatalogSectionSchema>
+type FreebuffCatalogSection = z.infer<typeof freebuffCatalogSectionSchema>
 
 /**
  * Which time-of-day price pills a row with a peak / off-peak schedule shows:
  * `both` (Peak in the dearer window, Off-peak in the cheaper one), `peak` (only
  * Peak), or `none`. Absent: the client's compiled rule.
  */
-export const freebuffCatalogPeakPillsSchema = z.enum(['both', 'peak', 'none'])
-export type FreebuffCatalogPeakPills = z.infer<
+const freebuffCatalogPeakPillsSchema = z.enum(['both', 'peak', 'none'])
+type FreebuffCatalogPeakPills = z.infer<
   typeof freebuffCatalogPeakPillsSchema
 >
 
-export const freebuffCatalogRowSchema = z.object({
+const freebuffCatalogRowSchema = z.object({
   key: z.string().min(1),
   handle: z.string().min(1),
   displayName: z.string().min(1),
@@ -222,7 +222,7 @@ export const freebuffCatalogRowSchema = z.object({
 export type FreebuffCatalogRow = z.infer<typeof freebuffCatalogRowSchema>
 
 /** One stop of the cost ladder's slider. */
-export const freebuffCostLadderStopSchema = z.object({
+const freebuffCostLadderStopSchema = z.object({
   stop: z.enum(COST_LADDER_STOPS),
   label: z.string(),
   tooltip: z.string(),
@@ -236,9 +236,9 @@ export const freebuffCostLadderStopSchema = z.object({
   /** A `paid` stop on the unified slider: the plan that opens it. */
   plan: z.enum(COST_LADDER_STOP_PLANS).optional(),
 })
-export type FreebuffCostLadderStop = z.infer<typeof freebuffCostLadderStopSchema>
+type FreebuffCostLadderStop = z.infer<typeof freebuffCostLadderStopSchema>
 
-export const freebuffCostLadderSchema = z.object({
+const freebuffCostLadderSchema = z.object({
   stops: z.array(freebuffCostLadderStopSchema),
   /** The highest open stop: where a chat starts, and where a chat above it
    *  moves. */
@@ -254,9 +254,9 @@ export const freebuffCostLadderSchema = z.object({
   /** False on the largest plan on sale: its paywalls offer no upgrade. */
   upgrade: z.boolean().optional(),
 })
-export type FreebuffCostLadder = z.infer<typeof freebuffCostLadderSchema>
+type FreebuffCostLadder = z.infer<typeof freebuffCostLadderSchema>
 
-export const freebuffModelCatalogSchema = z.object({
+const freebuffModelCatalogSchema = z.object({
   protocol: z.literal(1),
   /** Changes whenever anything a client renders changes. */
   version: z.string(),

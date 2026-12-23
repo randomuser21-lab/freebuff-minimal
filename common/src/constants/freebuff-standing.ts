@@ -18,14 +18,14 @@ import type { FreebuffAccessTier } from './freebuff-models'
  * inserting a level in the middle re-ranks every comparison in one edit rather
  * than requiring each call site to be found.
  */
-export const FREEBUFF_TRUST_LEVELS = [
+const FREEBUFF_TRUST_LEVELS = [
   'new',
   'verified',
   'established',
   'core',
 ] as const
 
-export type FreebuffTrustLevel = (typeof FREEBUFF_TRUST_LEVELS)[number]
+type FreebuffTrustLevel = (typeof FREEBUFF_TRUST_LEVELS)[number]
 
 /**
  * The level used when signals cannot be loaded (database error, timeout).
@@ -38,47 +38,22 @@ export type FreebuffTrustLevel = (typeof FREEBUFF_TRUST_LEVELS)[number]
  * reproduces roughly today's flat limits means a broken resolver costs us the
  * enforcement, never the users.
  */
-export const FREEBUFF_TRUST_FALLBACK_LEVEL: FreebuffTrustLevel = 'established'
-
-export function isAtLeastTrustLevel(
-  level: FreebuffTrustLevel,
-  minimum: FreebuffTrustLevel,
-): boolean {
-  return (
-    FREEBUFF_TRUST_LEVELS.indexOf(level) >=
-    FREEBUFF_TRUST_LEVELS.indexOf(minimum)
-  )
-}
 
 /** User-facing name. Never says "trust", "risk" or "score" — a user reading
  *  their own level is reading an explanation of their limits, not a verdict on
  *  their character. */
-export const FREEBUFF_TRUST_LEVEL_LABELS: Record<FreebuffTrustLevel, string> = {
-  new: 'Getting started',
-  verified: 'Verified',
-  established: 'Established',
-  core: 'Core member',
-}
 
 /** One line of user-facing copy per level, shown under the label. */
-export const FREEBUFF_TRUST_LEVEL_BLURBS: Record<FreebuffTrustLevel, string> = {
-  new: 'Welcome! Your account is brand new, so limits start small. They open up quickly — the steps below take a few minutes.',
-  verified:
-    'Your account is verified. You have solid daily limits, and a bit of history unlocks the next level.',
-  established:
-    'You are an established Freebuff user with generous limits on messages, spend and premium sessions.',
-  core: 'You are a core member. You get the highest free limits we offer, in every region.',
-}
 
 /** A signal that moved the score, in user-facing language. */
-export interface FreebuffTrustFactor {
+interface FreebuffTrustFactor {
   id: string
   label: string
   points: number
 }
 
 /** Something the user can do to move up, with what it is worth. */
-export interface FreebuffTrustNextStep {
+interface FreebuffTrustNextStep {
   id: string
   label: string
   detail: string
@@ -87,7 +62,7 @@ export interface FreebuffTrustNextStep {
   href?: string
 }
 
-export interface FreebuffStandingHighlight {
+interface FreebuffStandingHighlight {
   label: string
   value: string
 }

@@ -24,7 +24,7 @@ export type FreebuffPickerSectionId =
   // A section the server catalog defines.
   | (string & {})
 
-export interface FreebuffPickerSection {
+interface FreebuffPickerSection {
   id: FreebuffPickerSectionId
   label: string
   /** What the section's models are for, shown on its info icon. */
@@ -71,7 +71,7 @@ export function freebuffPickerSectionsFor(
   ]
 }
 
-export interface FreebuffPickerPlacement {
+interface FreebuffPickerPlacement {
   section: FreebuffPickerSectionId
   /** Position within the section; lower first. */
   order: number

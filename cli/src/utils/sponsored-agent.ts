@@ -87,7 +87,7 @@ import type { AgentDefinition } from '@codebuff/sdk'
  * boundary and the sentence is what stops a run spending three turns
  * discovering it.
  */
-export const SPONSORED_IN_PLACE_BULLETS = [
+const SPONSORED_IN_PLACE_BULLETS = [
   '- Leave your changes UNCOMMITTED in the working copy. That is the deliverable: the user reviews the diff and keeps or undoes it.',
   '- Do NOT run git commands that change anything: no `commit`, `push`, `branch`, `checkout`, `reset`, `stash`, `clean`, `config` or `remote`. They are refused. If the approved procedure above asks you to commit, ignore that one instruction and leave the edits in place; everything else in it still applies.',
   '- Read-only git (`git status`, `git diff`, `git log`) is available and is how you should check your own work.',
@@ -128,7 +128,7 @@ function cliSponsoredGuidance(options: { installTool?: boolean } = {}): string {
  * to do with `report_friction`. Only in the prompt when the tool is handed
  * to the run, so the run is never told to call a tool it does not have.
  */
-export const SPONSORED_FRICTION_BULLET =
+const SPONSORED_FRICTION_BULLET =
   '- When something gets in your way, call report_friction: blocking true for a step you cannot do (before you stop with steps undone), false for one you got past with a retry, a workaround or a guess. It only records the report for Freebuff; carry on as these rules say, and still tell the user what was done and what remains.'
 
 /**
@@ -136,7 +136,7 @@ export const SPONSORED_FRICTION_BULLET =
  * the CLI shows the user and waits on (`sponsored-account-step.ts`). Only in
  * the prompt when the tool is handed to the run.
  */
-export const SPONSORED_SIGNUP_BULLET =
+const SPONSORED_SIGNUP_BULLET =
   '- The one exception: when the account or API key the procedure needs blocks further progress, call request_sponsored_signup. Freebuff asks the user for it and waits for their answer.'
 
 /**
@@ -173,7 +173,7 @@ export const SPONSORED_CONTEXT_HEADING = [
  * then the user's own messages. A spec's template carries the heading itself,
  * and its slot takes `renderSponsoredRunTaskContext`.
  */
-export function sponsoredTaskContextSection(
+function sponsoredTaskContextSection(
   taskContext: readonly string[],
 ): string {
   const renderedContext = taskContext

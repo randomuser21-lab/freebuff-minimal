@@ -21,14 +21,9 @@ import { addDaysToDateKey } from '../util/freebuff-streak'
 import { getZonedYmd } from '../util/zoned-time'
 import { AD_RESET_TIMEZONE } from './freebuff-ads'
 
-import {
-  PROFILE_SURVEY_FAST_ANSWER_MS,
-  profileSurveyQuestion,
-} from './freebuff-profile-survey'
+import { profileSurveyQuestion } from './freebuff-profile-survey';
 
 import type { ProfileSurveySurface } from './freebuff-profile-survey'
-
-export const SPONSORED_SURVEY_ID = 'sponsored'
 
 /** desktop | web | cli — the same surfaces as the profile survey. */
 export type SponsoredSurveySurface = ProfileSurveySurface
@@ -38,7 +33,7 @@ export type SponsoredSurveySurface = ProfileSurveySurface
 /** Hard ceiling on questions per campaign. Above `L` needs an admin price. */
 export const SPONSORED_SURVEY_MAX_QUESTIONS = 40
 
-export const SPONSORED_SURVEY_LENGTH_BUCKETS = [
+const SPONSORED_SURVEY_LENGTH_BUCKETS = [
   'S',
   'M',
   'L',
@@ -48,7 +43,7 @@ export type SponsoredSurveyLengthBucket =
   (typeof SPONSORED_SURVEY_LENGTH_BUCKETS)[number]
 
 /** Inclusive question-count ranges per bucket. */
-export const SPONSORED_SURVEY_BUCKET_RANGES: Readonly<
+const SPONSORED_SURVEY_BUCKET_RANGES: Readonly<
   Record<SponsoredSurveyLengthBucket, { min: number; max: number }>
 > = Object.freeze({
   S: { min: 1, max: 5 },
@@ -59,7 +54,7 @@ export const SPONSORED_SURVEY_BUCKET_RANGES: Readonly<
 
 /** Base price per clean complete, tier-1 Standard, in cents. `custom` has no
  *  list price: an admin sets `custom_price_cents` before it can go live. */
-export const SPONSORED_SURVEY_BASE_PRICE_CENTS: Readonly<
+const SPONSORED_SURVEY_BASE_PRICE_CENTS: Readonly<
   Record<Exclude<SponsoredSurveyLengthBucket, 'custom'>, number>
 > = Object.freeze({ S: 500, M: 800, L: 1200 })
 
@@ -106,13 +101,12 @@ export const SPONSORED_SURVEY_TIER_MULTIPLIERS: Readonly<
 export const SPONSORED_SURVEY_SPEEDS = ['standard', 'expedited'] as const
 export type SponsoredSurveySpeed = (typeof SPONSORED_SURVEY_SPEEDS)[number]
 
-export const EXPEDITED_PRICE_MULTIPLIER = 1.5
-export const SPONSORED_SURVEY_SPEED_MULTIPLIER_BPS: Readonly<
+const SPONSORED_SURVEY_SPEED_MULTIPLIER_BPS: Readonly<
   Record<SponsoredSurveySpeed, number>
 > = Object.freeze({ standard: 10_000, expedited: 15_000 })
 
 /** No complete is ever billed below this. */
-export const SPONSORED_SURVEY_MIN_PRICE_CENTS = 1
+const SPONSORED_SURVEY_MIN_PRICE_CENTS = 1
 
 /** Freebucks paid to the user on a clean EXPEDITED complete, size S, by tier.
  *  M = S x 1.6 and L = S x 2.4, rounded half up; `custom` pays L. Standard
@@ -129,31 +123,28 @@ export const SPONSORED_SURVEY_REWARD_FREEBUCKS: Readonly<
 })
 
 /** Aggregates hide any cell (option x breakdown) with fewer respondents. */
-export const SPONSORED_SURVEY_MIN_RESULT_CELL = 30
 
 /** An answer faster than this is flagged `fast` (same bar as the profile
  *  survey) and the complete is not billed. */
-export const SPONSORED_SURVEY_FAST_ANSWER_MS = PROFILE_SURVEY_FAST_ANSWER_MS
 
 /** A response is `straight_lined` when it has at least this many
  *  single-choice answers and every one picked the same option index. Three,
  *  not the profile survey's two: two matching picks are common and honest,
  *  and here the flag withholds money. */
-export const SPONSORED_SURVEY_STRAIGHT_LINE_MIN_SINGLE = 3
+const SPONSORED_SURVEY_STRAIGHT_LINE_MIN_SINGLE = 3
 
 /** Most sponsored surveys offered to one user per Pacific day. Enforced by the
  *  unique (user_id, offer_date) on `sponsored_survey_offer`, so it is 1. */
-export const SPONSORED_SURVEY_OFFERS_PER_DAY = 1
 
-export const SPONSORED_SURVEY_QUALITY_FLAGS = [
+const SPONSORED_SURVEY_QUALITY_FLAGS = [
   'fast',
   'straight_lined',
 ] as const
-export type SponsoredSurveyQualityFlag =
+type SponsoredSurveyQualityFlag =
   (typeof SPONSORED_SURVEY_QUALITY_FLAGS)[number]
 
 /** Why a complete was not billed (`sponsored_survey_response.not_billed_reason`). */
-export const SPONSORED_SURVEY_NOT_BILLED_REASONS = [
+const SPONSORED_SURVEY_NOT_BILLED_REASONS = [
   /** A `fast` answer or a `straight_lined` response. */
   'quality',
   /** The campaign's budget or target was already met. */
@@ -166,7 +157,7 @@ export const SPONSORED_SURVEY_NOT_BILLED_REASONS = [
    *  account (`user_id` NULL), or a question has no answer. */
   'withdrawn',
 ] as const
-export type SponsoredSurveyNotBilledReason =
+type SponsoredSurveyNotBilledReason =
   (typeof SPONSORED_SURVEY_NOT_BILLED_REASONS)[number]
 
 // ---- campaign status machine -------------------------------------------
@@ -179,14 +170,14 @@ export const SPONSORED_SURVEY_STATUSES = [
   'done',
   'rejected',
 ] as const
-export type SponsoredSurveyStatus = (typeof SPONSORED_SURVEY_STATUSES)[number]
+type SponsoredSurveyStatus = (typeof SPONSORED_SURVEY_STATUSES)[number]
 
 /**
  * Allowed transitions. Only `live` serves. Questions, speed and targeting are
  * editable only in `draft` (and `rejected`, which returns to draft to edit);
  * review approves exactly what it saw. `done` is terminal.
  */
-export const SPONSORED_SURVEY_TRANSITIONS: Readonly<
+const SPONSORED_SURVEY_TRANSITIONS: Readonly<
   Record<SponsoredSurveyStatus, readonly SponsoredSurveyStatus[]>
 > = Object.freeze({
   draft: ['in_review'],
@@ -267,15 +258,9 @@ export function sponsoredSurveyRewardFreebucks(params: {
 }
 
 /** The wallet credit idempotency key: one reward per user per campaign. */
-export function sponsoredSurveyRewardKey(userId: string, campaignId: string) {
-  return `survey:${SPONSORED_SURVEY_ID}:${campaignId}:${userId}`
-}
 
 /** The `ad_spend_ledger` operation id (its primary key) for a billed
  *  complete: one charge per response, ever. */
-export function sponsoredSurveySpendOperationId(responseId: string) {
-  return `survey_spend_${responseId}`
-}
 
 /** Clean = no `fast` answer and not `straight_lined`. Only clean completes
  *  are billed or rewarded. */
@@ -338,7 +323,7 @@ export function isValidSponsoredSurveyAnswer(
 // ---- the advertiser quote -------------------------------------------------
 
 /** Share of respondents by country tier: non-negative, summing to about 1. */
-export type SponsoredSurveyTierMix = Partial<
+type SponsoredSurveyTierMix = Partial<
   Record<SponsoredSurveyCountryTier, number>
 >
 
@@ -382,7 +367,7 @@ export function normalizeSponsoredSurveyTierMix(
   return out
 }
 
-export type SponsoredSurveyQuoteRange = {
+type SponsoredSurveyQuoteRange = {
   /** The cheapest tier's price (tiers 4-5 on the v1 card). */
   minCents: number
   /** The dearest tier's price (tier 1). */
@@ -391,7 +376,7 @@ export type SponsoredSurveyQuoteRange = {
   likelyCents: number
 }
 
-export type SponsoredSurveyQuote = {
+type SponsoredSurveyQuote = {
   bucket: SponsoredSurveyLengthBucket
   speed: SponsoredSurveySpeed
   targetCompletes: number
@@ -493,7 +478,7 @@ export const SPONSORED_SURVEY_LIMITS = Object.freeze({
 
 const OPTION_ID = /^[a-z0-9_]{1,32}$/
 
-export const sponsoredSurveyOptionSchema = z.strictObject({
+const sponsoredSurveyOptionSchema = z.strictObject({
   /** Stable, stored verbatim on every answer. */
   id: z.string().regex(OPTION_ID),
   label: z.string().trim().min(1).max(SPONSORED_SURVEY_LIMITS.optionLabelMax),
@@ -511,31 +496,7 @@ export const SPONSORED_SURVEY_QUESTION_KINDS = [
 export type SponsoredSurveyQuestionKind =
   (typeof SPONSORED_SURVEY_QUESTION_KINDS)[number]
 
-export const SPONSORED_SURVEY_QUESTION_LABELS: Record<
-  SponsoredSurveyQuestionKind,
-  string
-> = {
-  single: 'Single Choice',
-  multi: 'Multiple selection',
-  ranking: 'Ranking',
-  text: 'Free-form answer',
-}
-
-export const SPONSORED_SURVEY_QUESTION_HINTS: Record<
-  SponsoredSurveyQuestionKind,
-  string
-> = {
-  single: 'Pick one',
-  multi: 'Select all that apply',
-  ranking: 'Put the options in order, first to last',
-  text: 'Answer in your own words',
-}
-
 /** Clients predating format negotiation can only render these types. */
-export const SPONSORED_SURVEY_LEGACY_QUESTION_KINDS = [
-  'single',
-  'multi',
-] as const
 
 export const sponsoredSurveyQuestionSchema = z
   .strictObject({
@@ -577,8 +538,8 @@ export type SponsoredSurveyQuestionInput = z.infer<
   typeof sponsoredSurveyQuestionSchema
 >
 
-export const SPONSORED_SURVEY_PLANS = ['free', 'paid'] as const
-export type SponsoredSurveyPlan = (typeof SPONSORED_SURVEY_PLANS)[number]
+const SPONSORED_SURVEY_PLANS = ['free', 'paid'] as const
+type SponsoredSurveyPlan = (typeof SPONSORED_SURVEY_PLANS)[number]
 
 const countryTiersField = z
   .array(z.enum(SPONSORED_SURVEY_COUNTRY_TIERS))
@@ -630,7 +591,7 @@ export const sponsoredSurveyScheduleSchema = z.strictObject({
   durationDays: z.number().int().min(1).max(90).nullable(),
 })
 
-export type SponsoredSurveySchedule = z.infer<
+type SponsoredSurveySchedule = z.infer<
   typeof sponsoredSurveyScheduleSchema
 >
 
@@ -662,7 +623,7 @@ export const sponsoredSurveyAdvertiserTargetingSchema = z.strictObject({
   plans: plansField,
   profileAnswers: profileAnswersField,
 })
-export type SponsoredSurveyAdvertiserTargeting = z.infer<
+type SponsoredSurveyAdvertiserTargeting = z.infer<
   typeof sponsoredSurveyAdvertiserTargetingSchema
 >
 
@@ -671,7 +632,7 @@ export const sponsoredSurveyAdminTargetingSchema = z.strictObject({
   countryTiers: countryTiersField,
   countries: countriesField,
 })
-export type SponsoredSurveyAdminTargeting = z.infer<
+type SponsoredSurveyAdminTargeting = z.infer<
   typeof sponsoredSurveyAdminTargetingSchema
 >
 
@@ -690,7 +651,7 @@ export const sponsoredSurveyTargetingSchema = z.strictObject({
   plans: plansField,
   profileAnswers: profileAnswersField,
 })
-export type SponsoredSurveyTargeting = z.infer<
+type SponsoredSurveyTargeting = z.infer<
   typeof sponsoredSurveyTargetingSchema
 >
 
@@ -723,6 +684,6 @@ export const sponsoredSurveyCampaignInputSchema = z.strictObject({
     .min(1)
     .max(SPONSORED_SURVEY_MAX_QUESTIONS),
 })
-export type SponsoredSurveyCampaignInput = z.infer<
+type SponsoredSurveyCampaignInput = z.infer<
   typeof sponsoredSurveyCampaignInputSchema
 >

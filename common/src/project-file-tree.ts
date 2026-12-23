@@ -302,7 +302,7 @@ async function parseGitignoreFromEntries(params: {
   return ig ?? EMPTY_IGNORE
 }
 
-export async function parseGitignore(params: {
+async function parseGitignore(params: {
   fullDirPath: string
   fs: CodebuffFileSystem
 }): Promise<ignore.Ignore> {

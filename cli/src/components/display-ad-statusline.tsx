@@ -38,7 +38,7 @@ import { safeOpen } from '../utils/open-url'
 import type { CliSponsorColors } from '../ads/display-ads'
 import type { DisplaySponsor } from '@codebuff/common/ads/display-ads/served'
 
-export const DEALS_HINT = '/deals'
+const DEALS_HINT = '/deals'
 
 export function DisplayAdStatusline({
   placementId = CLI_DISPLAY_AD_PLACEMENT_IDS.cliStatusline,
@@ -105,7 +105,7 @@ export function DisplayAdStatusline({
   )
 }
 
-export function DisplayAdStatuslineView({
+function DisplayAdStatuslineView({
   sponsor,
   colors,
   placementId,

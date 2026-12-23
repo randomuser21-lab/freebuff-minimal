@@ -51,8 +51,6 @@ export const FREEBUFF_PROMPT_POLICY_REFUSED_ERROR_CODE = 'prompt_policy_refused'
 
 /** The fixed opening of that refusal's `message`: Freebuff Web's chat
  *  shows the message from here on, and never any text before it. */
-export const FREEBUFF_PROMPT_POLICY_REFUSED_OPENING =
-  'Freebuff did not send this message to the model.'
 
 /**
  * DeepSeek's platform content filter: HTTP 400 `invalid_request_error`,
@@ -61,13 +59,9 @@ export const FREEBUFF_PROMPT_POLICY_REFUSED_OPENING =
  * because clients re-send the whole history, a conversation that trips it
  * keeps tripping it on DeepSeek.
  */
-export const FREEBUFF_PROVIDER_CONTENT_FILTER_ERROR_PATTERN =
-  /\bcontent exists risk\b/i
 
 /** Says what to DO: the raw string reads like our bug, and the same request
  *  will be refused again, so the only way forward is a different model. */
-export const FREEBUFF_PROVIDER_CONTENT_FILTER_MESSAGE =
-  "DeepSeek's provider declined this request (content filter). Retrying on DeepSeek will be declined again, since the whole conversation is re-sent. Try again with another model, e.g. GLM 5.3 Flash or MiMo."
 
 /**
  * OpenAI's cybersecurity safeguard: 403 "This content was flagged for possible
@@ -75,13 +69,11 @@ export const FREEBUFF_PROVIDER_CONTENT_FILTER_MESSAGE =
  * apply for Daybreak access …". Seen on GPT-6.1 Sol (2026-09-30). Applied to
  * the request's content, so the same conversation is refused again on retry.
  */
-export const FREEBUFF_PROVIDER_CYBER_RISK_ERROR_PATTERN =
-  /flagged for possible cybersecurity risk/i
 
 /** Says what happened and what to DO. OpenAI's own text points at an
  *  organization-access form a Freebuff user cannot use, and after a fallback
  *  it used to surface as an unrelated "organization" 401 instead. */
-export const FREEBUFF_PROVIDER_CYBER_RISK_MESSAGE =
+const FREEBUFF_PROVIDER_CYBER_RISK_MESSAGE =
   "OpenAI declined this request: it was flagged as a possible cybersecurity risk. The same conversation will be declined again, so rephrase the request (for example, say what you are securing and why), or continue with another model such as DeepSeek V4.1 Flash or GLM 5.3 Flash."
 
 /**
@@ -99,8 +91,6 @@ export const FREEBUFF_PROVIDER_CYBER_RISK_MESSAGE =
  * MiMo (Xiaomi). **None of them had sent their own provider key**, so the
  * link's advice could not work for a single one of them.
  */
-export const FREEBUFF_PROVIDER_UPSTREAM_RATE_LIMIT_ERROR_PATTERN =
-  /\brate-limited upstream\b|\badd your own key to accumulate your rate limits\b/i
 
 /**
  * Says whose problem it is and what to DO. The provider's own sentence points
@@ -112,8 +102,6 @@ export const FREEBUFF_PROVIDER_UPSTREAM_RATE_LIMIT_ERROR_PATTERN =
  * Names no model, so it is also correct for a presented (bait) request, where
  * the served model's id may never be shown.
  */
-export const FREEBUFF_PROVIDER_UPSTREAM_RATE_LIMIT_MESSAGE =
-  'The provider serving this model is rate-limiting requests right now — this is not a problem with your account. Wait a minute and send it again, or continue with another model such as GLM 5.3 Flash or DeepSeek V4.1 Flash.'
 
 /**
  * What a user is told when OUR server could not get a response out of the
@@ -139,12 +127,8 @@ export const FREEBUFF_PROVIDER_UPSTREAM_RATE_LIMIT_MESSAGE =
  * Says whose problem it is and what to DO, and names no upstream or served
  * model id, so it is also correct for a presented (bait) request.
  */
-export const FREEBUFF_PROVIDER_UNREACHABLE_MESSAGE =
-  'Freebuff could not get a response from the provider serving this model — the request timed out or the connection was dropped before any reply arrived. This is not a problem with your internet connection or your account. Send the message again, or continue with another model such as GLM 5.3 Flash or DeepSeek V4.1 Flash.'
 
 /** The chat gate's `session_expired` refusal: the hour and its drain window
  *  are over. The Cloud worker swaps it for the allowance line when its own
  *  renewal of that hour was refused for the daily allowance
  *  (cloud-session-renewal.ts), since sending again meets the same refusal. */
-export const FREEBUFF_SESSION_EXPIRED_MESSAGE =
-  'Your free session has expired. Send your message again to start a new one.'

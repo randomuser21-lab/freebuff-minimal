@@ -95,7 +95,7 @@ export type SponsoredTurnEnding =
  * `modelRan` is optional: a client whose receipts are the run's own tool edits
  * (the CLI) cannot see a model-less turn and leaves it out.
  */
-export type SponsoredInPlaceVerdict =
+type SponsoredInPlaceVerdict =
   | 'delivered'
   | 'partial_edits'
   | 'no_edits'

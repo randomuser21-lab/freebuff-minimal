@@ -3,7 +3,7 @@ import { useEffect } from 'react'
 import { logger } from '../utils/logger'
 import { getTerminalProtocolController } from '../utils/terminal-protocol-controller'
 
-export interface UseTerminalFocusOptions {
+interface UseTerminalFocusOptions {
   onFocusChange: (focused: boolean) => void
   onSupportDetected?: () => void
 }

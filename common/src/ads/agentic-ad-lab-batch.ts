@@ -286,17 +286,17 @@ export const LAB_ENVIRONMENTS = {
     probe: string | null
   }
 >
-export type LabEnvironment = keyof typeof LAB_ENVIRONMENTS
+type LabEnvironment = keyof typeof LAB_ENVIRONMENTS
 export const LAB_ENVIRONMENT_KEYS = Object.keys(LAB_ENVIRONMENTS) as [
   LabEnvironment,
   ...LabEnvironment[],
 ]
 
-export const LAB_BATCH_MAX_REPETITIONS = 20
+const LAB_BATCH_MAX_REPETITIONS = 20
 /** As many as a tester's lab holds, so one batch covers the whole bench. */
 export const LAB_BATCH_MAX_REPOSITORIES = 30
 /** Repositories a batch runs at once; each one's chats share its own VM. */
-export const LAB_BATCH_PARALLEL_REPOSITORIES = 10
+
 /** A batch's runs, all repositories together. */
 export const LAB_BATCH_MAX_RUNS = 100
 
@@ -307,15 +307,11 @@ export const LAB_BATCH_MAX_RUNS = 100
  * the placeholder against the advertiser: it proves the handoff and what the
  * agent does with a connected key, never that a real key works.
  */
-export const LAB_BATCH_SIGNUPS = ['decline', 'confirm', 'mock'] as const
-export type LabBatchSignup = (typeof LAB_BATCH_SIGNUPS)[number]
-export const LAB_BATCH_SIGNUP_LABELS: Record<LabBatchSignup, string> = {
-  decline: 'Answer No (account steps stay undone)',
-  confirm: 'Answer Yes (browser sign-in only)',
-  mock: 'Mock (Yes, with a placeholder key)',
-}
+const LAB_BATCH_SIGNUPS = ['decline', 'confirm', 'mock'] as const
+type LabBatchSignup = (typeof LAB_BATCH_SIGNUPS)[number]
+
 /** Not a secret and not a real key: what a `mock` batch connects. */
-export const LAB_MOCK_CREDENTIAL = 'freebuff-lab-mock-credential'
+const LAB_MOCK_CREDENTIAL = 'freebuff-lab-mock-credential'
 
 export const labBatchInputSchema = z
   .object({
@@ -338,7 +334,7 @@ export const labBatchInputSchema = z
       input.projectIds.length * input.repetitions <= LAB_BATCH_MAX_RUNS,
     `A batch runs at most ${LAB_BATCH_MAX_RUNS} times in all, on distinct repositories.`,
   )
-export type LabBatchInput = z.infer<typeof labBatchInputSchema>
+type LabBatchInput = z.infer<typeof labBatchInputSchema>
 
 /** One graded run, as the production grader's tier ladder names it. */
 export type LabRunGrade = {
@@ -351,7 +347,7 @@ export type LabRunGrade = {
   rubricVersion: string
 }
 
-export type LabConcurrencyProbe = {
+type LabConcurrencyProbe = {
   kind: 'concurrent-package-json'
   editsWritten: number
   unreadable: number
@@ -402,7 +398,7 @@ export function labProbeCollided(probe: LabBatchRun['probe']): boolean | null {
   )
 }
 
-export type LabBatchSummary = {
+type LabBatchSummary = {
   planned: number
   started: number
   graded: number

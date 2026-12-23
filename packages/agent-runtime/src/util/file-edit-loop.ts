@@ -133,7 +133,7 @@ export function trailingIdenticalRejectedEdits(messages: Message[]): number {
 
 /** What a near-miss of the guard above looked like. Counts and flags only: no
  *  path, no file content, no edit arguments. */
-export type FileEditLoopNearMiss = {
+type FileEditLoopNearMiss = {
   /** Trailing steps that re-sent a rejected edit to the same file set. */
   consecutive: number
   /** Which of the holes this episode fell through, so the miss rate can be

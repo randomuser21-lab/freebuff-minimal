@@ -5,13 +5,13 @@ import researcherWeb from './researcher-web'
 import type { SecretAgentDefinition } from '../types/secret-agent-definition'
 
 /** The id a root lists in `spawnableAgents` to offer this researcher. */
-export const WEB_RESEARCHER_AGENT_ID = 'researcher-web'
+const WEB_RESEARCHER_AGENT_ID = 'researcher-web'
 
 /**
  * When to delegate to the researcher rather than search directly. Appended to
  * the system prompt of every root that offers it (Desktop and Web/Cloud base3).
  */
-export const WEB_RESEARCHER_GUIDANCE = `# Web research
+const WEB_RESEARCHER_GUIDANCE = `# Web research
 
 Use web_search first and answer from its excerpts, with their URLs. Use read_url for a specific page. Set live only for news or prices. For research that needs many lookups, spawn researcher-web with one clear question.`
 

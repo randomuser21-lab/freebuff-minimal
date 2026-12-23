@@ -14,7 +14,7 @@ const proposedContentByRunId = new Map<
  * Get the proposed content map for a specific runId.
  * Creates an empty record if none exists.
  */
-export function getProposedContentForRun(
+function getProposedContentForRun(
   runId: string,
 ): Record<string, Promise<string | null>> {
   let contentByPath = proposedContentByRunId.get(runId)

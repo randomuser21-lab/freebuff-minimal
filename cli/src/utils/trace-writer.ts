@@ -25,7 +25,7 @@ type AgentTraceState = {
  * CODEBUFF_TRACE=1 in production builds (so users don't pay disk for a second
  * copy of their conversation by default).
  */
-export function isTraceEnabled(): boolean {
+function isTraceEnabled(): boolean {
   if (IS_DEV) return true
   const flag = getCliEnv().CODEBUFF_TRACE
   return flag === '1' || flag === 'true' || flag === 'yes'

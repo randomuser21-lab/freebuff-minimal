@@ -5,7 +5,7 @@ import { useCallback } from 'react'
 
 import { getPathCompletion } from '../utils/path-completion'
 
-export interface UsePathTabCompletionOptions {
+interface UsePathTabCompletionOptions {
   /** Current search query */
   searchQuery: string
   /** Set the search query */
@@ -18,7 +18,7 @@ export interface UsePathTabCompletionOptions {
   expandPath: (inputPath: string) => string
 }
 
-export interface UsePathTabCompletionReturn {
+interface UsePathTabCompletionReturn {
   /** Handle tab completion, returns true to indicate key was handled */
   handleTabCompletion: () => boolean
 }

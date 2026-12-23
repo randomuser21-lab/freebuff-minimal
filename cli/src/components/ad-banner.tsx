@@ -47,7 +47,7 @@ interface ChoiceAdBannerProps {
 // Minimum collapsed height. Wrapped descriptions grow the card; callers that
 // reserve space use getAdBannerHeight rather than this empty-state default.
 export const AD_CARD_HEIGHT = 5
-export const INLINE_AD_CARD_HEIGHT = 4 // border-top + header row + detail row + border-bottom
+ // border-top + header row + detail row + border-bottom
 /** The disclosure after the inline link ad's copy. */
 const INLINE_LINK_DISCLOSURE = ` ${INLINE_AD_DISCLOSURE}`
 
@@ -134,10 +134,10 @@ export function getAdBannerHeight(
 }
 
 /** How long the "copy this link" line stays up after an ad click cannot open. */
-export const AD_LINK_NOTICE_MS = 15_000
+const AD_LINK_NOTICE_MS = 15_000
 
 /** What became of one click on an ad. */
-export type AdClickOutcome = 'opened' | 'link_shown' | 'ignored'
+type AdClickOutcome = 'opened' | 'link_shown' | 'ignored'
 
 export type AdClickDeps = {
   open: (url: string) => Promise<boolean>
@@ -926,14 +926,13 @@ export const DOCK_CLOSE_LABEL = '[ Close ]'
  * costs a bullet row, and underestimating covers the input box, which is the
  * one outcome the spec forbids outright.
  */
-export const DOCK_COMPOSER_RESERVED_ROWS = AD_CARD_HEIGHT + 6
 
 /**
  * Rows the dock keeps, blank, while it gives way to an end-of-answer card:
  * the caller supplies the current collapsed height so wrapping and resizing
  * cannot shift the composer when the detail panel collapses.
  */
-export const DOCK_BLANK_ROWS = AD_CARD_HEIGHT
+const DOCK_BLANK_ROWS = AD_CARD_HEIGHT
 
 /** The dock's rows while it gives way: blank, its collapsed height. */
 export const DockBlankRows: React.FC<{ height?: number }> = ({
@@ -1049,7 +1048,7 @@ export const SingleAdBanner: React.FC<{
  * Up to four ads shown in a row. Still used by the freebuff landing screen,
  * which intentionally fills the space with multiple ads.
  */
-export const ChoiceAdBanner: React.FC<ChoiceAdBannerProps> = ({
+const ChoiceAdBanner: React.FC<ChoiceAdBannerProps> = ({
   ads,
   placementIds,
   onClick,

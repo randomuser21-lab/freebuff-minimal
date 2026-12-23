@@ -1,6 +1,6 @@
 import type { FreebuffIpPrivacySignal } from '../types/freebuff-session'
 
-export const FREEBUFF_HARD_BLOCKED_PRIVACY_SIGNALS = [
+const FREEBUFF_HARD_BLOCKED_PRIVACY_SIGNALS = [
   'vpn',
   'proxy',
   'tor',
@@ -23,7 +23,7 @@ const FREEBUFF_HARD_BLOCKED_PRIVACY_SIGNAL_LABELS: Record<
   tor: 'Tor',
 }
 
-export function isFreebuffHardBlockedPrivacySignal(
+function isFreebuffHardBlockedPrivacySignal(
   signal: FreebuffIpPrivacySignal,
 ): signal is FreebuffHardBlockedPrivacySignal {
   return FREEBUFF_HARD_BLOCKED_PRIVACY_SIGNAL_SET.has(signal)

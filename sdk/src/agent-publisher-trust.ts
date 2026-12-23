@@ -70,7 +70,7 @@ export function resolveTrustedAgentPublishers(params: {
  * source string. A local template holds a real function (never a string once
  * loaded), and a data-only template has none.
  */
-export function hasExecutableHandleSteps(
+function hasExecutableHandleSteps(
   template: Pick<AgentTemplate, 'handleSteps'>,
 ): boolean {
   return typeof template.handleSteps === 'string'
@@ -83,7 +83,7 @@ export function hasExecutableHandleSteps(
  * placeholders from this process's environment and sending them to the
  * template's URL.
  */
-export function hasExecutableContent(
+function hasExecutableContent(
   template: Pick<AgentTemplate, 'handleSteps'> &
     Partial<Pick<AgentTemplate, 'mcpServers'>>,
 ): boolean {

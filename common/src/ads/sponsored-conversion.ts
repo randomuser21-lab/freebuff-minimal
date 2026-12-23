@@ -62,7 +62,7 @@ const agentCriterion = z.discriminatedUnion('claim', [
     })
     .strict(),
 ])
-export const agentConversionDefinitionSchema = z
+const agentConversionDefinitionSchema = z
   .object({
     id: slug,
     version: z.literal(2),
@@ -122,7 +122,7 @@ export const simpleConversionDefinitionSchema = z
     'Use sign-in and at most one of API-key creation or CLI/SDK download',
   )
 
-export function validConversionBasis(claim: string, basis: string): boolean {
+function validConversionBasis(claim: string, basis: string): boolean {
   if (claim === 'signed_in') return basis === 'authenticated_session'
   if (claim === 'product_download') return basis === 'installation_verified'
   return (
@@ -147,7 +147,7 @@ const agentBasis = z.enum([
   'insufficient_evidence',
 ])
 /** Model supplies a decision, never credentials, page text, or campaign/run identity. */
-export const agentConversionInputSchema = z
+const agentConversionInputSchema = z
   .object({
     criteria: z
       .array(
@@ -164,7 +164,7 @@ export const agentConversionInputSchema = z
       .max(4),
   })
   .strict()
-export type AgentConversionInput = z.infer<typeof agentConversionInputSchema>
+type AgentConversionInput = z.infer<typeof agentConversionInputSchema>
 
 const legacyEvidence = z
   .object({
@@ -264,7 +264,7 @@ export const conversionReportSchema = z
   })
   .strict()
 export type ConversionReport = z.infer<typeof conversionReportSchema>
-export type ConversionAssessment = ConversionReport & {
+type ConversionAssessment = ConversionReport & {
   definition: ConversionDefinition
   assessment: 'not_assessed' | 'inconclusive' | 'satisfied'
   acceptedAt: number
@@ -498,20 +498,3 @@ export function effectiveConversion(
 }
 
 /** Fixed, read-only DOM extraction: no model-provided JS and no arbitrary page text crosses the bridge. */
-export function conversionBrowserExpression(
-  definition: ConversionDefinition,
-): string {
-  if (definition.version !== 1)
-    throw new Error('Agent definitions require browser inspection')
-  return `(() => {
-    const criteria = ${JSON.stringify(definition.criteria)};
-    return { origin: location.origin, observations: criteria.filter(c => c.origin === location.origin).map(c => {
-      const nodes = Array.from(document.querySelectorAll(c.createdAtSelector)).slice(0, 20);
-      const times = nodes.filter(n => n.getClientRects().length > 0 && getComputedStyle(n).visibility !== 'hidden')
-        .map(n => (n.getAttribute('datetime') || n.textContent || '').trim())
-        .filter(t => /^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,3})?Z$/.test(t))
-        .map(t => Date.parse(t)).filter(t => Number.isFinite(t));
-      return { criterionId: c.id, createdAt: times.length ? Math.max(...times) : null };
-    }) };
-  })()`
-}

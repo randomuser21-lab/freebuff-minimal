@@ -25,11 +25,6 @@ export function getAdUserAgent(): string {
  * is the point — they are the two ways we have actually leaked a non-browser
  * UA to Gravity.
  */
-export function isBrowserLikeAdUserAgent(
-  candidate: string | undefined | null,
-): boolean {
-  return typeof candidate === 'string' && /^Mozilla\//i.test(candidate.trim())
-}
 
 /**
  * The single rule for what user agent we present to an ad provider, shared by
@@ -56,17 +51,4 @@ export function resolveGravityUserAgent(params: {
   fallback?: string
 }): string | undefined {
   return params.requestHeader?.trim() || params.fallback
-}
-
-export function resolveAdProviderUserAgent(params: {
-  /** Browser-like UA the client sent in the request body, when it sends one. */
-  submitted?: string | null
-  /** The caller's own HTTP `User-Agent` header. */
-  requestHeader?: string | null
-}): string {
-  const { submitted, requestHeader } = params
-  const candidate = submitted?.trim() || requestHeader?.trim()
-  return isBrowserLikeAdUserAgent(candidate)
-    ? (candidate as string)
-    : getAdUserAgent()
 }

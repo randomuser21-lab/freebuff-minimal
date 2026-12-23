@@ -24,22 +24,19 @@ export const SPONSORED_INSTALL_TOOL_VERSION = 1 as const
  * Whether an Accept's `installToolVersion` (untrusted, as sent) says the
  * client has the tool: a positive integer. Anything else reads as absent.
  */
-export function clientHasSponsoredInstallTool(value: unknown): boolean {
-  return typeof value === 'number' && Number.isInteger(value) && value >= 1
-}
 
 export const SPONSORED_PACKAGE_RESOLVE_PATH = (proposalId: string) =>
   `/api/v1/ads/proposal/${encodeURIComponent(proposalId)}/packages/resolve`
 
 /** npm's package name rule (lowercase, optional scope), at most 214 characters. */
-export const SPONSORED_NPM_PACKAGE_NAME =
+const SPONSORED_NPM_PACKAGE_NAME =
   /^(?:@[a-z0-9-~][a-z0-9-._~]*\/)?[a-z0-9-~][a-z0-9-._~]*$/
 
 /** An exact semver, prerelease allowed (`1.2.3`, `2.0.0-beta.1`). */
-export const SPONSORED_NPM_EXACT_VERSION =
+const SPONSORED_NPM_EXACT_VERSION =
   /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z.-]+)?$/
 
-export const sponsoredPackageResolveBodySchema = z.discriminatedUnion(
+const sponsoredPackageResolveBodySchema = z.discriminatedUnion(
   'ecosystem',
   [
     z.object({

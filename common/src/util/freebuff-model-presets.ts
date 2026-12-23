@@ -10,7 +10,7 @@ import {
 import type { ReasoningEffort } from '../constants/reasoning-effort'
 import type { FreebuffFreebucksInfo } from '../types/freebuff-session'
 
-export interface FreebuffModelPreset {
+interface FreebuffModelPreset {
   id: 'efficient' | 'balanced' | 'powerful'
   label: string
   modelId: string
@@ -20,7 +20,7 @@ export interface FreebuffModelPreset {
 }
 
 /** IDs are the client's selectable IDs: catalog keys stay opaque. */
-export interface FreebuffPresetModel {
+interface FreebuffPresetModel {
   id: string
   compiledId?: string
   displayName: string

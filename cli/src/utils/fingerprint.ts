@@ -224,7 +224,7 @@ export function getFingerprintId(): Promise<string> {
  * Main fingerprint function.
  * Tries enhanced fingerprinting first, falls back to legacy if it fails.
  */
-export async function calculateFingerprint(): Promise<string> {
+async function calculateFingerprint(): Promise<string> {
   try {
     const fingerprint = await calculateEnhancedFingerprint()
     logger.debug(

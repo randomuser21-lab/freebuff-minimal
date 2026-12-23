@@ -1,4 +1,4 @@
-export type LoggerFn = (
+type LoggerFn = (
   data: unknown,
   msg?: string,
   ...args: unknown[]
@@ -11,4 +11,4 @@ export type Logger = {
   error: LoggerFn
 }
 
-export type LoggerWithContextFn = (context: Record<string, any>) => Logger
+type LoggerWithContextFn = (context: Record<string, any>) => Logger

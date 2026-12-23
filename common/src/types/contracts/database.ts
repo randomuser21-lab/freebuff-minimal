@@ -50,11 +50,11 @@ export type GetUserInfoFromApiKeyFn = <T extends UserColumn>(
   params: GetUserInfoFromApiKeyInput<T>,
 ) => GetUserInfoFromApiKeyOutput<T>
 
-export type GetUserInfoByIdInput<T extends UserColumn> = {
+type GetUserInfoByIdInput<T extends UserColumn> = {
   userId: string
   fields: readonly T[]
 }
-export type GetUserInfoByIdFn = <T extends UserColumn>(
+type GetUserInfoByIdFn = <T extends UserColumn>(
   params: GetUserInfoByIdInput<T>,
 ) => GetUserInfoFromApiKeyOutput<T>
 
@@ -63,19 +63,19 @@ type AgentRun = {
   ancestor_run_ids: string[]
   status: 'running' | 'completed' | 'failed' | 'cancelled'
 }
-export type AgentRunColumn = keyof AgentRun
-export type GetAgentRunFromIdInput<T extends AgentRunColumn> = {
+type AgentRunColumn = keyof AgentRun
+type GetAgentRunFromIdInput<T extends AgentRunColumn> = {
   runId: string
   userId: string
   fields: readonly T[]
 }
-export type GetAgentRunFromIdOutput<T extends AgentRunColumn> = Promise<
+type GetAgentRunFromIdOutput<T extends AgentRunColumn> = Promise<
   | {
       [K in T]: AgentRun[K]
     }
   | null
 >
-export type GetAgentRunFromIdFn = <T extends AgentRunColumn>(
+type GetAgentRunFromIdFn = <T extends AgentRunColumn>(
   params: GetAgentRunFromIdInput<T>,
 ) => GetAgentRunFromIdOutput<T>
 

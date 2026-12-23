@@ -12,12 +12,12 @@ import { logger } from '../utils/logger'
 
 import type { AgentDefinition } from '@codebuff/sdk'
 
-export type ValidationError = {
+type ValidationError = {
   id: string
   message: string
 }
 
-export type ValidationCheckResult = {
+type ValidationCheckResult = {
   success: boolean
   errors: ValidationError[]
 }

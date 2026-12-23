@@ -63,15 +63,15 @@ export function isSignedConversionToken(token: string | undefined): boolean {
 }
 
 /** The two settlement verdicts under which a click exists to attribute to. */
-export const SPONSORED_CTA_SETTLEMENT_STATUSES = [
+const SPONSORED_CTA_SETTLEMENT_STATUSES = [
   'charged',
   'already_clicked',
 ] as const
 
 /** The query parameter the advertiser reads the click token from. */
-export const SPONSORED_CTA_TOKEN_PARAM = 'bfcid'
+const SPONSORED_CTA_TOKEN_PARAM = 'bfcid'
 
-export type SponsoredAdvertiserCtaInput = {
+type SponsoredAdvertiserCtaInput = {
   /** `coalesce(creative.landing_url, campaign.landing_url)`, as settlement stored it. */
   landingUrl: string | undefined
   /** `ad_sponsored_proposal.conversion_token`, whichever producer wrote it last. */

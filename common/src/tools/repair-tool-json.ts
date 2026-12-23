@@ -5,7 +5,7 @@
  * validates it like any other call. To handle a newly common slip, add an entry with the trace
  * evidence and a test case built from a real failing call.
  */
-export const TOOL_JSON_REPAIRS: readonly {
+const TOOL_JSON_REPAIRS: readonly {
   name: string
   repair: (text: string) => string | undefined
 }[] = [

@@ -1,33 +1,4 @@
-/**
- * THE COST LADDER (product, 2026-12-04, Victor): one slider instead of a
- * model picker and Daily hours, for new free accounts in two A/Bs
- * (`cost_ladder_2026_12`'s ladder arm at limited access and full access in
- * country tier 3; web/src/server/free-session/cost-ladder.ts). Tiers 1 and 2
- * are on Daily hours since 2026-12-19 (product, James); only an admin's or
- * tester's view puts them on it. The slider's label is the
- * model. There are no hours: the account's raw provider cost today decides
- * which stops are open.
- *
- *   Low        the free models (Beam first), endless
- *   Efficient  DeepSeek V4.1 Flash Slow, low reasoning
- *   High       DeepSeek V4.1 Flash Slow, more reasoning
- *   Max        DeepSeek V4.1 Flash, max reasoning: a plan's, except in
- *              country tiers 1 and 2 until their first threshold
- *   Ultra      the same, with subagents: as Max
- *
- * A chat starts on Efficient while it is open (product, 2026-12-06, Victor:
- * not High), and High is the person's to choose. High closes at the group's
- * first threshold and Efficient at its second, until the day resets. Each
- * close is a rate-limit popover over the slider with the way to a plan.
- *
- * Shared by the server (which enforces it) and the clients (which only draw
- * what the catalog's `costLadder` block says).
- */
 
-import {
-  FREEBUFF_DEEPSEEK_V4_FLASH_FAST_MODEL_ID,
-  FREEBUFF_DEEPSEEK_V4_FLASH_MODEL_ID,
-} from './freebuff-model-ids'
 
 export const COST_LADDER_STOPS = [
   'low',
@@ -37,15 +8,15 @@ export const COST_LADDER_STOPS = [
   'max',
   'ultra',
 ] as const
-export type CostLadderStop = (typeof COST_LADDER_STOPS)[number]
+type CostLadderStop = (typeof COST_LADDER_STOPS)[number]
 
 /** Stops every free account can open. Max and Ultra are a plan's, except
  *  that free accounts in country tiers 1 and 2 have them until their first
  *  threshold (web's `COST_LADDER_THRESHOLDS`' `premiumUsd`). */
-export const COST_LADDER_FREE_STOPS = ['low', 'efficient', 'high'] as const
-export type CostLadderFreeStop = (typeof COST_LADDER_FREE_STOPS)[number]
+const COST_LADDER_FREE_STOPS = ['low', 'efficient', 'high'] as const
+type CostLadderFreeStop = (typeof COST_LADDER_FREE_STOPS)[number]
 
-export const COST_LADDER_STOP_COPY: Record<
+const COST_LADDER_STOP_COPY: Record<
   CostLadderStop,
   { label: string; tooltip: string }
 > = {
@@ -75,7 +46,7 @@ export const COST_LADDER_STOP_COPY: Record<
  * which names the stop; the completions route turns it into what the stop
  * runs (web's unified-ladder.ts), so a stop can change with no client release.
  */
-export const UNIFIED_LADDER_STOP_COPY: Record<
+const UNIFIED_LADDER_STOP_COPY: Record<
   CostLadderStop,
   { label: string; tooltip: string }
 > = {
@@ -88,84 +59,38 @@ export const UNIFIED_LADDER_STOP_COPY: Record<
 }
 
 /** The stops an account's slider draws, by its group. */
-export function unifiedLadderStops(
-  group: CostLadderGroup,
-): readonly CostLadderStop[] {
-  return group === 'tier1' || group === 'tier2'
-    ? ['instant', 'efficient', 'high', 'max', 'ultra']
-    : ['low', 'efficient', 'high', 'max', 'ultra']
-}
 
 /** The highest stop an account's plan opens. In tiers 1 and 2 any plan opens
  *  Ultra (product, 2026-12-21, Victor); elsewhere Premium opens Max and Ultra
  *  opens Ultra. An early-user plan opens what the plan it matches does
  *  (Starter as Premium, Plus and Pro as Ultra). With no plan, tiers 1 and 2
  *  have Max until half the day's usage, everyone else ends at High. */
-export function unifiedLadderPlanTop(
-  group: CostLadderGroup,
-  planTierId: string | null | undefined,
-): 'high' | 'max' | 'ultra' {
-  const tier12 = group === 'tier1' || group === 'tier2'
-  if (!planTierId) return tier12 ? 'max' : 'high'
-  if (tier12) return 'ultra'
-  return planTierId === 'premium' || planTierId === 'starter' ? 'max' : 'ultra'
-}
 
 /** The plans that open a stop past the free ones. */
 export const COST_LADDER_STOP_PLANS = ['premium', 'ultra'] as const
-export type CostLadderStopPlan = (typeof COST_LADDER_STOP_PLANS)[number]
+type CostLadderStopPlan = (typeof COST_LADDER_STOP_PLANS)[number]
 
 /** The paywall when another chat would run past the account's limit on chats
  *  at a time. "limit hit for today" and "chats at a time" are what the
  *  reliability classifier reads (freebuff/web's `reliability/queries.ts`). */
-export function unifiedLadderParallelText(
-  limit: number,
-  /** A larger plan is on sale to the account. */
-  upgrade = true,
-): string {
-  const more = upgrade ? ', or upgrade to run more' : ''
-  return limit === 1
-    ? `Rate limit hit for today. Run one chat at a time${more}.`
-    : `Low runs ${limit} chats at a time. Wait for one to finish${more}.`
-}
 
 /** The free chain behind Low. An account on the ladder is told "Low", never
  *  which free model answers (product, 2026-12-22, Victor). */
-export const COST_LADDER_FREE_MODEL_IDS = [
-  'fbc/muse-ember-1.1-free',
-  'fbc/beam-free',
-  'fbc/nemotron-3.5-lightning',
-  'fbc/glyph-cluster',
-] as const
 
 /** The ladder's own rows, by every id they answer to: Flash Slow (Efficient
  *  and High; `fbc/mimo-slow` is its legacy id) and the free chain (Low).
  *  They cost a ladder account no Freebucks. */
-export const COST_LADDER_PRICED_FREE: ReadonlySet<string> = new Set([
-  'fbc/deepseek-flash-slow',
-  'fbc/mimo-slow',
-  ...COST_LADDER_FREE_MODEL_IDS,
-])
 
 /** Max and Ultra's model, DeepSeek V4.1 Flash, by the ids a request names it
  *  with. It costs a ladder account no Freebucks either: the server runs it
  *  only inside the account's group's window for it (country tiers 1 and 2)
  *  and refuses it, or moves it to Efficient, everywhere else. */
-export const COST_LADDER_PREMIUM_PRICED_FREE: ReadonlySet<string> = new Set([
-  FREEBUFF_DEEPSEEK_V4_FLASH_MODEL_ID,
-  FREEBUFF_DEEPSEEK_V4_FLASH_FAST_MODEL_ID,
-  'fbc/deepseek-flash',
-])
 
 /** Whose thresholds apply: limited access, or full access by country tier. */
-export const COST_LADDER_GROUPS = ['limited', 'tier1', 'tier2', 'tier3'] as const
-export type CostLadderGroup = (typeof COST_LADDER_GROUPS)[number]
+const COST_LADDER_GROUPS = ['limited', 'tier1', 'tier2', 'tier3'] as const
+type CostLadderGroup = (typeof COST_LADDER_GROUPS)[number]
 
-export function isCostLadderGroup(value: unknown): value is CostLadderGroup {
-  return (COST_LADDER_GROUPS as readonly unknown[]).includes(value)
-}
-
-export function costLadderRank(stop: CostLadderStop): number {
+function costLadderRank(stop: CostLadderStop): number {
   return COST_LADDER_STOPS.indexOf(stop)
 }
 
@@ -230,30 +155,19 @@ export function costLadderPopoverText(
  *  - `dayEndsAt`: the day ends then instead of at Pacific midnight; after it,
  *    a new day starts at 0 and real use adds to it.
  */
-export const COST_LADDER_ADMIN_ARMS = [
+const COST_LADDER_ADMIN_ARMS = [
   'experiment',
   'unified',
   'control',
 ] as const
-export type CostLadderAdminArm = (typeof COST_LADDER_ADMIN_ARMS)[number]
+type CostLadderAdminArm = (typeof COST_LADDER_ADMIN_ARMS)[number]
 
 /** Whether an admin's view puts its account on the ladder. */
-export function costLadderAdminArmOnLadder(
-  arm: CostLadderAdminArm | null | undefined,
-): boolean {
-  return arm === 'unified'
-}
 
 /** A stored view's arm, or null for one this build does not know. The old
  *  ladder and its triple limits left testing on 2026-12-22 (product, Victor:
  *  "only test out this new system"), so a view saved on either is on the
  *  unified slider for the rest of its month. */
-export function asCostLadderAdminArm(value: unknown): CostLadderAdminArm | null {
-  if (value === 'ladder' || value === 'triple') return 'unified'
-  return (COST_LADDER_ADMIN_ARMS as readonly unknown[]).includes(value)
-    ? (value as CostLadderAdminArm)
-    : null
-}
 
 /**
  * The plan an admin's view shows the paywall as held (`plan`): `none`, a
@@ -263,7 +177,7 @@ export function asCostLadderAdminArm(value: unknown): CostLadderAdminArm | null 
  * checkout acts on the real account. On the `unified` slider it also decides
  * which stops are open; anywhere else it grants nothing.
  */
-export const COST_LADDER_ADMIN_PLANS = [
+const COST_LADDER_ADMIN_PLANS = [
   'none',
   'starter',
   'plus',
@@ -271,13 +185,9 @@ export const COST_LADDER_ADMIN_PLANS = [
   'premium',
   'ultra',
 ] as const
-export type CostLadderAdminPlan = (typeof COST_LADDER_ADMIN_PLANS)[number]
+type CostLadderAdminPlan = (typeof COST_LADDER_ADMIN_PLANS)[number]
 
-export function isCostLadderAdminPlan(value: unknown): value is CostLadderAdminPlan {
-  return (COST_LADDER_ADMIN_PLANS as readonly unknown[]).includes(value)
-}
-
-export interface CostLadderAdminView {
+interface CostLadderAdminView {
   arm: CostLadderAdminArm
   group: CostLadderGroup | null
   plan: CostLadderAdminPlan | null
@@ -291,4 +201,3 @@ export interface CostLadderAdminView {
 
 /** How long a view stands before it lapses by itself: Settings → Admin is a
  *  toggle the admin switches back, so a month, not a day. */
-export const COST_LADDER_ADMIN_VIEW_HOURS = 24 * 30

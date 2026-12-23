@@ -64,7 +64,7 @@ export type CustomToolCall = {
   input: Record<string, unknown>
 } & Omit<ToolCallPart, 'type'>
 
-export type ToolCallError = {
+type ToolCallError = {
   toolName?: string
   input: unknown
   error: string

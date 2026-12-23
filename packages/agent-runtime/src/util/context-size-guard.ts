@@ -21,7 +21,7 @@ function contextBudget(template: ContextPolicy): number {
 
 /** The most new user content may hold, in estimated tokens, unless the
  * model's context budget is smaller. */
-export const MAX_USER_CONTENT_TOKENS = 128_000
+const MAX_USER_CONTENT_TOKENS = 128_000
 
 /** `refused` is the content, which is never kept in history. */
 export class UserContentTooLargeError extends Error {

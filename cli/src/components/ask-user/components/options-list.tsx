@@ -14,7 +14,7 @@ import { CUSTOM_OPTION_INDEX, SYMBOLS } from '../constants'
 import type { AccordionAnswer } from './accordion-question'
 import type { AskUserQuestion } from '../../../types/store'
 
-export interface OptionsListProps {
+interface OptionsListProps {
   question: AskUserQuestion
   answer: AccordionAnswer | undefined
   optionIndent: number

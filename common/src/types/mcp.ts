@@ -1,6 +1,6 @@
 import { z } from 'zod/v4'
 
-export const mcpConfigStdioSchema = z.strictObject({
+const mcpConfigStdioSchema = z.strictObject({
   type: z.literal('stdio').default('stdio'),
   command: z.string(),
   args: z
@@ -10,7 +10,7 @@ export const mcpConfigStdioSchema = z.strictObject({
   env: z.record(z.string(), z.string()).default(() => ({})),
 })
 
-export const mcpConfigRemoteSchema = z.strictObject({
+const mcpConfigRemoteSchema = z.strictObject({
   type: z.enum(['http', 'sse']).default('http'),
   url: z.string(),
   params: z.record(z.string(), z.string()).default(() => ({})),

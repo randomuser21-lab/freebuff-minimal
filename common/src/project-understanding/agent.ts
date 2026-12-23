@@ -56,7 +56,7 @@ export const PROJECT_UNDERSTANDING_ANSWER_NOW =
   'Stop reading now. Call set_output with the complete profile from what you have already seen. Answer "unknown" (or [] for a list) for anything you have no evidence for.'
 
 /** The answer is one `set_output` call, and the model does not reason. */
-export const PROJECT_UNDERSTANDING_MAX_OUTPUT_TOKENS = 4_096
+const PROJECT_UNDERSTANDING_MAX_OUTPUT_TOKENS = 4_096
 
 /**
  * What the project-understanding agent's model (GPT-6 Luna) costs, in US

@@ -37,7 +37,6 @@ import type {
  * The Cloud worker's product UA on the offer route. `Freebuff-Cloud/<version>`;
  * a request bearing it is admitted as `web` only with a workspace token.
  */
-export const WEB_AGENTIC_PRODUCT_UA_PREFIX = 'Freebuff-Cloud/'
 
 const UUID =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
@@ -77,7 +76,6 @@ const FIT_NAME_PATTERN = fitBasenamePattern(SPONSORED_FIT_FILE_NAMES)
 /** More fit paths than this marks the listing incomplete. */
 const MAX_FIT_PATHS = 2_000
 /** Room for every section at its cap: the worker passes it as the exec output limit. */
-export const WEB_CAPABILITY_OUTPUT_LIMIT = 4_000_000
 
 /**
  * The one command the worker runs in the chat's worktree. Read-only: it
@@ -112,7 +110,7 @@ export const WEB_CAPABILITY_COMMAND = [
   'true',
 ].join('; ')
 
-export type WebWorktreeFacts = {
+type WebWorktreeFacts = {
   insideWorkTree: boolean
   head: string | null
   files: string[]
@@ -254,7 +252,7 @@ function framework(
 }
 
 /** The v1 `localCapability` the offer route's eligibility reads. */
-export type WebLocalCapability = {
+type WebLocalCapability = {
   schemaVersion: 1
   repoFullName: string
   framework: 'nextjs' | 'unsupported' | 'unknown'
@@ -265,7 +263,7 @@ export type WebLocalCapability = {
   workspaceId: string
 }
 
-export type WebCapability =
+type WebCapability =
   | {
       cloudCapability: CloudWorktreeCapability
       localCapability: WebLocalCapability

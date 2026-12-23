@@ -43,7 +43,7 @@ import { safeOpen } from '../utils/open-url'
 import type { CliSponsorColors } from '../ads/display-ads'
 import type { DisplaySponsor } from '@codebuff/common/ads/display-ads/served'
 
-export type DisplayAdSplashVariant = 'boxed' | 'line'
+type DisplayAdSplashVariant = 'boxed' | 'line'
 
 /** Rows below which the launch header gets the one-line variant. */
 export const SPLASH_BOXED_MIN_ROWS = 28
@@ -125,7 +125,7 @@ interface ViewProps {
   onHide: () => void
 }
 
-export function DisplayAdSplashBoxed({
+function DisplayAdSplashBoxed({
   sponsor,
   colors,
   width,
@@ -209,7 +209,7 @@ export function DisplayAdSplashBoxed({
   )
 }
 
-export function DisplayAdSplashLine({
+function DisplayAdSplashLine({
   sponsor,
   colors,
   width,

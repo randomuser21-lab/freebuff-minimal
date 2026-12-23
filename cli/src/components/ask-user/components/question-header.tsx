@@ -13,7 +13,7 @@ import { Button } from '../../button'
 // Overhead for the answer line: modal borders (~6) + marginLeft (3) + "↳ " (3) + quotes (2) + buffer (6)
 const ANSWER_LINE_OVERHEAD = 20
 
-export interface QuestionHeaderProps {
+interface QuestionHeaderProps {
   questionText: string
   questionPrefix: string
   isExpanded: boolean

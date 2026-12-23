@@ -1,6 +1,6 @@
 import type { AgentContentBlock } from '../types/chat'
 
-export interface StatusInfo {
+interface StatusInfo {
   indicator: string
   label: string
   color: string

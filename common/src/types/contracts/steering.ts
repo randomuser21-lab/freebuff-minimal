@@ -1,7 +1,7 @@
 import type { ImagePart, TextPart } from '../messages/content-part'
 
 /** A fresh user message delivered at a running agent's next step boundary. */
-export type SteeringMessage =
+type SteeringMessage =
   | string
   | { prompt: string; content?: Array<TextPart | ImagePart> }
 

@@ -27,7 +27,7 @@ import { adEngagementRegistry } from './use-ad-engagement'
 import { isUserActive } from '../utils/activity-tracker'
 
 /** No input for this long is away (the activity tracker's idle threshold). */
-export const AD_AWAY_IDLE_MS = 30_000
+const AD_AWAY_IDLE_MS = 30_000
 
 /** First-draw times kept; the oldest is forgotten past this. */
 const MAX_TRACKED = 500
@@ -87,10 +87,6 @@ export function noteAdDrawn(impUrl: string | undefined, now = Date.now()): void 
     }
   }
   shownAt.set(impUrl, now)
-}
-
-export function adShownAt(impUrl: string): number | undefined {
-  return shownAt.get(impUrl)
 }
 
 /**

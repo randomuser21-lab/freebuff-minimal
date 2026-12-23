@@ -1,10 +1,5 @@
 import { FREEBUFF_RETIRED_MODEL_IDS as CATALOG_RETIRED_MODEL_IDS } from './freebuff-model-retirement-schedule'
-import {
-  addDaysToYmd,
-  getUtcForZonedTime,
-  getZonedParts,
-  type ZonedDateParts,
-} from '../util/zoned-time'
+import { addDaysToYmd, getUtcForZonedTime, getZonedParts } from '../util/zoned-time';
 import {
   deepSeekExpensiveWindowEndsAt,
   FALLBACK_WINDOW_TIME_ZONE,
@@ -202,7 +197,7 @@ export const FREEBUFF_GEMINI_PRO_MODEL_ID = 'google/gemini-3.1-pro-preview'
 /** Legacy wire id emitted by older freebuff.com/chat deployments. The shared
  *  completions API keeps accepting it, but routes it to DeepSeek direct. New
  *  chat code must use FREEBUFF_DEEPSEEK_V4_FLASH_MODEL_ID instead. */
-export const FREEBUFF_DEEPSEEK_V4_FLASH_FIREWORKS_MODEL_ID =
+const FREEBUFF_DEEPSEEK_V4_FLASH_FIREWORKS_MODEL_ID =
   'fireworks/deepseek-v4-flash'
 // HY3 IS GONE, on every surface and every route (removed 2026-08-07). It left
 // Freebuff on 2026-08-04 but its wire ids lived on for paid/BYOK callers via
@@ -324,7 +319,7 @@ export const FREEBUFF_GLM_V53_FLASH_MODEL_ID = 'z-ai/glm-5.3-flash'
  * emptied order on GLM_V53_FLASH_OPENROUTER_UPSTREAM_ORDER, which is what
  * stopped all three being funnelled into whichever one was listed first.
  */
-export const FREEBUFF_GLM_V53_FLASH_MAX_PRICE = {
+const FREEBUFF_GLM_V53_FLASH_MAX_PRICE = {
   prompt: 0.14,
   completion: 0.45,
 } as const
@@ -475,7 +470,7 @@ export const FREEBUFF_GPT_61_SOL_MODEL_ID = 'openai/gpt-6.1-sol'
  * doubles this row's bill; it is there so a flex capacity refusal is not a
  * dead turn.
  */
-export const FREEBUFF_GPT_61_SOL_UPSTREAM_ORDER = [
+const FREEBUFF_GPT_61_SOL_UPSTREAM_ORDER = [
   'openai/flex',
   'openai',
 ] as const
@@ -484,10 +479,7 @@ export const FREEBUFF_GPT_61_SOL_UPSTREAM_ORDER = [
  * Azure US ($2.20/$11), which stay reachable, and below OpenAI's `fast` tier
  * ($4/$20), which is the band this fences out.
  */
-export const FREEBUFF_GPT_61_SOL_MAX_PRICE = {
-  prompt: 2.5,
-  completion: 12.5,
-} as const
+
 /** Reasoning effort a GPT-6.1 Sol turn runs at unless the user picks one.
  *  `medium`, not Luna's `high`: reasoning bills as output at $5/M here, and
  *  the row's cost measurement was taken at the model's default. */
@@ -514,34 +506,22 @@ export const FREEBUFF_GPT_61_TERRA_MODEL_ID = 'openai/gpt-6.1-terra'
  * Sol's arrangement (FREEBUFF_GPT_61_SOL_UPSTREAM_ORDER). Standard is 2x flex
  * on every term, so a sustained rise in its share doubles this row's bill.
  */
-export const FREEBUFF_GPT_61_TERRA_UPSTREAM_ORDER = [
-  'openai/flex',
-  'openai',
-] as const
+
 /**
  * Price ceiling for GPT-6.1 Terra, USD per million: above standard ($1/$5),
  * which stays reachable, and below OpenAI's `fast` tier ($2/$10), which is the
  * band this fences out. Strictly above list: a ceiling equal to list 404s.
  */
-export const FREEBUFF_GPT_61_TERRA_MAX_PRICE = {
-  prompt: 1.25,
-  completion: 6.25,
-} as const
+
 /**
  * GPT-6.1 Terra on OpenAI's `fast` tier ($2/$10 per M, OpenRouter's
  * `openai/fast` endpoint, read 2026-11-14): the first-thread A/B's one chat
  * (web/src/server/free-session/first-thread-model-experiment.ts). Standard
  * behind it, so a fast-tier capacity refusal is a slower turn, not a dead one.
  */
-export const FREEBUFF_GPT_61_TERRA_FAST_UPSTREAM_ORDER = [
-  'openai/fast',
-  'openai',
-] as const
+
 /** Its ceiling: strictly above the fast card, so it admits `openai/fast`. */
-export const FREEBUFF_GPT_61_TERRA_FAST_MAX_PRICE = {
-  prompt: 2.5,
-  completion: 12.5,
-} as const
+
 /** Reasoning effort a GPT-6.1 Terra turn runs at unless the user picks one:
  *  `medium`, as on Sol, because reasoning bills as output. */
 export const FREEBUFF_GPT_61_TERRA_REASONING_EFFORT = 'medium' as const
@@ -573,7 +553,7 @@ export const FREEBUFF_GEMINI_4_ARGON_MODEL_ID = 'google/gemini-4-argon'
  * cannot serve now goes to DeepSeek V4.1 Flash
  * (web/src/llm-api/one-provider-then-deepseek.ts).
  */
-export const FREEBUFF_GEMINI_4_ARGON_UPSTREAM_ORDER = [
+const FREEBUFF_GEMINI_4_ARGON_UPSTREAM_ORDER = [
   'google-ai-studio/flex',
 ] as const
 /**
@@ -582,10 +562,7 @@ export const FREEBUFF_GEMINI_4_ARGON_UPSTREAM_ORDER = [
  * the band this fences out. Strictly above list: a ceiling equal to list
  * 404s (FREEBUFF_GEMINI_38_FLASH_MAX_PRICE).
  */
-export const FREEBUFF_GEMINI_4_ARGON_MAX_PRICE = {
-  prompt: 2.5,
-  completion: 12.5,
-} as const
+
 /** Reasoning effort a Gemini 4 Argon turn runs at unless the user picks one:
  *  `medium`, as on Sol, because reasoning bills as output at $5/M. */
 export const FREEBUFF_GEMINI_4_ARGON_REASONING_EFFORT = 'medium' as const
@@ -605,14 +582,12 @@ export const FREEBUFF_GEMINI_4_ARGON_REASONING_EFFORT = 'medium' as const
  *  decision (freebuff-solar-promo.ts). */
 /** Upstage's requested non-ZDR route for debugging. Pair with
  *  `allow_fallbacks: false` in applyOpenRouterProviderRouting. */
-export const SOLAR_PRO_4_OPENROUTER_ENDPOINT = 'upstage'
 
 /** OpenRouter's slug for Solar Mini 4.5, which replaced Solar Mini 4 behind
  *  `upstage/solar-mini4` on 2026-12-03. The catalog id stays
  *  FREEBUFF_SOLAR_MINI_4_MODEL_ID (saved picks, agents and shipped clients
  *  key on it); the request to OpenRouter, and so the usage it reports, name
  *  this slug. */
-export const SOLAR_MINI_4_5_OPENROUTER_MODEL = 'upstage/solar-mini-4-5'
 
 /**
  * Gemini 3.8 Flash (Google), served through OpenRouter. The id is OpenRouter's
@@ -703,7 +678,7 @@ export const FREEBUFF_GEMINI_38_FLASH_MODEL_ID = 'google/gemini-3.8-flash'
  * than serving above the ceiling, and the fix for that 404 is never to raise
  * this number.
  */
-export const FREEBUFF_GEMINI_38_FLASH_MAX_PRICE = {
+const FREEBUFF_GEMINI_38_FLASH_MAX_PRICE = {
   prompt: 0.8,
   completion: 4.0,
 } as const
@@ -896,15 +871,12 @@ export const FREEBUFF_MUSE_SPARK_MODEL_IDS = [
  * direct lane is unavailable every pick would otherwise go to the DeepSeek
  * fallback.
  */
-export const MUSE_SPARK_OPENROUTER_UPSTREAM_ORDER = ['meta'] as const
+
 /** Strictly ABOVE the $0.10/$0.20 card on both terms — a ceiling equal to
  *  list 404s every request (measured on GPT-5.6 Luna, see
  *  FREEBUFF_GPT_5_6_LUNA_MAX_PRICE) — and far below Standard Muse Spark's
  *  $1.25/$4.25, the band a mislabelled or repriced host would sit in. */
-export const MUSE_SPARK_OPENROUTER_MAX_PRICE = {
-  prompt: 0.15,
-  completion: 0.3,
-} as const
+
 /**
  * Reasoning effort sent with every Muse Spark request.
  *
@@ -1037,7 +1009,7 @@ export const FREEBUFF_SPACE_BUNNY_ALPHA_MODEL_ID = 'stealth/space-bunny-alpha'
  * loud 404 before the first billed token rather than an invoice. The row is
  * metered by its Freebucks price, not by what the host charges.
  */
-export const FREEBUFF_SPACE_BUNNY_ALPHA_MAX_PRICE = {
+const FREEBUFF_SPACE_BUNNY_ALPHA_MAX_PRICE = {
   prompt: 0,
   completion: 0,
 } as const
@@ -1058,7 +1030,7 @@ export const EFFORTS_THROUGH_XHIGH = [
   'xhigh',
 ] as const
 /** Through `xhigh` with no `max` — GPT-6 Luna's ladder since 2026-09-29. */
-export const EFFORTS_LOW_THROUGH_XHIGH = [
+const EFFORTS_LOW_THROUGH_XHIGH = [
   'low',
   'medium',
   'high',
@@ -1067,7 +1039,7 @@ export const EFFORTS_LOW_THROUGH_XHIGH = [
 /** One rung: the row runs at `high` and nothing else (Gemini 3.8 Flash since
  *  2026-09-29). A ladder rather than no ladder so the server's clamp holds it
  *  there against any effort a client or agent sends. */
-export const EFFORTS_HIGH_ONLY = ['high'] as const
+const EFFORTS_HIGH_ONLY = ['high'] as const
 export const EFFORTS_THROUGH_MAX = [
   'low',
   'medium',
@@ -1201,7 +1173,6 @@ const GLM_V53_FLASH_REASONING_EFFORTS = ['low', 'high'] as const
  * matching, rate limits degrade to plain errors with no queue and no notice,
  * which is exactly the failure this constant exists to make greppable.
  */
-export const MUSE_SPARK_RATE_LIMITED_ERROR_CODE = 'muse_spark_rate_limited'
 
 /**
  * Where a rate-limited Muse Spark request goes instead of waiting.
@@ -1285,13 +1256,13 @@ export const FREEBUFF_ENABLE_FAST_MODE_IN_UI = true
  *  Web picker all leave the row out, while client builds keep it compiled in
  *  (FREEBUFF_ENABLE_FAST_MODE_IN_UI) and admission still accepts the id at
  *  full access. Takes effect when web and freebuff-web deploy. */
-export const FREEBUFF_SERVE_FAST_MODE = true
+
 /** UI-only rollout switch for the streak indicator in the waiting room. */
-export const FREEBUFF_ENABLE_STREAK_IN_UI = true
+
 /** Local/debug switch: force the localhost free-mode country bypass into
  *  limited access so the limited Freebuff UX can be exercised without an env
  *  var. */
-export const FREEBUFF_FORCE_LIMITED_MODE = false
+
 /**
  * Base premium sessions per Pacific day, before anything is earned.
  *
@@ -1311,7 +1282,7 @@ export const FREEBUFF_FORCE_LIMITED_MODE = false
 // a reduced base is the pure takeaway the switch below was built to prevent.
 // Moot for a metered account (Freebucks is the meter and these pools are not
 // consulted), so this is the rollback-safety value, not a live limit.
-export const FREEBUFF_PREMIUM_SESSION_LIMIT = 5
+
 /**
  * Limited-region base sessions per Pacific day.
  *
@@ -1321,7 +1292,6 @@ export const FREEBUFF_PREMIUM_SESSION_LIMIT = 5
  * the one thing those users have is not what the premium retune (5 → 4) was
  * for. See `docs/freebuff-trust-levels.md`. Levels still take it to 7.
  */
-export const FREEBUFF_LIMITED_SESSION_LIMIT = 6
 
 /**
  * There is no standard-model session limit, on any surface.
@@ -1345,7 +1315,7 @@ export const FREEBUFF_LIMITED_SESSION_LIMIT = 6
  * and the limited region. See `docs/freebuff-levels.md` (retired).
  */
 export const FREEBUFF_PREMIUM_SESSION_RESET_TIMEZONE = 'America/Los_Angeles'
-export const FREEBUFF_PREMIUM_SESSION_PERIOD = 'pacific_day'
+
 /** The earned-reward session pool — referrals, streak bonus, operator grants
  *  and the bounty bank, all in one balance. Distinct from the shared premium
  *  daily pool: it resets daily (Pacific; weekly until 2026-07-29) and its
@@ -1357,8 +1327,7 @@ export const FREEBUFF_PREMIUM_SESSION_PERIOD = 'pacific_day'
  *  a reward model at LIMITED access from 2026-08-31 until 2026-11-06, when
  *  rewards became Freebucks (hours) alone and that limited-tier pool was
  *  removed. */
-export const FREEBUFF_REWARD_SESSION_RESET_TIMEZONE =
-  FREEBUFF_PREMIUM_SESSION_RESET_TIMEZONE
+
 /**
  * Hard ceiling on EARNED reward sessions per user per day, applied to the WHOLE
  * pool — referrals, streak bonus, operator grants and bounty bank together.
@@ -1404,10 +1373,6 @@ export const FREEBUFF_REWARD_REFERRAL_ENABLED = true
 /** Reward sessions are exactly one hour of wall-clock time, regardless of the
  *  global free-session length, so the "1 hour per referral per day" promise is
  *  exact. */
-export const FREEBUFF_REWARD_SESSION_LENGTH_MS = 60 * 60 * 1000
-export const FREEBUFF_LIMITED_SESSION_RESET_TIMEZONE =
-  FREEBUFF_PREMIUM_SESSION_RESET_TIMEZONE
-export const FREEBUFF_LIMITED_SESSION_PERIOD = FREEBUFF_PREMIUM_SESSION_PERIOD
 
 /**
  * Streak rewards. Once a user reaches a `FREEBUFF_STREAK_REWARD_INTERVAL_DAYS`
@@ -1453,7 +1418,6 @@ export const FREEBUFF_USAGE_MAP_DAYS = 365
 /** Lookback for the hub's token and message totals, which are aggregated from
  *  `message` on demand. Days rather than months on purpose: that table's cost
  *  scales with how much the account sent, not with the calendar. */
-export const FREEBUFF_RECENT_TOKENS_DAYS = 7
 
 /** Which session pool a streak bonus credit applies to. `premium` and `limited`
  *  are the daily pools (full vs limited access); `glm` is the weekly GLM 5.2
@@ -1461,9 +1425,6 @@ export const FREEBUFF_RECENT_TOKENS_DAYS = 7
 export type FreebuffStreakRewardPool = 'premium' | 'limited' | 'glm'
 /** Deprecated wire compatibility field. Session usage now resets at midnight
  *  Pacific time rather than using a rolling hourly window. */
-export const FREEBUFF_PREMIUM_SESSION_WINDOW_HOURS = 24
-export const FREEBUFF_LIMITED_SESSION_WINDOW_HOURS =
-  FREEBUFF_PREMIUM_SESSION_WINDOW_HOURS
 
 const FREEBUFF_EASTERN_TIMEZONE = 'America/New_York'
 const FREEBUFF_PACIFIC_TIMEZONE = 'America/Los_Angeles'
@@ -1491,7 +1452,7 @@ interface LocalTimeFormatOptions {
  *  bound model, and no row can be bound to a paused model, so the entry is
  *  inert — and it means the thinker comes back with Pro in one edit instead of
  *  being forgotten. */
-export const FREEBUFF_GEMINI_THINKER_PARENT_MODELS = new Set<string>([
+const FREEBUFF_GEMINI_THINKER_PARENT_MODELS = new Set<string>([
   FREEBUFF_DEEPSEEK_V4_PRO_MODEL_ID,
   FREEBUFF_MINIMAX_M3_MODEL_ID,
   FREEBUFF_GPT_5_6_LUNA_MODEL_ID,
@@ -2617,8 +2578,6 @@ export const FREEBUFF_LEAVING_SOON = {
 } as const
 
 /** The tooltip on every "Price change" badge (2026-10-21, product). */
-export const FREEBUFF_PRICE_CHANGE_TOOLTIP =
-  'This model’s price will change soon to reflect what our provider charges (out of our control).'
 
 const GPT_6_LUNA_MODEL = {
   id: FREEBUFF_GPT_6_LUNA_MODEL_ID,
@@ -3405,27 +3364,12 @@ export const FREEBUFF_PREMIUM_MODEL_IDS = Object.freeze(
 /**
  * The catalog's human-facing name for `model`, or the raw id when it has none.
  */
-export function freebuffModelLabel(model: string): string {
-  return (
-    SUPPORTED_FREEBUFF_MODELS.find((m) => m.id === model)?.displayName ?? model
-  )
-}
 
 /**
  * Whether the catalog marks `model` experimental. Derived from the catalog
  * rather than a second list, so a row that stops being experimental stops
  * saying so everywhere at once.
  */
-export function isFreebuffExperimentalModel(
-  model: string | null | undefined,
-): boolean {
-  if (!model) return false
-  const row = SUPPORTED_FREEBUFF_MODELS.find((m) => m.id === model)
-  // `in` rather than a property read: the catalog is a union of `as const`
-  // literals and only some carry the optional flag, so a direct access does not
-  // typecheck against the members that omit it.
-  return row !== undefined && 'experimental' in row && row.experimental === true
-}
 
 /**
  * Models free mode no longer runs, but still RECOGNISES.
@@ -3618,45 +3562,26 @@ export function freebuffWithdrawnModelAvailabilityLabel(): string {
  * What a client that understands `updateRequired` says: the model is fine,
  * the build is not, and updating costs nothing extra.
  */
-export function freebuffUpdateRequiredModelMessage(id: string): string {
-  const model = SUPPORTED_FREEBUFF_MODELS.find((m) => m.id === id)
-  const name = model?.displayName ?? id
-  return `Update Freebuff Desktop to keep using ${name}. This version can't resume your purchased time — the model itself is fine, and updating won't charge you again.`
-}
 
 /** The same fact shaped to sit inside "<model> isn't available right now (…)",
  *  which is the only sentence a binary that predates `updateRequired` can
  *  build. Scopes the unavailability to the client version, so the reader is
  *  not told the model is down. */
-export function freebuffUpdateRequiredAvailabilityLabel(): string {
-  return 'only on this version of Freebuff Desktop — update it to resume your purchased time without another charge'
-}
 
 /**
  * What a client that understands `purchasesPaused` says: purchased Desktop
  * sessions are paused, the model is fine, and nothing about the user's build
  * or pick needs changing.
  */
-export function freebuffPurchasesPausedModelMessage(id: string): string {
-  const model = SUPPORTED_FREEBUFF_MODELS.find((m) => m.id === id)
-  const name = model?.displayName ?? id
-  return `Purchased Desktop sessions are paused right now, so a new one for ${name} can't be started yet — the model itself is fine. Try again shortly.`
-}
 
 /** The same fact shaped to sit inside "<model> isn't available right now (…)",
  *  which is the only sentence a binary that predates `purchasesPaused` can
  *  build. Scopes the unavailability to purchased sessions, so the reader is
  *  not told the model is down. */
-export function freebuffPurchasesPausedAvailabilityLabel(): string {
-  return 'purchased sessions are paused right now — the model itself is fine; try again shortly'
-}
 
 /** A running chat's next hour, refused rather than bought on a pricier model
  *  than the one the chat was running on (the limited-tier coercion). Rendered
  *  inside "<model> isn't available right now (…)". */
-export function freebuffContinuationModelUnavailableLabel(): string {
-  return 'not at your current access, and this chat was not moved to a pricier model for you — pick a model to keep working'
-}
 
 /**
  * Models we no longer serve on Freebuff's own agents, with no compatibility
@@ -3742,7 +3667,7 @@ export const FREEBUFF_LIMITED_OFFER_MODEL_IDS = [
   FREEBUFF_FABLE_5_1_MODEL_ID,
 ] as const
 
-export type FreebuffLimitedOfferModelId =
+type FreebuffLimitedOfferModelId =
   (typeof FREEBUFF_LIMITED_OFFER_MODEL_IDS)[number]
 
 /** Suffix-tolerant like the other model predicates, so a dated provider
@@ -3759,7 +3684,6 @@ export function isFreebuffLimitedOfferModelId(
 /** One admission per user for the entire campaign; early ends do not refund it. */
 export const FREEBUFF_LIMITED_OFFER_SESSION_LIMIT = 1
 /** Hard ceiling for the Fable 5.1 trace campaign, even if an env value is larger. */
-export const FREEBUFF_LIMITED_OFFER_MAX_SESSIONS = 500
 
 /** Freebuff Web-only picker/support set: the CLI/Desktop catalog plus the
  *  earned GLM 5.2 row. */
@@ -3881,7 +3805,7 @@ export const FREEBUFF_STANDARD_MODEL_IDS = Object.freeze(
  *  (CLI, desktop) agree on the exact strings instead of redefining literals. */
 export const FREEBUFF_INSTANCE_HEADER = 'x-freebuff-instance-id'
 /** Reuse this exact live single-session instance; never buy or take over. */
-export const FREEBUFF_REUSE_INSTANCE_HEADER = 'x-freebuff-reuse-instance-id'
+
 export const FREEBUFF_MODEL_HEADER = 'x-freebuff-model'
 /** Marks a POST to the dedicated `/admission` route, which refuses one
  *  without it (older servers also read a wallet ceiling from its value; send
@@ -3891,16 +3815,16 @@ export const FREEBUFF_WALLET_SPEND_LIMIT_HEADER =
 /** Dedicated routes fail closed on servers predating these guarantees. */
 export const FREEBUFF_SESSION_ADMISSION_PATH =
   '/api/v1/freebuff/session/admission'
-export const FREEBUFF_SESSION_REUSE_PATH = '/api/v1/freebuff/session/reuse'
+
 export const FREEBUFF_SESSION_UNSUPPORTED_MESSAGE =
   'This server cannot safely start or resume your session yet. Reload or update Freebuff and try again shortly. No purchase was made.'
 /** Server-to-server header; honoured only from the Freebuff Web service account. */
 export const FREEBUFF_ACTING_USER_HEADER = 'x-freebuff-acting-user-id'
 /** Server-to-server header; honoured only from the Freebuff Web service account. */
-export const FREEBUFF_PRIVILEGED_USER_HEADER = 'x-freebuff-privileged-user'
+
 /** Server-to-server header, sent only by the Freebuff Web admin proxy after
  *  `checkGodAuth` passed; honoured only from the Freebuff Web service account. */
-export const FREEBUFF_GOD_USER_HEADER = 'x-freebuff-god-user'
+
 /**
  * The house-ad click id (`bfcid`) lifted out of its first-party freebuff.com
  * cookie and carried to the Stripe checkout route on codebuff.com, which
@@ -3912,10 +3836,10 @@ export const FREEBUFF_GOD_USER_HEADER = 'x-freebuff-god-user'
  * yields `400 invalid_click_id` and a stolen one can only credit the campaign
  * that already earned the click.
  */
-export const FREEBUFF_AD_CLICK_ID_HEADER = 'x-freebuff-bfcid'
+
 /** The first-party cookie the hosted conversion tag banks a click id in. Same
  *  name the tag itself writes; read server-side at checkout. */
-export const FREEBUFF_AD_CLICK_ID_COOKIE = 'bfcid'
+
 /** Trusted Freebuff Web/Cloud session-proxy hint: also resolve the GLM referral
  * pool, which costs a query of its own. Set by the surfaces that render a GLM
  * row. The name is historical — every other pool is now sent unconditionally —
@@ -3938,7 +3862,7 @@ export const FREEBUFF_HEARTBEAT_HEADER = 'x-freebuff-heartbeat'
 /** How often a beating client re-beats. The server's liveness TTL is a multiple
  *  of this (several missed beats), so a brief network blip never costs a live
  *  tab its slot. */
-export const FREEBUFF_SESSION_HEARTBEAT_INTERVAL_MS = 45_000
+
 /** Set on POST /session to the instance id of the single-slot holder the caller
  *  was just told about, meaning "end that tab's session and give me the slot"
  *  (Desktop's "Use it here"). Liveness covers a holder that stopped beating, but
@@ -3954,13 +3878,12 @@ export const FREEBUFF_TAKEOVER_INSTANCE_HEADER =
 /** `1` on the workspace's admission for a Cloud run (not on the user's
  *  computer, not sponsored): past a limited account's daily Cloud hours the
  *  admission refuses before it buys an hour that no run could use. */
-export const FREEBUFF_CLOUD_RUN_HEADER = 'x-freebuff-cloud-run'
+
 /** Drain window after a session's `expires_at`: the gate still serves an
  *  in-flight agent run, but no new prompt should start. Shared because the
  *  client has to know it too — a tab keeps beating until its row is past this,
  *  which is what lets the server tell a run that is finishing from a tab that
  *  died. Server-side accessor: `getSessionGraceMs()`. */
-export const FREEBUFF_SESSION_GRACE_MS = 30 * 60 * 1000
 
 /** How long a Desktop tab may hold its session with nothing running before the
  *  app gives the slot back.
@@ -3984,7 +3907,7 @@ export const FREEBUFF_SESSION_GRACE_MS = 30 * 60 * 1000
  *  prompt. Only a turn keeps the clock alive — scrolling and typing are
  *  invisible to the server half — so it is deliberately several times longer
  *  than it would need to be if it could see the user. */
-export const FREEBUFF_WEB_MULTIMODAL_MODEL_IDS = Object.freeze(
+const FREEBUFF_WEB_MULTIMODAL_MODEL_IDS = Object.freeze(
   FREEBUFF_WEB_ALL_MODELS.filter((model) => model.multimodal).map(
     (model) => model.id,
   ),
@@ -4020,10 +3943,10 @@ export const FREEBUFF_TRACED_MODEL_IDS = SUPPORTED_FREEBUFF_MODELS.filter(
     !FREEBUFF_UNTRACED_TRAINING_MODEL_IDS.some((id) => id === model.id),
 ).map((model) => model.id)
 
-export type FreebuffModelId = (typeof FREEBUFF_MODELS)[number]['id']
-export type SupportedFreebuffModelId =
+type FreebuffModelId = (typeof FREEBUFF_MODELS)[number]['id']
+type SupportedFreebuffModelId =
   (typeof SUPPORTED_FREEBUFF_MODELS)[number]['id']
-export type FreebuffWebModelId = (typeof FREEBUFF_WEB_ALL_MODELS)[number]['id']
+type FreebuffWebModelId = (typeof FREEBUFF_WEB_ALL_MODELS)[number]['id']
 
 /** A new CLI user's selection until a session response moves it to Balanced,
  *  and the model the picker's "RECOMMENDED" hero opens on, and Desktop's
@@ -4288,7 +4211,7 @@ export const LIMITED_FREEBUFF_MODEL_MISMATCH_MESSAGE = `Limited free access is o
 /** Access tier carried in the Freebuff Web Convex JWT. Extends the CLI tier
  *  with 'blocked': the app still loads, but every agent send is rejected
  *  server-side. */
-export type FreebuffWebAccessTier = FreebuffAccessTier | 'blocked'
+type FreebuffWebAccessTier = FreebuffAccessTier | 'blocked'
 
 /** How many of a user's projects may have an agent RUNNING at the same time on
  *  Freebuff Web/Cloud. Past the cap the take-over prompt appears, and taking
@@ -4309,7 +4232,6 @@ export type FreebuffWebAccessTier = FreebuffAccessTier | 'blocked'
  *  Everything else is already cap-agnostic: rows are per (user, project) and
  *  only `agent_running` ones count, so opening or reading a second project is
  *  free at any cap — that part shipped 2026-08-12. */
-export const FREEBUFF_MAX_CONCURRENT_PROJECTS = 1
 
 /** Backstop on project creation for outer-region (limited-tier) Freebuff
  *  Web users. A project the user still has consumes one slot — creations that
@@ -4331,7 +4253,7 @@ export const FREEBUFF_MAX_CONCURRENT_PROJECTS = 1
  *  freebuff-models.knowledge.md)
  *
  *  Override per deployment with FREEBUFF_WEB_PROJECT_DAILY_LIMIT. */
-export const FREEBUFF_WEB_PROJECT_DAILY_LIMIT = 5
+const FREEBUFF_WEB_PROJECT_DAILY_LIMIT = 5
 
 /** How many of a user's sandboxes may be running at once. A sandbox counts as
  *  open while its project has an agent run in flight or has proven presence
@@ -4342,13 +4264,12 @@ export const FREEBUFF_WEB_PROJECT_DAILY_LIMIT = 5
  *  growing.
  *
  *  Override per deployment with FREEBUFF_WEB_MAX_OPEN_SANDBOXES. */
-export const FREEBUFF_WEB_MAX_OPEN_SANDBOXES = 2
+const FREEBUFF_WEB_MAX_OPEN_SANDBOXES = 2
 
 /** Per-day cap on blank ("plan a custom stack") Cloud projects, which unlike
  *  connect-repo need no GitHub App install and each boot a full-size VM. Same
  *  backstop role — and the same rollback exemption — as the web limit above.
  *  Resets at midnight Pacific time. */
-export const FREEBUFF_CLOUD_BLANK_PROJECT_DAILY_LIMIT = 10
 
 /** Per-project ceiling on custom-stack planner turns.
  *
@@ -4364,7 +4285,6 @@ export const FREEBUFF_CLOUD_BLANK_PROJECT_DAILY_LIMIT = 10
  * Only planning turns count. "Start building" is a separate mutation, so a user
  * who exhausts the cap with a finished plan can still build — they just cannot
  * keep chatting. */
-export const FREEBUFF_CLOUD_PLANNER_TURN_LIMIT = 12
 
 /**
  * Models available to limited-region Freebuff Web users.
@@ -4492,17 +4412,6 @@ export const FREEBUFF_US_OR_PAID_MODEL_IDS: readonly string[] = Object.freeze([
   FREEBUFF_GPT_61_SOL_MODEL_ID,
   FREEBUFF_GEMINI_4_ARGON_MODEL_ID,
 ])
-
-export function isFreebuffUsOrPaidModelId(
-  id: string | null | undefined,
-): boolean {
-  return (
-    !!id &&
-    FREEBUFF_US_OR_PAID_MODEL_IDS.some((gated) =>
-      freebuffModelIdMatches(id, gated),
-    )
-  )
-}
 
 export function isFreebuffProOnlyEverySurfaceModelId(
   id: string | null | undefined,
@@ -4871,7 +4780,7 @@ export const FREEBUFF_PLAN_METERED_CATALOG_MODEL_IDS: readonly string[] =
  * them has to agree on the same set of ids or a subscriber sees a row they
  * cannot start, or starts a session that silently runs a different model.
  */
-export function isFreebuffSubscriptionModelIdForAccessTier(
+function isFreebuffSubscriptionModelIdForAccessTier(
   model: string | null | undefined,
 ): boolean {
   if (!model) return false
@@ -4906,7 +4815,7 @@ export function isFreebuffWebGodOnlyModelId(
   return FREEBUFF_WEB_GOD_ONLY_MODEL_IDS.some((modelId) => modelId === id)
 }
 
-export function resolveFreebuffModel(
+function resolveFreebuffModel(
   id: string | null | undefined,
 ): FreebuffModelId {
   return isFreebuffModelId(id) ? id : FALLBACK_FREEBUFF_MODEL_ID
@@ -5035,7 +4944,7 @@ export function freebuffModelIdMatches(
 /** Whether the requested model is Gemini Pro, tolerating the dated snapshot
  *  suffix. Use this instead of `=== FREEBUFF_GEMINI_PRO_MODEL_ID` so a caller
  *  can't dodge a Gemini gate by sending the dated id. */
-export function isFreebuffGeminiProModelId(
+function isFreebuffGeminiProModelId(
   id: string | null | undefined,
 ): boolean {
   return freebuffModelIdMatches(id, FREEBUFF_GEMINI_PRO_MODEL_ID)
@@ -5073,12 +4982,6 @@ export function isMuseSparkModelId(id: string | null | undefined): boolean {
   )
 }
 
-export function isFreebuffSessionPremiumModelId(
-  id: string | null | undefined,
-): boolean {
-  return isFreebuffWebPremiumModelId(id)
-}
-
 /** Whether the requested model is GLM 5.3 Flash, tolerating the dated snapshot
  *  suffix. Used by the OpenRouter layer to apply this row's price ceiling, so a
  *  dated variant cannot dodge it.
@@ -5102,7 +5005,7 @@ export function isFreebuffGlmV53FlashModelId(
  *  `google/gemini`: Pro is a subagent-only route with its own agent binding,
  *  this is an ordinary picker row, and a shared predicate would either put Pro
  *  in the picker or refuse this row to every agent that is not a thinker. */
-export function isFreebuffGemini38FlashModelId(
+function isFreebuffGemini38FlashModelId(
   id: string | null | undefined,
 ): boolean {
   return freebuffModelIdMatches(id, FREEBUFF_GEMINI_38_FLASH_MODEL_ID)
@@ -5111,11 +5014,6 @@ export function isFreebuffGemini38FlashModelId(
 /** Whether the requested model is Gemini 4 Argon, tolerating a dated
  *  snapshot. Never prefix-matched on `google/gemini` (see
  *  isFreebuffGemini38FlashModelId). */
-export function isFreebuffGemini4ArgonModelId(
-  id: string | null | undefined,
-): boolean {
-  return freebuffModelIdMatches(id, FREEBUFF_GEMINI_4_ARGON_MODEL_ID)
-}
 
 /** Whether the requested model is GPT-5.6 Luna, tolerating the dated snapshot
  *  suffix. Used by the OpenRouter layer to apply Luna's pinned routing and
@@ -5135,21 +5033,9 @@ export function isFreebuffGpt56LunaModelId(
  *  which cannot serve a gpt-6 slug at all, so one shared predicate would send
  *  this row to a lane that 404s it. */
 /** Whether the requested model is GPT-6.1 Sol, tolerating a dated snapshot. */
-export function isFreebuffGpt61SolModelId(
-  id: string | null | undefined,
-): boolean {
-  if (!id) return false
-  return freebuffModelIdMatches(id, FREEBUFF_GPT_61_SOL_MODEL_ID)
-}
 
 /** Whether the requested model is GPT-6.1 Terra, tolerating a dated
  *  snapshot. */
-export function isFreebuffGpt61TerraModelId(
-  id: string | null | undefined,
-): boolean {
-  if (!id) return false
-  return freebuffModelIdMatches(id, FREEBUFF_GPT_61_TERRA_MODEL_ID)
-}
 
 export function isFreebuffGpt6LunaModelId(
   id: string | null | undefined,
@@ -5201,11 +5087,6 @@ export function isFreebuffOxAlphaModelId(
 /** Whether `id` names Space Bunny Alpha, including any dated build of it —
  *  the OpenRouter lane's zero-price fence keys off this, for the reason given
  *  on isFreebuffOxAlphaModelId. */
-export function isFreebuffSpaceBunnyAlphaModelId(
-  id: string | null | undefined,
-): boolean {
-  return freebuffModelIdMatches(id, FREEBUFF_SPACE_BUNNY_ALPHA_MODEL_ID)
-}
 
 /** The catalog's reasoning effort for the requested model, tolerating dated
  *  snapshot suffixes like every other id helper. Null for models that carry

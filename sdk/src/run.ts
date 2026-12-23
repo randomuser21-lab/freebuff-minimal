@@ -1662,7 +1662,7 @@ async function handleToolCall({
  * Parses common error patterns to identify the underlying status code.
  * Returns the status code if found, undefined otherwise.
  */
-export const extractStatusCodeFromMessage = (
+const extractStatusCodeFromMessage = (
   errorMessage: string,
 ): number | undefined => {
   const lowerMessage = errorMessage.toLowerCase()

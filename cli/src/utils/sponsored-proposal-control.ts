@@ -10,7 +10,7 @@ import {
 import { reportAd } from './ad-report'
 import { getAuthToken } from './auth'
 
-export type SponsoredProposalControl =
+type SponsoredProposalControl =
   | 'dismiss'
   | 'report'
   | 'never-advertiser'

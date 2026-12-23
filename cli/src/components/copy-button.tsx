@@ -22,7 +22,7 @@ export const COPIED_RESET_DELAY_MS = 2000
  * the copy from elsewhere, e.g. keyboard navigation) can share the same
  * lifecycle instead of re-implementing it.
  */
-export function useCopyToClipboard(text: string): {
+function useCopyToClipboard(text: string): {
   isCopied: boolean
   copy: () => void
 } {

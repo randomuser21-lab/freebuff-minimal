@@ -11,12 +11,12 @@ import type { Logger } from '@codebuff/common/types/contracts/logger'
 // Re-export for backwards compatibility
 export type LoginUrlResponse = LoginCodeResponse
 
-export interface GenerateLoginUrlDeps {
+interface GenerateLoginUrlDeps {
   logger: Logger
   apiClient?: CodebuffApiClient
 }
 
-export interface GenerateLoginUrlOptions {
+interface GenerateLoginUrlOptions {
   baseUrl: string
   fingerprintId: string
   /** Explicit Freebuff CLI origin. Never use a fingerprint or auth token here. */
@@ -96,7 +96,7 @@ interface PollLoginStatusOptions {
   shouldContinue?: () => boolean
 }
 
-export type PollLoginStatusResult =
+type PollLoginStatusResult =
   | { status: 'success'; user: Record<string, unknown>; attempts: number }
   | { status: 'timeout' }
   | { status: 'aborted' }

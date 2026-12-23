@@ -19,7 +19,7 @@ import type { ChildProcess } from 'child_process'
 
 import { getCliEnv, getSystemProcessEnv } from './env'
 
-export const TERMINAL_COMMAND_BROKER_FLAG = '--terminal-command-broker'
+const TERMINAL_COMMAND_BROKER_FLAG = '--terminal-command-broker'
 /** Beside it: a signal from outside the owning CLI stops the command in its own time. */
 const STOPS_ON_SIGNAL_FLAG = '--stops-on-signal'
 const TERMINAL_COMMAND_BROKER_ENV = 'CODEBUFF_TERMINAL_COMMAND_BROKER'

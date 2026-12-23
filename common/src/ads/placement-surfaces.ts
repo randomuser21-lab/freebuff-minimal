@@ -6,7 +6,7 @@ import {
   isWebWorkspacePlacement,
 } from './web-desktop-placements'
 
-export const PLACEMENT_SURFACE_OPTIONS = [
+const PLACEMENT_SURFACE_OPTIONS = [
   'cli',
   'desktop',
   'mobile',
@@ -14,8 +14,8 @@ export const PLACEMENT_SURFACE_OPTIONS = [
   'web_mobile',
 ] as const
 // Existing API payloads and saved campaigns use `web` for both browser types.
-export const PLACEMENT_SURFACES = [...PLACEMENT_SURFACE_OPTIONS, 'web'] as const
-export type PlacementSurface = (typeof PLACEMENT_SURFACES)[number]
+const PLACEMENT_SURFACES = [...PLACEMENT_SURFACE_OPTIONS, 'web'] as const
+type PlacementSurface = (typeof PLACEMENT_SURFACES)[number]
 
 /** Slot inventory. A hosted Desktop app can request a Web slot. */
 export function placementSurface(
@@ -106,8 +106,8 @@ export function placementSupportsSurfaces(
 }
 
 /** The app an `ad_impression` row was served in (`ad_impression.client_app`). */
-export const AD_CLIENT_APPS = ['desktop', 'web', 'cli', 'ios', 'android'] as const
-export type AdClientApp = (typeof AD_CLIENT_APPS)[number]
+const AD_CLIENT_APPS = ['desktop', 'web', 'cli', 'ios', 'android'] as const
+type AdClientApp = (typeof AD_CLIENT_APPS)[number]
 
 /**
  * The app for one served row, from the surface that decided its delivery

@@ -19,7 +19,7 @@ import type { CodebuffFileSystem } from '@codebuff/common/types/filesystem'
 import type { ChildProcessByStdio } from 'child_process'
 import type { Readable } from 'stream'
 
-export type ProjectFileListing = {
+type ProjectFileListing = {
   /** POSIX paths relative to the project root. */
   files: string[]
   /** The limit the scan hit, such as "10000-file limit"; unset when complete. */

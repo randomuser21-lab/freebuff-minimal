@@ -12,7 +12,7 @@ interface SearchableItem {
   label: string
 }
 
-export interface UseSearchableListOptions<T extends SearchableItem> {
+interface UseSearchableListOptions<T extends SearchableItem> {
   /** Items to filter */
   items: T[]
   /** Key that triggers reset of search and focus (e.g., currentPath) */
@@ -21,7 +21,7 @@ export interface UseSearchableListOptions<T extends SearchableItem> {
   filterFn?: (item: T, query: string) => boolean
 }
 
-export interface UseSearchableListReturn<T extends SearchableItem> {
+interface UseSearchableListReturn<T extends SearchableItem> {
   /** Current search query */
   searchQuery: string
   /** Set the search query */

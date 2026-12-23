@@ -103,7 +103,7 @@ export type ChatKeyboardHandlers = {
 /**
  * Options for the useChatKeyboard hook.
  */
-export type UseChatKeyboardOptions = {
+type UseChatKeyboardOptions = {
   /** Current keyboard state extracted from stores */
   state: ChatKeyboardState
   /** Handlers for keyboard actions */

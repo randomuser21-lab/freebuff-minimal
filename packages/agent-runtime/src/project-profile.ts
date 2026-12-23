@@ -17,7 +17,7 @@ import type { PromptAiSdkStreamFn } from '@codebuff/common/types/contracts/llm'
 import type { Logger } from '@codebuff/common/types/contracts/logger'
 import type { Message } from '@codebuff/common/types/messages/codebuff-message'
 
-export const PROJECT_PROFILE_REPORT_TIMEOUT_MS = 90_000
+const PROJECT_PROFILE_REPORT_TIMEOUT_MS = 90_000
 
 export function shouldOfferProjectProfileTool(params: {
   costMode: string | undefined

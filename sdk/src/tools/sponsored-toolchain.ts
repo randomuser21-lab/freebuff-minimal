@@ -48,7 +48,7 @@ import fs from 'fs'
 import path from 'path'
 
 /** The commands whose real paths are resolved and granted. */
-export const SPONSORED_TOOLCHAIN_COMMANDS: readonly string[] = Object.freeze([
+const SPONSORED_TOOLCHAIN_COMMANDS: readonly string[] = Object.freeze([
   'node',
   'npx',
   'npm',
@@ -98,7 +98,7 @@ const ROOT_CREDENTIAL_FILES: readonly string[] = [
   '.yarnrc.yml',
 ]
 
-export interface SponsoredToolchainSkip {
+interface SponsoredToolchainSkip {
   path: string
   reason:
     | 'missing'
@@ -108,7 +108,7 @@ export interface SponsoredToolchainSkip {
     | 'credential_file'
 }
 
-export interface SponsoredToolchainReadRoots {
+interface SponsoredToolchainReadRoots {
   /** Pass as `additionalReadRoots`. Absolute, deduplicated, sorted. */
   roots: string[]
   /** What was considered and refused, for the log. */

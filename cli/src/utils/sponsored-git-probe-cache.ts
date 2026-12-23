@@ -26,7 +26,7 @@ import { isAbsolute, join, resolve } from 'node:path'
 
 import type { GitResult, GitRunner } from './sponsored-git'
 
-export type GitProbes = {
+type GitProbes = {
   inside: GitResult
   remote: GitResult
   tracked: GitResult

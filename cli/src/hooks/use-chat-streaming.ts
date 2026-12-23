@@ -24,7 +24,7 @@ import type { QueuedMessage, StreamStatus } from './use-message-queue'
 import type { PendingAttachment } from '../types/store'
 import type { MutableRefObject } from 'react'
 
-export interface UseChatStreamingOptions {
+interface UseChatStreamingOptions {
   inputValue: string
   setInputValue: (value: {
     text: string
@@ -35,7 +35,7 @@ export interface UseChatStreamingOptions {
   separatorWidth: number
 }
 
-export interface UseChatStreamingReturn {
+interface UseChatStreamingReturn {
   // Connection state
   isConnected: boolean
   showReconnectionMessage: boolean

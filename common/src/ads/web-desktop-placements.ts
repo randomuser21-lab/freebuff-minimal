@@ -24,7 +24,7 @@ export const WEB_DESKTOP_SOURCE_PLACEMENTS = [
   'Desktop-Home-Takeover',
   'Desktop-MCP-Featured',
 ] as const
-export type DesktopPlacementId = (typeof WEB_DESKTOP_SOURCE_PLACEMENTS)[number]
+type DesktopPlacementId = (typeof WEB_DESKTOP_SOURCE_PLACEMENTS)[number]
 
 /**
  * The two chat slots renamed in COD-1043 got their own Web ids; every other
@@ -49,7 +49,7 @@ const WEB_COPY_BY_SOURCE = {
   'Desktop-MCP-Featured': 'Desktop-MCP-Featured:web',
 } as const satisfies Record<DesktopPlacementId, string>
 
-export type WebDesktopPlacementId =
+type WebDesktopPlacementId =
   (typeof WEB_COPY_BY_SOURCE)[DesktopPlacementId]
 
 const webCopyBySource = new Map<string, WebDesktopPlacementId>(
@@ -82,7 +82,7 @@ export function isWebDesktopPlacement(id: string): id is WebDesktopPlacementId {
 }
 
 /** What the Web workspace (browser or Desktop) asks for: the Web copies of Desktop's slots, and Buffy's bubble. */
-export type WebWorkspacePlacementId =
+type WebWorkspacePlacementId =
   | WebDesktopPlacementId
   | typeof BUFFY_WEB_PLACEMENT_ID
 

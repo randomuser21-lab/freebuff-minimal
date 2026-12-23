@@ -60,10 +60,10 @@ import { getConfigDir } from './config-dir'
 import type { SponsoredDiffFile } from '@codebuff/common/ads/sponsored-run-outcomes'
 
 /** Desktop's receipt cap (`freebuff-desktop/src/server/git/receipts.ts`). */
-export const SPONSORED_SNAPSHOT_MAX_BYTES = 5 * 1024 * 1024
+const SPONSORED_SNAPSHOT_MAX_BYTES = 5 * 1024 * 1024
 
 /** A file's contents at one moment, or null for "did not exist". */
-export type SponsoredFileSnapshot = {
+type SponsoredFileSnapshot = {
   sha256: string
   /** Base64, so a binary file restores byte for byte. */
   bytes: string
@@ -78,7 +78,7 @@ export type SponsoredEditReceipt = {
   after: SponsoredFileSnapshot
 }
 
-export type SponsoredReceiptLedger = {
+type SponsoredReceiptLedger = {
   runId: string
   proposalId: string
   advertiserName: string
@@ -108,7 +108,7 @@ function snapshotOf(bytes: Buffer): NonNullable<SponsoredFileSnapshot> {
  * Read a file for a receipt. Throws a refusal for anything the undo could not
  * put back exactly: a symlink, a directory, a device, or a file over the cap.
  */
-export function readSponsoredSnapshot(absolute: string): SponsoredFileSnapshot {
+function readSponsoredSnapshot(absolute: string): SponsoredFileSnapshot {
   const stat = lstatSync(absolute, { throwIfNoEntry: false })
   if (!stat) return null
   if (!stat.isFile()) {
@@ -334,7 +334,7 @@ export function sponsoredOutcomesFromReceipts(
   }
 }
 
-export type SponsoredUndoResult = {
+type SponsoredUndoResult = {
   restored: string[]
   /** Changed since the run -- by the user or anything else -- so left alone. */
   skipped: string[]

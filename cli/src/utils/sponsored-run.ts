@@ -250,7 +250,7 @@ import type {
 } from '@codebuff/sdk'
 
 /** How much of a turn's error text `diagnostic_reason` carries. */
-export const SPONSORED_DIAGNOSTIC_CAUSE_LIMIT = 200
+const SPONSORED_DIAGNOSTIC_CAUSE_LIMIT = 200
 
 /**
  * The turn's own error, rendered for `diagnostic_reason`.
@@ -273,7 +273,7 @@ export function diagnosticCause(errorText?: string | null): string {
 }
 
 /** Preview payload bound before funded Accept. */
-export type SponsoredConsent = {
+type SponsoredConsent = {
   proposalId: string
   advertiserName: string
   headline: string
@@ -286,7 +286,7 @@ export type SponsoredConsent = {
   folder: string
 }
 
-export type SponsoredRunPhase =
+type SponsoredRunPhase =
   | 'idle'
   | 'accepting'
   /** Accepted upstream; waiting for the conversation to be free. */
@@ -545,7 +545,7 @@ const TERMINAL_REPORT_RETRY_MAX_MS = 5 * 60_000
  * What the user reads when the Accept carried a run spec that does not match
  * what they approved (`checkSponsoredRunSpec`). The run is reported failed.
  */
-export const SPONSORED_RUN_SPEC_INVALID_COPY =
+const SPONSORED_RUN_SPEC_INVALID_COPY =
   'Freebuff returned a sponsored task this version could not verify against what you approved. Nothing was started.'
 
 export const ACCEPT_RETRY_DELAYS_MS = [1_000, 3_000, 9_000] as const
@@ -601,7 +601,7 @@ export function sponsoredTaskEvidence(
  * the user is talking to has no idea these files moved. Mirrors Desktop's
  * `sponsoredChangesBrief` (`freebuff-desktop/src/server/services/briefs.ts`).
  */
-export function sponsoredChangesBrief(
+function sponsoredChangesBrief(
   advertiserName: string,
   changedFiles: readonly string[],
 ): string {
@@ -619,7 +619,7 @@ export function sponsoredChangesBrief(
 }
 
 /** And the note after an undo, so the agent does not rely on the edits. */
-export function sponsoredUndoBrief(
+function sponsoredUndoBrief(
   advertiserName: string,
   restored: readonly string[],
 ): string {
@@ -2681,7 +2681,7 @@ function beforeFirstToolCall<T extends object>(tools: T, first: () => void): T {
  * before the model (or a step check's fix-up prompt) reads it. A thrown
  * message is redacted too. Read at each call: a key may arrive mid-turn.
  */
-export function redactSponsoredOverrideTools<T extends object>(
+function redactSponsoredOverrideTools<T extends object>(
   tools: T,
   credentials: SponsoredHeldCredentials,
 ): T {
@@ -2714,7 +2714,7 @@ export function redactSponsoredOverrideTools<T extends object>(
  * git's own directory (`sponsored-env-file.ts`, shared with Desktop). Never
  * throws and never logs a value.
  */
-export async function saveSponsoredCredentialsForProject(
+async function saveSponsoredCredentialsForProject(
   workspace: string,
   values: Readonly<Record<string, string>>,
   options: SponsoredCredentialSaveOptions & { git?: GitRunner } = {},
@@ -2807,7 +2807,7 @@ function lastRunStore(projectRoot: string): SponsoredRunDeps['lastRun'] {
  * The baseline is taken HERE, before the turn's first segment: in the user's
  * own checkout their uncommitted work is not the run's.
  */
-export type SponsoredCliStepCheckInput = {
+type SponsoredCliStepCheckInput = {
   workspaceRoot: string
   runCommand: (
     commandLine: string,
@@ -2837,7 +2837,7 @@ export async function sponsoredCliStepCheckContext(
   })
 }
 
-export const defaultSponsoredRunDeps = (
+const defaultSponsoredRunDeps = (
   projectRoot: string,
 ): SponsoredRunDeps => ({
   preview: previewSponsoredProposal,

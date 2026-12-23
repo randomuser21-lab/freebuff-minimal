@@ -31,7 +31,7 @@ import {
  * and honest about its own strength — which `matchesPost` reports.
  */
 
-export type CommentUrlStrength =
+type CommentUrlStrength =
   /** The URL provably references the promoted post. The strongest verdict
    *  available without calling a platform API. */
   | 'post_confirmed'
@@ -39,7 +39,7 @@ export type CommentUrlStrength =
    *  URL shape carries no reference to the parent post, so we cannot tell. */
   | 'platform_only'
 
-export type CommentUrlCheck =
+type CommentUrlCheck =
   | { ok: true; strength: CommentUrlStrength; normalized: string }
   | { ok: false; reason: string }
 

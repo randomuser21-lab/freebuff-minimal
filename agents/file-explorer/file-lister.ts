@@ -3,7 +3,7 @@ import { FREEBUFF_GPT_6_LUNA_MODEL_ID } from '@codebuff/common/constants/freebuf
 import { publisher } from '../constants'
 import { type SecretAgentDefinition } from '../types/secret-agent-definition'
 
-export const createFileLister = (): Omit<SecretAgentDefinition, 'id'> => ({
+const createFileLister = (): Omit<SecretAgentDefinition, 'id'> => ({
   displayName: 'Liszt the File Lister',
   publisher,
   model: FREEBUFF_GPT_6_LUNA_MODEL_ID,

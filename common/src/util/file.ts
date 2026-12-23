@@ -6,7 +6,7 @@ import { z } from 'zod/v4'
 import type { CodebuffFileSystem } from '../types/filesystem'
 import type { SkillsMap } from '../types/skill'
 
-export const FileTreeNodeSchema: z.ZodType<FileTreeNode> = z.object({
+const FileTreeNodeSchema: z.ZodType<FileTreeNode> = z.object({
   name: z.string(),
   type: z.enum(['file', 'directory']),
   children: z.lazy(() => z.array(FileTreeNodeSchema).optional()),
@@ -26,19 +26,19 @@ export interface DirectoryNode extends FileTreeNode {
   children: FileTreeNode[]
 }
 
-export interface FileNode extends FileTreeNode {
+interface FileNode extends FileTreeNode {
   type: 'file'
   lastReadTime: number
 }
 
-export const FileVersionSchema = z.object({
+const FileVersionSchema = z.object({
   path: z.string(),
   content: z.string(),
 })
 
-export type FileVersion = z.infer<typeof FileVersionSchema>
+type FileVersion = z.infer<typeof FileVersionSchema>
 
-export const customToolDefinitionsSchema = z
+const customToolDefinitionsSchema = z
   .record(
     z.string(),
     z.object({
@@ -123,9 +123,6 @@ export type ProjectFileContext = {
     chromeAvailable: boolean
   }
 }
-
-export const fileRegex =
-  /<write_file>\s*<path>([^<]+)<\/path>\s*<content>([\s\S]*?)<\/content>\s*<\/write_file>/g
 
 export const getStubProjectFileContext = (): ProjectFileContext => ({
   projectRoot: '',
@@ -302,7 +299,7 @@ export async function isDir(params: {
 /**
  * Returns true if the `toPath` is a subdirectory of `fromPath`.
  */
-export function isSubdir(fromPath: string, toPath: string) {
+function isSubdir(fromPath: string, toPath: string) {
   const resolvedFrom = path.resolve(fromPath)
   const resolvedTo = path.resolve(toPath)
 

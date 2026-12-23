@@ -162,7 +162,7 @@ export const clientToolCallSchema = z.discriminatedUnion('toolName', [
     input: FileChangeSchema,
   }),
 ])
-export const clientToolNames = clientToolCallSchema.def.options.map(
+const clientToolNames = clientToolCallSchema.def.options.map(
   (opt) => opt.shape.toolName.value,
 ) satisfies ToolName[]
 export type ClientToolName = (typeof clientToolNames)[number]

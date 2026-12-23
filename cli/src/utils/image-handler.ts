@@ -17,7 +17,7 @@ import { logger } from './logger'
 // Re-export all image constants for backwards compatibility
 export * from '@codebuff/common/constants/images'
 
-export interface ImageUploadResult {
+interface ImageUploadResult {
   success: boolean
   imagePart?: {
     type: 'image'

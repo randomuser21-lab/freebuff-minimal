@@ -60,12 +60,12 @@ import {
 import type { FreebuffModelCatalog } from '@codebuff/common/types/freebuff-model-catalog'
 
 /** Sent as `x-freebuff-client` so the server lists the CLI's rows. */
-export const FREEBUFF_CATALOG_CLIENT_CLI = 'cli'
+const FREEBUFF_CATALOG_CLIENT_CLI = 'cli'
 
 const CATALOG_FETCH_TIMEOUT_MS = 10_000
 /** How long the first session request waits for the first catalog. Past it,
  *  the session starts in fallback mode and a late catalog switches over. */
-export const FREEBUFF_CATALOG_INITIAL_WAIT_MS = 4_000
+const FREEBUFF_CATALOG_INITIAL_WAIT_MS = 4_000
 /** Floor and ceiling on the `refreshAt` schedule: a catalog asking to be
  *  refetched in 2s (clock skew) must not become a tight loop, and one asking
  *  for next week must not outlive a timer. */
@@ -257,7 +257,7 @@ export interface FreebuffCatalogControllerDeps {
   clearTimer: (timer: unknown) => void
 }
 
-export interface FreebuffCatalogController {
+interface FreebuffCatalogController {
   /** The first fetch. Idempotent: every call returns the same promise. */
   load(): Promise<void>
   /** Fetch now (joining one already in flight) and apply the answer. */
@@ -270,7 +270,7 @@ export interface FreebuffCatalogController {
 }
 
 /** What the server builds a catalog from that a session response reveals. */
-export interface FreebuffCatalogViewer {
+interface FreebuffCatalogViewer {
   accessTier?: string
   /** The plan tier; null is "no plan". Undefined means "not in this response". */
   subscriptionTierId?: string | null
@@ -438,7 +438,7 @@ export function startFreebuffModelCatalog(
 }
 
 /** Stop the controller and return to fallback mode. */
-export function stopFreebuffModelCatalog(): void {
+function stopFreebuffModelCatalog(): void {
   if (!active) return
   active.controller.dispose()
   active = null

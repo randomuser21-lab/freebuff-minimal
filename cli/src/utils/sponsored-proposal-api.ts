@@ -84,7 +84,7 @@ export type SponsoredProposalFetchResult =
  * that can reach the read route, and a procedure is the text that will be
  * executed on this machine.
  */
-export type SponsoredAccept = {
+type SponsoredAccept = {
   proposalId: string
   state: 'accepted'
   /** The advertiser-authored task. Untrusted text; it becomes the run's prompt. */
@@ -175,11 +175,11 @@ export type SponsoredStateUpdate = {
  * HTTP exchange at all. It is the only failure worth retrying: a 409 or a 422
  * is an answer, and retrying an answer turns one refusal into two.
  */
-export type SponsoredWriteResult =
+type SponsoredWriteResult =
   | { ok: true; status: number }
   | { ok: false; status: number; message: string }
 
-export type SponsoredAcceptResult =
+type SponsoredAcceptResult =
   | { ok: true; accept: SponsoredAccept }
   | { ok: false; status: number; message: string; code?: string | null }
 
@@ -865,7 +865,7 @@ export async function requestSponsoredInstantSetup(
 }
 
 /** The grant off the wire, as the web worker reads it, or null. */
-export function sponsoredInstantSetupGrantOf(
+function sponsoredInstantSetupGrantOf(
   value: unknown,
 ): LabInstantSetupGrant | null {
   if (!value || typeof value !== 'object') return null

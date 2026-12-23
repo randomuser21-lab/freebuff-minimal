@@ -31,7 +31,7 @@ export type FirstPartyViewAckRequest = {
   attemptTimeoutMs?: number
 }
 
-export type FirstPartyAckFetch = (
+type FirstPartyAckFetch = (
   input: RequestInfo | URL,
   init?: RequestInit,
 ) => Promise<Response>

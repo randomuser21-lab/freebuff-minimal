@@ -224,7 +224,7 @@ export class SponsoredHeldCredentials {
 }
 
 /** User copy for a refused key. Never names a value. */
-export function sponsoredCredentialRefusalCopy(
+function sponsoredCredentialRefusalCopy(
   credential: SponsoredRunCredential,
   problem: string,
 ): string {
@@ -240,7 +240,7 @@ export function sponsoredCredentialRefusalCopy(
  * MIRRORED from Desktop's `sponsoredCredentialSection` `savedTo` lines: where
  * the key went for the app to read after the run.
  */
-export function sponsoredCredentialSavedLine(
+function sponsoredCredentialSavedLine(
   count: number,
   savedTo: string | undefined,
 ): string {
@@ -253,7 +253,7 @@ export function sponsoredCredentialSavedLine(
  * What the model is told when Instant setup's key was not saved. Unlike a
  * pasted key, the user never saw it, so they cannot be asked to add it.
  */
-export function sponsoredMintedKeyUnsavedLine(
+function sponsoredMintedKeyUnsavedLine(
   env: string,
   expires: boolean,
 ): string {

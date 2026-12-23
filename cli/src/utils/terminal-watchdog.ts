@@ -32,15 +32,6 @@ import type { ChildProcess } from 'child_process'
 let watchdog: ChildProcess | null = null
 
 /** Read-only watchdog state for local process diagnostics. */
-export function getTerminalWatchdogDiagnostics() {
-  const childIsRunning = Boolean(
-    watchdog?.pid && watchdog.exitCode === null && watchdog.signalCode === null,
-  )
-  return {
-    armed: childIsRunning,
-    pid: childIsRunning ? watchdog?.pid : undefined,
-  }
-}
 
 /** Reset payload with ESC as printf-compatible octal escapes. */
 function printfPayload(): string {

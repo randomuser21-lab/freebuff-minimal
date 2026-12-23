@@ -43,10 +43,8 @@ import type {
   SponsoredProposalStepState,
 } from './sponsored-proposal-view'
 
-export const SPONSORED_NEEDS_USER_DIRECTIVE = 'needs-user:'
-
 /** More than this is a procedure we would not believe the count of. */
-export const SPONSORED_OFFER_STEP_MAX = 50
+const SPONSORED_OFFER_STEP_MAX = 50
 const LABEL_MAX = 40
 /** Two hours: a longer "estimate" is a broken span, not a run. */
 const ESTIMATE_MAX_SECONDS = 2 * 60 * 60
@@ -55,9 +53,9 @@ const ESTIMATE_MAX_SECONDS = 2 * 60 * 60
  * Perfect runs a campaign needs before its own median is used. Fewer, and one
  * slow outlier would set the promise for everyone.
  */
-export const SPONSORED_ESTIMATE_MIN_RUNS = 3
+const SPONSORED_ESTIMATE_MIN_RUNS = 3
 /** The no-history fallback: per procedure step, within the bounds below. */
-export const SPONSORED_ESTIMATE_FALLBACK_SECONDS_PER_STEP = 45
+const SPONSORED_ESTIMATE_FALLBACK_SECONDS_PER_STEP = 45
 const FALLBACK_MIN_SECONDS = 2 * 60
 const FALLBACK_MAX_SECONDS = 15 * 60
 
@@ -242,17 +240,14 @@ export function sponsoredOfferPlanFromWire(
 }
 
 /** `~4 min`; never under a minute, since the estimate is not that precise. */
-export function sponsoredEstimateCopy(seconds: number): string {
-  return `~${Math.max(1, Math.round(seconds / 60))} min`
-}
 
 /** `45s` under a minute, then whole minutes: `2m`. */
-export function sponsoredElapsedCopy(ms: number): string {
+function sponsoredElapsedCopy(ms: number): string {
   const seconds = Math.max(0, Math.floor(ms / 1000))
   return seconds < 60 ? `${seconds}s` : `${Math.floor(seconds / 60)}m`
 }
 
-export const SPONSORED_PILL_NEEDS_YOU = 'Needs you'
+const SPONSORED_PILL_NEEDS_YOU = 'Needs you'
 
 /**
  * The progress pill, from Accept onwards (COD-824):

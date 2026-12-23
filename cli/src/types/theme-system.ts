@@ -3,7 +3,7 @@ export type MarkdownHeadingLevel = 1 | 2 | 3 | 4 | 5 | 6
 // ThemeColor is always a resolved color string (never 'default' or undefined)
 export type ThemeColor = string
 
-export interface MarkdownThemeOverrides {
+interface MarkdownThemeOverrides {
   codeBackground?: string
   codeHeaderFg?: string
   inlineCodeFg?: string

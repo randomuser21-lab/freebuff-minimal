@@ -88,7 +88,7 @@ import type { KeyEvent } from '@opentui/core'
  */
 
 /** The narrowest width the card is designed for; below it, body copy goes first. */
-export const PROPOSAL_MIN_BODY_WIDTH = 40
+const PROPOSAL_MIN_BODY_WIDTH = 40
 
 const DISCLOSURE = 'SPONSORED'
 
@@ -106,7 +106,7 @@ const MIN_INLINE_NAME_WIDTH = 12
 const BUTTON_ROW_MIN_WIDTH = 24
 
 /** The chord that opens the details, as the dock prints it. */
-export const PROPOSAL_DOCK_CHORD = '⌃O details'
+const PROPOSAL_DOCK_CHORD = '⌃O details'
 
 /** Clip to the available columns without wrapping — a terminal has no ellipsis box. */
 function clip(text: string, width: number): string {
@@ -117,7 +117,7 @@ function clip(text: string, width: number): string {
 }
 
 /** The in-place run's progress and verdict, as the dock needs it. */
-export type SponsoredDockRun = {
+type SponsoredDockRun = {
   phase: 'accepting' | 'queued' | 'running' | 'delivered' | 'failed'
   changedFiles: readonly string[]
   undone: boolean
@@ -181,10 +181,10 @@ export function sponsoredCliShowsAccountNotice(input: {
 }
 
 /** How many changed files the finished card names before "and N more". */
-export const SPONSORED_CHANGED_FILES_SHOWN = 5
+const SPONSORED_CHANGED_FILES_SHOWN = 5
 
 /** The finished card's file list: the first few, then how many more. */
-export function sponsoredChangedFilesLines(files: readonly string[]): string[] {
+function sponsoredChangedFilesLines(files: readonly string[]): string[] {
   const shown = files.slice(0, SPONSORED_CHANGED_FILES_SHOWN)
   const rest = files.length - shown.length
   return [
@@ -736,7 +736,7 @@ function answeredOrBusy(block: SponsoredProposalContentBlock): boolean {
   return block.answered === true || block.busy === true
 }
 
-export type ProposalHintMode = 'closed' | 'acceptable' | 'menu'
+type ProposalHintMode = 'closed' | 'acceptable' | 'menu'
 
 /** Which hint the dock is owed, given what is open and what is on offer. */
 export function hintMode(

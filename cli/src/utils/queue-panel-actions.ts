@@ -7,7 +7,7 @@ import type { KeyEvent } from '@opentui/core'
  * component so the shortcut table is testable without a renderer, matching
  * how chat's own shortcuts are resolved.
  */
-export type QueuePanelAction =
+type QueuePanelAction =
   | { type: 'close' }
   | { type: 'cancel-edit' }
   /** Move the cursor by `delta` rows. */
@@ -19,7 +19,7 @@ export type QueuePanelAction =
   | { type: 'delete' }
   | { type: 'none' }
 
-export type QueuePanelKeyboardState = {
+type QueuePanelKeyboardState = {
   /** While an item is open for editing the MultilineInput owns the keyboard;
    *  the panel only listens for the way out. */
   editing: boolean

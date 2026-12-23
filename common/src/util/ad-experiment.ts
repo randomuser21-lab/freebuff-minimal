@@ -3,19 +3,18 @@
  * open first-party inventory.
  */
 export const DEFAULT_FIRST_PARTY_BACKFILL = false
-export const DEFAULT_FIRST_PARTY_GEO_ROUTING = false
+
 /**
  * The house leg (COD-358) is a dark deploy too: absent means the house
  * campaigns keep their legacy single door behind the paid rotation.
  */
-export const DEFAULT_FIRST_PARTY_HOUSE_LEG = false
 
 /**
  * Coarse, server-resolved inventory geography. `unknown` is intentionally its
  * own value: a missing/untrusted country signal must never be treated as a
  * premium country or admitted to free advertiser inventory.
  */
-export type FirstPartyAdGeoTier = 'tier1' | 'tier2' | 'unknown'
+type FirstPartyAdGeoTier = 'tier1' | 'tier2' | 'unknown'
 
 /**
  * Gravity is asked first on ordinary requests
@@ -23,14 +22,14 @@ export type FirstPartyAdGeoTier = 'tier1' | 'tier2' | 'unknown'
  * of it. `first_party_primary` and the retired Tier-2 bonus route
  * (`paid_networks_then_first_party_bonus`) survive only in historical rows.
  */
-export type FirstPartyAdRoute = 'paid_network_only' | 'gravity_then_first_party'
+type FirstPartyAdRoute = 'paid_network_only' | 'gravity_then_first_party'
 
-export interface FirstPartyRoutingConfig {
+interface FirstPartyRoutingConfig {
   /** Whether a released Gravity no-fill is backfilled from our book. */
   backfill: boolean
 }
 
-export interface FirstPartyGeoRoutingConfig extends FirstPartyRoutingConfig {
+interface FirstPartyGeoRoutingConfig extends FirstPartyRoutingConfig {
   /** Dark-deploy gate. Off preserves the pre-geo routing policy exactly. */
   geoRouting: boolean
 }
@@ -51,8 +50,8 @@ export const CLI_DOCK_EXPERIMENT_PERCENT = 50
 
 /** `off` serves control to everyone; `shadow` assigns and logs but still serves
  * control; `on` is the only mode where an arm changes what is rendered. */
-export type CliDockExperimentMode = 'off' | 'shadow' | 'on'
-export const CLI_DOCK_EXPERIMENT_MODES = ['off', 'shadow', 'on'] as const
+type CliDockExperimentMode = 'off' | 'shadow' | 'on'
+
 export const DEFAULT_CLI_DOCK_EXPERIMENT: CliDockExperimentMode = 'off'
 
 /**
@@ -61,11 +60,6 @@ export const DEFAULT_CLI_DOCK_EXPERIMENT: CliDockExperimentMode = 'off'
  * Infisical value must not silently enrol every CLI user in an experiment.
  * Case-sensitive on purpose, so `ON` is a refusal rather than a rollout.
  */
-export function parseCliDockExperimentMode(
-  raw: string | undefined | null,
-): CliDockExperimentMode {
-  return raw === 'on' || raw === 'shadow' ? raw : DEFAULT_CLI_DOCK_EXPERIMENT
-}
 
 export type CliDockArm = 'control' | 'expandable'
 
@@ -105,15 +99,6 @@ export function cliDockArmForUser(
  * Anything unrecognisable falls back rather than being trusted: this is a
  * request-body field, and the only thing it may ever do is label a log line.
  */
-export function resolveReportedCliDockArm(
-  clientCached: unknown,
-  serverAssigned: CliDockArm,
-): { arm: CliDockArm; source: 'client' | 'server' } {
-  if (clientCached === 'expandable' || clientCached === 'control') {
-    return { arm: clientCached, source: 'client' }
-  }
-  return { arm: serverAssigned, source: 'server' }
-}
 
 /** What the client should actually RENDER, as opposed to what it was assigned. */
 export function cliDockArmServed(
@@ -129,7 +114,7 @@ export function cliDockArmServed(
  * `imprezia_first`) it recorded; the current provider policy retired them and
  * every serve since is `control`. Historical rows keep their old values.
  */
-export type AdExperimentArm = 'control'
+type AdExperimentArm = 'control'
 
 /** FNV-1a 32-bit: tiny, dependency-free, stable across runtimes. */
 export function fnv1a(input: string): number {
@@ -148,11 +133,11 @@ export function fnv1a(input: string): number {
  * routing and creative-selection experiments. Changing the salt starts a new
  * experiment because it reassigns users.
  */
-export const HOUSE_SUBSCRIPTION_BILLING_EXPERIMENT =
+const HOUSE_SUBSCRIPTION_BILLING_EXPERIMENT =
   'house_subscription_billing_2026_09'
 
-export type HouseSubscriptionBillingExperimentMode = 'off' | 'on'
-export type HouseSubscriptionBillingArm = 'monthly' | 'yearly'
+type HouseSubscriptionBillingExperimentMode = 'off' | 'on'
+type HouseSubscriptionBillingArm = 'monthly' | 'yearly'
 
 export function parseHouseSubscriptionBillingExperimentMode(
   raw: string | null | undefined,
@@ -260,7 +245,7 @@ export const SPONSOR_BREAK_ARM_SALT = 'ads_sponsor_break_arm_2026_09'
  * of the one above: two FNV-1a hashes under salts sharing a prefix are still
  * independent, but nobody reading a split should have to know that to trust it.
  */
-export const SHOWCASE_ARM_SALT = 'ads_showcase_cadence_2026_09'
+const SHOWCASE_ARM_SALT = 'ads_showcase_cadence_2026_09'
 
 /**
  * The live arms.
@@ -282,16 +267,16 @@ export type SponsorBreakArm = (typeof SPONSOR_BREAK_ARMS)[number]
  * removed (an Infisical override, an old deploy). The parser accepts them; see
  * {@link parseSponsorBreakSplitBpsDetailed} for what their share does.
  */
-export const REMOVED_SPONSOR_BREAK_ARMS = [
+const REMOVED_SPONSOR_BREAK_ARMS = [
   'reduced_spotlight',
   'reduced_intermission',
 ] as const
 
-export const SHOWCASE_ARMS = ['control', 'showcase'] as const
-export type ShowcaseArm = (typeof SHOWCASE_ARMS)[number]
+const SHOWCASE_ARMS = ['control', 'showcase'] as const
+type ShowcaseArm = (typeof SHOWCASE_ARMS)[number]
 
 /** `off` decides nothing, `shadow` assigns and logs, `on` also routes. */
-export type SponsorBreakExperimentMode = 'off' | 'shadow' | 'on'
+type SponsorBreakExperimentMode = 'off' | 'shadow' | 'on'
 
 export function parseSponsorBreakExperimentMode(
   raw: string | null | undefined,
@@ -313,7 +298,7 @@ export const DEFAULT_SPONSOR_BREAK_SPLIT_BPS: Readonly<
 }
 
 /** The showcase test is a straight 50/50; there is only one thing to vary. */
-export const SHOWCASE_SPLIT_BPS = 5_000
+const SHOWCASE_SPLIT_BPS = 5_000
 
 /**
  * What each arm asks the client to do. Delivered by `GET /api/v1/ads/policy`
@@ -369,9 +354,9 @@ export const SPONSOR_BREAK_ARM_POLICY: Readonly<
  * ZERO IS LEGAL AND IS THE KILL SWITCH: a lock of 0 restores the
  * immediately-dismissible card exactly.
  */
-export const SPONSOR_BREAK_DISMISS_LOCK_MS_DEFAULT = 5_000
-export const SPONSOR_BREAK_DISMISS_LOCK_MS_MIN = 0
-export const SPONSOR_BREAK_DISMISS_LOCK_MS_MAX = 5_000
+const SPONSOR_BREAK_DISMISS_LOCK_MS_DEFAULT = 5_000
+const SPONSOR_BREAK_DISMISS_LOCK_MS_MIN = 0
+const SPONSOR_BREAK_DISMISS_LOCK_MS_MAX = 5_000
 
 /**
  * Clamp, never reject. This knob is read on a serving path and a bad value
@@ -412,11 +397,11 @@ export function sponsorBreakArmBucket(
   return fnv1a(`${SPONSOR_BREAK_ARM_SALT}:${userId ?? ''}`) % 10_000
 }
 
-export function showcaseArmBucket(userId: string | null | undefined): number {
+function showcaseArmBucket(userId: string | null | undefined): number {
   return fnv1a(`${SHOWCASE_ARM_SALT}:${userId ?? ''}`) % 10_000
 }
 
-export interface SponsorBreakSplitParse {
+interface SponsorBreakSplitParse {
   split: Readonly<Record<SponsorBreakArm, number>>
   /**
    * Basis points the knob gave a REMOVED break arm, now counted in `reduced`.
@@ -560,34 +545,20 @@ export function showcaseArmForUser(
  * Its own dated salt, never a reuse: sharing one with the first-party arm
  * would correlate the assignments and leave neither readout clean. Rotating it reshuffles every user, which is a new experiment.
  */
-export const AD_SCORE_ARM_SALT = 'ads_precomputed_score_arm_2026_10'
 
 /**
  * The experiment id the decision record carries for both arms, so a readout
  * selects one id and splits on `experimentArm`.
  */
-export const AD_SCORE_EXPERIMENT_ID = 'ads_precomputed_score_2026_10'
 
 /** Treatment share in the shared 10,000-bucket space: a straight 50/50. */
-export const AD_SCORE_TREATMENT_BASIS_POINTS = 5_000
 
-export const AD_SCORE_ARMS = ['control', 'treatment'] as const
-export type AdScoreArm = (typeof AD_SCORE_ARMS)[number]
+const AD_SCORE_ARMS = ['control', 'treatment'] as const
+type AdScoreArm = (typeof AD_SCORE_ARMS)[number]
 
 /** 0..9999, sticky per user, independent of every other salt here. */
-export function adScoreArmBucket(userId: string | null | undefined): number {
-  return fnv1a(`${AD_SCORE_ARM_SALT}:${userId ?? ''}`) % 10_000
-}
 
 /**
  * The user's sticky arm. No user parks in `control`: both rails reject
  * unauthenticated callers, so this is defensive rather than a supported path.
  */
-export function adScoreArmForUser(
-  userId: string | null | undefined,
-): AdScoreArm {
-  if (!userId) return 'control'
-  return adScoreArmBucket(userId) < AD_SCORE_TREATMENT_BASIS_POINTS
-    ? 'treatment'
-    : 'control'
-}

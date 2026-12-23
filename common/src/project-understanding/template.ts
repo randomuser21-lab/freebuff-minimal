@@ -31,7 +31,6 @@ export const PROJECT_UNDERSTANDING_MAX_LIST_LENGTH = 30
 /** How long a stored profile stays fresh. Past it (or when the backend's
  *  template is newer than the one the profile answered), the next session
  *  runs over the project again. */
-export const PROJECT_UNDERSTANDING_REPORT_INTERVAL_MS = 7 * 24 * 60 * 60 * 1000
 
 const keySchema = z
   .string()
@@ -46,7 +45,7 @@ const optionSchema = z.string().min(1).max(PROJECT_UNDERSTANDING_MAX_VALUE_LENGT
  * - `names`: a list of short names (frameworks, test runners).
  * - `boolean`: yes or no.
  */
-export const projectUnderstandingFieldSchema = z.discriminatedUnion('kind', [
+const projectUnderstandingFieldSchema = z.discriminatedUnion('kind', [
   z.object({
     key: keySchema,
     kind: z.literal('choice'),
@@ -76,16 +75,16 @@ export const projectUnderstandingFieldSchema = z.discriminatedUnion('kind', [
   }),
 ])
 
-export type ProjectUnderstandingField = z.infer<typeof projectUnderstandingFieldSchema>
+type ProjectUnderstandingField = z.infer<typeof projectUnderstandingFieldSchema>
 
-export const projectUnderstandingSectionSchema = z.object({
+const projectUnderstandingSectionSchema = z.object({
   key: keySchema,
   title: z.string().min(1).max(120),
   guidance: z.string().max(600).optional(),
   fields: z.array(projectUnderstandingFieldSchema).min(1).max(20),
 })
 
-export type ProjectUnderstandingSection = z.infer<
+type ProjectUnderstandingSection = z.infer<
   typeof projectUnderstandingSectionSchema
 >
 
@@ -132,7 +131,7 @@ export type ProjectUnderstandingTemplate = z.infer<
 const UNKNOWN = 'unknown'
 
 /** A field's stored value; `null` is unknown. */
-export type ProjectUnderstandingValue = string | string[] | boolean | null
+type ProjectUnderstandingValue = string | string[] | boolean | null
 
 /** `{ [sectionKey]: { [fieldKey]: value } }`, every template field present. */
 export type ProjectUnderstanding = Record<

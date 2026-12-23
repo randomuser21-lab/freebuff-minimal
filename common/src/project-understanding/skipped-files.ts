@@ -15,7 +15,7 @@ import { FILE_READ_STATUS } from '../constants/paths'
 
 /** Lockfiles by exact base name, lower-case. The patterns below catch the
  *  rest of the `*.lock` / `*-lock.*` family. */
-export const PROJECT_UNDERSTANDING_LOCKFILE_NAMES: ReadonlySet<string> =
+const PROJECT_UNDERSTANDING_LOCKFILE_NAMES: ReadonlySet<string> =
   new Set([
     'package-lock.json',
     'npm-shrinkwrap.json',
@@ -55,7 +55,7 @@ const GENERATED_FILE_PATTERN = /\.(min\.(js|mjs|cjs|css)|bundle\.js|map)$/
 /** Directories that hold installed dependencies, build output or caches, never
  *  the project's own manifests. Lower-case; matched against any directory
  *  segment of a project-relative path. */
-export const PROJECT_UNDERSTANDING_GENERATED_DIRECTORIES: ReadonlySet<string> =
+const PROJECT_UNDERSTANDING_GENERATED_DIRECTORIES: ReadonlySet<string> =
   new Set([
     'node_modules',
     'bower_components',
@@ -85,13 +85,13 @@ export const PROJECT_UNDERSTANDING_GENERATED_DIRECTORIES: ReadonlySet<string> =
  *  known. */
 export const PROJECT_UNDERSTANDING_MAX_READ_BYTES = 100 * 1024
 
-export const PROJECT_UNDERSTANDING_LOCKFILE_MESSAGE =
+const PROJECT_UNDERSTANDING_LOCKFILE_MESSAGE =
   '[Lockfile: its name says which package manager the project uses; not read. The manifest beside it lists the dependencies.]'
 
-export const PROJECT_UNDERSTANDING_GENERATED_MESSAGE =
+const PROJECT_UNDERSTANDING_GENERATED_MESSAGE =
   '[Generated or dependency file: not source or config the project wrote; not read. Its path is evidence enough.]'
 
-export const PROJECT_UNDERSTANDING_TOO_LARGE_MESSAGE =
+const PROJECT_UNDERSTANDING_TOO_LARGE_MESSAGE =
   '[Over 100 KB: too large to be a manifest or config file; not read. Rely on its name.]'
 
 /** Whether a path names a lockfile (by its base name). Paths only: no read.

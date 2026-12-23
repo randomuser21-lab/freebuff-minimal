@@ -24,15 +24,15 @@ export type { DisplayAdSlot } from './placements'
 import type { DisplayAdSlot } from './placements'
 import type { SponsorColors, SponsorTheme } from './sponsor-theme'
 
-export type SponsorId = 'neon' | 'sentry' | 'deepgram' | 'clerk' | 'upstash'
+type SponsorId = 'neon' | 'sentry' | 'deepgram' | 'clerk' | 'upstash'
 
 /** A single-path mark drawn with `fill="currentColor"` (the sponsor's ink). */
-export interface SponsorLogo {
+interface SponsorLogo {
   viewBox: string
   path: string
 }
 
-export interface SponsorCopy {
+interface SponsorCopy {
   /** Bold line. */
   headline: string
   /** One supporting sentence. */
@@ -44,7 +44,7 @@ export interface SponsorCopy {
 }
 
 /** What the MCP featured card adds when the user clicks "Add server". */
-export interface SponsorMcpServer {
+interface SponsorMcpServer {
   /** The entry's name in the user's MCP config. */
   configKey: string
   description: string
@@ -53,7 +53,7 @@ export interface SponsorMcpServer {
     | { transport: 'stdio'; command: string; args: string[] }
 }
 
-export interface DisplayAdSponsor {
+interface DisplayAdSponsor {
   id: SponsorId
   name: string
   /** Shown as the link text, e.g. on a "neon.com ↗" CTA chip. */
@@ -205,7 +205,7 @@ export interface PlacedSponsor extends Omit<DisplayAdSponsor, 'placementCopy'> {
   theme: SponsorTheme
 }
 
-export function placeSponsor(id: SponsorId, slot: DisplayAdSlot): PlacedSponsor {
+function placeSponsor(id: SponsorId, slot: DisplayAdSlot): PlacedSponsor {
   const { placementCopy, ...sponsor } = DISPLAY_AD_SPONSORS[id]
   return {
     ...sponsor,

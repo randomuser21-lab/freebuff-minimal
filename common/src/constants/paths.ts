@@ -24,9 +24,6 @@ export const DEFAULT_IGNORED_PATHS = [
 ]
 
 // Special message content tags indicating specific server states
-export const ASKED_CONFIG = 'asked_config'
-export const SHOULD_ASK_CONFIG = 'should_ask_config'
-export const ONE_TIME_TAGS = [] as const
 
 export const FILE_READ_STATUS = {
   DOES_NOT_EXIST: '[FILE_DOES_NOT_EXIST]',

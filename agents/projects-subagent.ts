@@ -29,7 +29,7 @@ import type { SecretAgentDefinition } from './types/secret-agent-definition'
  * (the agent runtime's spawn_agents handler), and every spawn_agents call is
  * held to MAX_SPAWN_AGENTS_PER_CALL. Every agent also has its step budget.
  */
-export function createProjectsSubagent(options: {
+function createProjectsSubagent(options: {
   model: SecretAgentDefinition['model']
   /** The tools the subagent may run: the root's own, minus any that address
    *  the human. Never a spawn tool: one passed here is dropped. */

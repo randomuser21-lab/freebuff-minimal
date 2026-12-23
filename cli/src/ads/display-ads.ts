@@ -48,7 +48,7 @@ export const CLI_DISPLAY_AD_PLACEMENT_IDS = {
   deals: displayAdPlacementId('deals', 'cli'),
 } as const
 
-export type CliDisplayAdPlacementId =
+type CliDisplayAdPlacementId =
   (typeof CLI_DISPLAY_AD_PLACEMENT_IDS)[keyof typeof CLI_DISPLAY_AD_PLACEMENT_IDS]
 
 export interface CliSponsorColors {

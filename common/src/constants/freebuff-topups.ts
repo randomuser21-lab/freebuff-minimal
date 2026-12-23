@@ -51,7 +51,7 @@ export const AD_TOP_UP_PRESET_CENTS = [
  * their card statement when they are trying to work out what we charged them
  * for.
  */
-export const AD_TOP_UP_PRODUCT_NAME = 'Freebuff placements balance'
+
 /**
  * Suffix on every one-off Freebuff card charge (placements top-ups and the
  * postpaid sweep). The Stripe account is Codebuff's, so a card line reads
@@ -59,53 +59,35 @@ export const AD_TOP_UP_PRODUCT_NAME = 'Freebuff placements balance'
  * and this fits exactly. Subscription Products carry `FREEBUFF.COM` on the
  * Product itself instead.
  */
-export const AD_STATEMENT_DESCRIPTOR_SUFFIX = 'FREEBUFF.COM'
 
 /** The only currency this rail accepts. Asserted at parse time, not assumed. */
-export const AD_TOP_UP_CURRENCY = 'usd'
 
 /** Default maximum unpaid placement spend after an advertiser saves a card. */
 export const AD_POSTPAID_DEFAULT_CREDIT_LINE_CENTS = 20_000
 
 /** Collection must start before the minimum credit line can stop delivery. */
-export const AD_POSTPAID_COLLECTION_THRESHOLD_CENTS = 10_000
+
 /** Final collection tier; the effective trigger still reserves credit headroom. */
-export const AD_POSTPAID_MATURE_COLLECTION_THRESHOLD_CENTS = 20_000
 
 /**
  * Collect earlier until the advertiser has established a payment history.
  * $50, not $25: a $25 starter sent new advertisers mid-campaign receipts their
  * accountants objected to.
  */
-export const AD_POSTPAID_INITIAL_COLLECTION_THRESHOLD_CENTS = 5_000
-export const AD_POSTPAID_COLLECTION_MIN_SUCCESSES = 2
-export const AD_POSTPAID_COLLECTION_MIN_HISTORY_DAYS = 7
 
 /**
  * Referral launch promotion: qualify only after $100 has both been collected
  * and spent on an active, reviewed campaign. Each side then receives $500.
  */
-export const AD_PROMO_QUALIFY_CENTS = 10_000
-export const AD_PROMO_MATCH_MILESTONES_CENTS = [AD_PROMO_QUALIFY_CENTS] as const
-export const AD_PROMO_MATCH_GRANT_CENTS = 50_000
 
 /** Promotional credit paid to the referrer after qualification. */
-export const AD_PROMO_REFERRER_REWARD_CENTS = 50_000
-export const AD_PROMO_REFERRER_REWARD_CAP = 10
-export const AD_PROMO_CREDIT_EXPIRY_DAYS = 60
-export const AD_PROMO_REFERRAL_PROGRAM = 'placements_launch_2026'
 
 /** Verified YC companies earn one $1,000 credit only after $1,000 is collected. */
-export const AD_PROMO_YC_PROGRAM = 'yc_match_2026'
-export const AD_PROMO_YC_MATCH_MILESTONES_CENTS = [100_000] as const
-export const AD_PROMO_YC_MATCH_GRANT_CENTS = 100_000
-export const AD_PROMO_YC_MATCH_CAP_CENTS = 100_000
 
 /**
  * Keep collection provenance through Stripe's refund/dispute exposure window.
  * Account deletion is blocked while a collection is pending or this recent.
  */
-export const AD_PLACEMENT_COLLECTION_RETENTION_DAYS = 180
 
 /**
  * Advertiser trust score / derived credit line (COD-268).
@@ -118,19 +100,13 @@ export const AD_PLACEMENT_COLLECTION_RETENTION_DAYS = 180
  * on payment history alone, and it is still an order of magnitude under the
  * global ceiling for a large spender.
  */
-export const AD_CREDIT_LINE_WINDOW_DAYS = 30
-export const AD_CREDIT_LINE_MIN_DAYS = 3
-export const AD_CREDIT_LINE_MAX_DAYS = 10
 
 /**
  * The absolute per-advertiser cap on a DERIVED line. An operator may hand-set
  * a higher floor; nothing computed here may exceed this on its own.
  */
-export const AD_CREDIT_LINE_CEILING_CENTS = 500_000
 
 /** No growth at all before the account has this much settled history. */
-export const AD_CREDIT_LINE_MIN_ACCOUNT_AGE_DAYS = 14
-export const AD_CREDIT_LINE_MIN_SUCCESSFUL_COLLECTIONS = 3
 
 /**
  * Per-run move limits. Growth may at most double the live line (or add $100,
@@ -138,12 +114,9 @@ export const AD_CREDIT_LINE_MIN_SUCCESSFUL_COLLECTIONS = 3
  * zero); a decrease may take at most 25% in one run, matching the repricer's
  * clamp. The dispute cut is deliberately EXEMPT from the decrease clamp.
  */
-export const AD_CREDIT_LINE_MAX_GROWTH_BPS = 10_000
-export const AD_CREDIT_LINE_MIN_GROWTH_STEP_CENTS = 10_000
-export const AD_CREDIT_LINE_MAX_DECREASE_BPS = 2_500
 
 /** Direct placements never sell below one dollar per billable click. */
-export const AD_PLACEMENT_CPC_FLOOR_CENTS = 100
+const AD_PLACEMENT_CPC_FLOOR_CENTS = 100
 
 /**
  * An operator-set floor exemption for ONE campaign
@@ -151,7 +124,7 @@ export const AD_PLACEMENT_CPC_FLOOR_CENTS = 100
  * rate-card floor, and never to zero -- a zero price looks like a working
  * integration while billing nothing.
  */
-export function isValidPlacementCpcFloorOverride(
+function isValidPlacementCpcFloorOverride(
   value: unknown,
 ): value is number {
   return (
@@ -176,7 +149,7 @@ export function isValidPlacementCpcFloorOverride(
  * price a campaign serves at drifts from the price an automatic run will
  * clamp it to.
  */
-export function effectivePlacementCpcFloorCents(
+function effectivePlacementCpcFloorCents(
   overrideCents: unknown,
 ): number {
   return isValidPlacementCpcFloorOverride(overrideCents)
@@ -203,7 +176,6 @@ export function advertiserPlacementCpcBand(params: {
 }
 
 /** Thin samples are reported, but never allowed to move money automatically. */
-export const AD_PLACEMENT_CPC_REPRICE_MIN_CLICKS = 50
 
 /**
  * The lowest price a single geo-adjusted click may bill, after the country
@@ -221,7 +193,6 @@ export const AD_PLACEMENT_CPC_REPRICE_MIN_CLICKS = 50
  * Keeping them separate is why geo pricing needs no migration:
  * `ck_ad_placement_campaign_cpc_floor` still guards the base rate, unchanged.
  */
-export const AD_PLACEMENT_CPC_GEO_FLOOR_CENTS = 10
 
 /**
  * There is deliberately NO `normalizeTopUpCents`.
@@ -278,10 +249,6 @@ export function isPlausibleCollectedCents(cents: number): boolean {
   )
 }
 
-export function describeTopUp(cents: number): string {
-  return `${formatWholeDollars(cents)} added to your balance`
-}
-
 function formatWholeDollars(cents: number): string {
   return `$${Math.round(cents / 100).toLocaleString('en-US')}`
 }
@@ -325,7 +292,7 @@ export const AD_SPEND_LEDGER_REASONS = [
    */
   'invalid_traffic_credit',
 ] as const
-export type AdSpendLedgerReason = (typeof AD_SPEND_LEDGER_REASONS)[number]
+type AdSpendLedgerReason = (typeof AD_SPEND_LEDGER_REASONS)[number]
 
 /** What the advertiser sees on the statement. */
 export const AD_STATEMENT_KINDS = [
@@ -335,7 +302,7 @@ export const AD_STATEMENT_KINDS = [
   'refund',
   'adjustment',
 ] as const
-export type AdStatementKind = (typeof AD_STATEMENT_KINDS)[number]
+type AdStatementKind = (typeof AD_STATEMENT_KINDS)[number]
 
 /**
  * A chargeback has no statement kind of its own.

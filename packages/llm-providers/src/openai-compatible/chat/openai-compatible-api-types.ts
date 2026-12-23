@@ -2,7 +2,7 @@ import type { JSONValue } from '@ai-sdk/provider'
 
 export type OpenAICompatibleChatPrompt = Array<OpenAICompatibleMessage>
 
-export type OpenAICompatibleMessage =
+type OpenAICompatibleMessage =
   | OpenAICompatibleSystemMessage
   | OpenAICompatibleUserMessage
   | OpenAICompatibleAssistantMessage
@@ -15,38 +15,38 @@ type JsonRecord<T = never> = Record<
   JSONValue | JSONValue[] | T | T[] | undefined
 >
 
-export interface OpenAICompatibleSystemMessage extends JsonRecord {
+interface OpenAICompatibleSystemMessage extends JsonRecord {
   role: 'system'
   content: string
 }
 
-export interface OpenAICompatibleUserMessage extends JsonRecord<OpenAICompatibleContentPart> {
+interface OpenAICompatibleUserMessage extends JsonRecord<OpenAICompatibleContentPart> {
   role: 'user'
   content: string | Array<OpenAICompatibleContentPart>
 }
 
-export type OpenAICompatibleContentPart =
+type OpenAICompatibleContentPart =
   | OpenAICompatibleContentPartText
   | OpenAICompatibleContentPartImage
 
-export interface OpenAICompatibleContentPartImage extends JsonRecord {
+interface OpenAICompatibleContentPartImage extends JsonRecord {
   type: 'image_url'
   image_url: { url: string }
 }
 
-export interface OpenAICompatibleContentPartText extends JsonRecord {
+interface OpenAICompatibleContentPartText extends JsonRecord {
   type: 'text'
   text: string
 }
 
-export interface OpenAICompatibleAssistantMessage extends JsonRecord<OpenAICompatibleMessageToolCall> {
+interface OpenAICompatibleAssistantMessage extends JsonRecord<OpenAICompatibleMessageToolCall> {
   role: 'assistant'
   content?: string | null
   reasoning_details?: JSONValue[]
   tool_calls?: Array<OpenAICompatibleMessageToolCall>
 }
 
-export interface OpenAICompatibleMessageToolCall extends JsonRecord {
+interface OpenAICompatibleMessageToolCall extends JsonRecord {
   type: 'function'
   id: string
   function: {
@@ -55,7 +55,7 @@ export interface OpenAICompatibleMessageToolCall extends JsonRecord {
   }
 }
 
-export interface OpenAICompatibleToolMessage extends JsonRecord {
+interface OpenAICompatibleToolMessage extends JsonRecord {
   role: 'tool'
   content: string
   tool_call_id: string

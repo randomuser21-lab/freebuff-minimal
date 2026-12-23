@@ -4,14 +4,14 @@ import { providerMetadataSchema } from './provider-metadata'
 import { jsonValueSchema } from '../json'
 import { dataContentSchema } from './data-content'
 
-export const textPartSchema = z.object({
+const textPartSchema = z.object({
   type: z.literal('text'),
   text: z.string(),
   providerOptions: providerMetadataSchema.optional(),
 })
 export type TextPart = z.infer<typeof textPartSchema>
 
-export const imagePartSchema = z.object({
+const imagePartSchema = z.object({
   type: z.literal('image'),
   image: z.union([dataContentSchema, z.instanceof(URL)]),
   mediaType: z.string().optional(),
@@ -19,7 +19,7 @@ export const imagePartSchema = z.object({
 })
 export type ImagePart = z.infer<typeof imagePartSchema>
 
-export const filePartSchema = z.object({
+const filePartSchema = z.object({
   type: z.literal('file'),
   data: z.union([dataContentSchema, z.instanceof(URL)]),
   filename: z.string().optional(),
@@ -28,14 +28,14 @@ export const filePartSchema = z.object({
 })
 export type FilePart = z.infer<typeof filePartSchema>
 
-export const reasoningPartSchema = z.object({
+const reasoningPartSchema = z.object({
   type: z.literal('reasoning'),
   text: z.string(),
   providerOptions: providerMetadataSchema.optional(),
 })
 export type ReasoningPart = z.infer<typeof reasoningPartSchema>
 
-export const toolCallPartSchema = z.object({
+const toolCallPartSchema = z.object({
   type: z.literal('tool-call'),
   toolCallId: z.string(),
   toolName: z.string(),

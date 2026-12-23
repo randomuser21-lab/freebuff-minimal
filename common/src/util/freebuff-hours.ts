@@ -46,13 +46,13 @@ export function formatHoursShort(freebucks: number): string {
 
 /** Freebucks as whole minutes of balance, rounded down, never negative: one
  *  Freebuck is 12 minutes. */
-export function freebucksToMinutes(freebucks: number): number {
+function freebucksToMinutes(freebucks: number): number {
   if (!Number.isFinite(freebucks)) return 0
   return Math.floor((Math.max(0, freebucks) * 60) / FREEBUCKS_PER_HOUR + 1e-9)
 }
 
 /** Minutes as hours:minutes, "2:40", "1,250:00". */
-export function formatMinutesClock(minutes: number): string {
+function formatMinutesClock(minutes: number): string {
   const whole = Math.max(0, Math.floor(minutes))
   return `${Math.floor(whole / 60).toLocaleString('en-US')}:${String(whole % 60).padStart(2, '0')}`
 }
@@ -213,4 +213,3 @@ export function freebucksShortfallLine(params: {
  * Cloud worker words it (`allowanceRefusalMessage`); the hosted page finds it
  * to offer plans beside Retry, which meets the same refusal until the reset.
  */
-export const FREEBUFF_HOURS_USED_UP = 'Today’s hours are used up'

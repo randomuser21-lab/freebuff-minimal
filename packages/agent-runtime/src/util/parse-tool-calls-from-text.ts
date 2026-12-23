@@ -4,13 +4,13 @@ import {
   toolNameParam,
 } from '@codebuff/common/tools/constants'
 
-export type ParsedToolCallFromText = {
+type ParsedToolCallFromText = {
   type: 'tool_call'
   toolName: string
   input: Record<string, unknown>
 }
 
-export type ParsedTextSegment = {
+type ParsedTextSegment = {
   type: 'text'
   text: string
 }

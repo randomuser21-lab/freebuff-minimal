@@ -57,19 +57,19 @@ import {
  * absent — a different fact, with a different fix, which is why it does not
  * share `unsupported-platform`'s sentence.
  */
-export type SponsoredLocalUnavailableReason =
+type SponsoredLocalUnavailableReason =
   | 'bubblewrap-missing'
   | 'unsupported-platform'
   | 'no-consent-bridge'
   | 'containment-probe-failed'
 
 /** An OS sandbox under the floor: Linux bubblewrap. */
-export type SponsoredLocalSandboxContainment = {
+type SponsoredLocalSandboxContainment = {
   available: true
   mechanism: 'bubblewrap'
 }
 
-export type SponsoredLocalUnavailableContainment = {
+type SponsoredLocalUnavailableContainment = {
   available: false
   reason: SponsoredLocalUnavailableReason
 }
@@ -492,7 +492,7 @@ const GIT_EXECUTABLE = /(^|[\\/])git(\.(exe|cmd|bat|com))?$/i
  * `sponsored-command-refusals.ts`, and {@link sponsoredRefusedGitSubcommand}
  * asks both.
  */
-export function sponsoredGitSubcommands(command: string): string[] {
+function sponsoredGitSubcommands(command: string): string[] {
   const found: string[] = []
   for (const segment of command.split(/[;&|\n]+/)) {
     const tokens = segment.trim().split(/\s+/).filter(Boolean)

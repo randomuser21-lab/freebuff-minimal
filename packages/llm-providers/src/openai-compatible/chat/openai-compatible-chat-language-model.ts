@@ -836,7 +836,7 @@ function toolCallExtraContentMetadata(
  *   names a different function (then it is a new call);
  * - anything else opens a new slot.
  */
-export function inferToolCallIndex(
+function inferToolCallIndex(
   toolCalls: ReadonlyArray<
     | { id: string; function: { name: string }; hasFinished: boolean }
     | undefined

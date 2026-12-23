@@ -32,7 +32,7 @@ import type { CliEnv } from '../types/env'
 
 const LAUNCH_PREFIX = '/auth/login/launch/'
 
-export interface LoginLoopback {
+interface LoginLoopback {
   /** Open this in the browser instead of the hosted URL. */
   launchUrl: string
   stop(): void

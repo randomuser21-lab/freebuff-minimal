@@ -34,14 +34,14 @@ export type DoctorArea =
  * A repair the product can apply, one at a time and only after the user confirms it. `ref` is an
  * opaque handle minted by the scan that found the problem: the page never sends a path back.
  */
-export type DoctorRepairKind =
+type DoctorRepairKind =
   | 'clear-display-caches'
   | 'reset-zoom'
   | 'relink-worktree'
   | 'trust-git-folder'
   | 'clear-git-lock'
 
-export type DoctorRepair = {
+type DoctorRepair = {
   kind: DoctorRepairKind
   ref?: string
   /** What the button says. */
@@ -86,7 +86,7 @@ export type DoctorReport = {
   checks: DoctorCheckRun[]
 }
 
-export type DoctorRepairResult = {
+type DoctorRepairResult = {
   ok: boolean
   message: string
   /** Present when the repair can be undone: pass it back to undo. */

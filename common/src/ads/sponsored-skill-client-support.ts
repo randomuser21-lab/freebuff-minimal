@@ -58,7 +58,7 @@ export const SPONSORED_DESKTOP_SKILL_FETCH_MIN = '0.0.172'
  * The first CLI release that drives the skill delivered on the Accept (#6709,
  * merged after 0.2.28 was cut), so it resolves a skill it does not bundle.
  */
-export const SPONSORED_CLI_SKILL_DELIVERY_MIN = '0.2.29'
+const SPONSORED_CLI_SKILL_DELIVERY_MIN = '0.2.29'
 
 /**
  * Per skill version (`<id>@<version>`), the first build of each client that
@@ -111,7 +111,7 @@ export const SPONSORED_SKILL_MCP_SERVER_MIN_CLIENT = {
  * skill without that line and fail `sponsoredSkillMatchesProcedure` on Accept
  * (run-spec clients) or drop the skill and run undriven.
  */
-export const SPONSORED_SKILL_INSTANT_SETUP_MIN_CLIENT = {
+const SPONSORED_SKILL_INSTANT_SETUP_MIN_CLIENT = {
   desktop: '0.0.212',
   cli: '0.2.40',
 } as const
@@ -127,12 +127,12 @@ export const SPONSORED_SKILL_FIT_VERSIONS_MIN_CLIENT = {
   cli: '0.2.39',
 } as const
 
-export const SPONSORED_SKILL_MOBILE_MIN_CLIENT = {
+const SPONSORED_SKILL_MOBILE_MIN_CLIENT = {
   desktop: '0.0.212',
   cli: '0.2.39',
 } as const
 
-export type SponsoredSkillClientRefusal =
+type SponsoredSkillClientRefusal =
   /** A Desktop or CLI user agent whose version cannot be read. */
   | 'client_version_unknown'
   /**

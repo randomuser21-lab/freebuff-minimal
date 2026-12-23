@@ -22,7 +22,7 @@ export interface SearchResult {
   trustScore?: number
 }
 
-export interface SearchResponse {
+interface SearchResponse {
   results: SearchResult[]
 }
 

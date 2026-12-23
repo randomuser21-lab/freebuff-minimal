@@ -77,7 +77,7 @@ export function windowFileRead(
   return `${selected}\n\n[read_files: showing lines ${start}-${end} of ${totalLines}.${charCapNote}${clipNote}${continueNote}]`
 }
 
-export type FileReadWindows = Record<string, FileReadWindow[]>
+type FileReadWindows = Record<string, FileReadWindow[]>
 
 /** Small chunks avoid pathological BPE runtimes on repetitive Unicode. */
 const TOKEN_CHUNK_CHARS = 1_024

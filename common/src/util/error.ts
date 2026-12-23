@@ -16,7 +16,7 @@ export type Success<T> = {
   value: T
 }
 
-export type Failure<E extends ErrorObject = ErrorObject> = {
+type Failure<E extends ErrorObject = ErrorObject> = {
   success: false
   error: E
 }
@@ -75,7 +75,7 @@ export type PromptAborted = {
   reason?: string
 }
 
-export type ErrorObject = {
+type ErrorObject = {
   name: string
   message: string
   stack?: string
@@ -207,7 +207,7 @@ export function unwrapPromptResult<T>(result: PromptResult<T>): T {
  * Returns extracted fields, or an empty object if the responseBody is not a valid JSON string
  * with the expected shape.
  */
-export function parseApiErrorResponseBody(responseBody: unknown): {
+function parseApiErrorResponseBody(responseBody: unknown): {
   errorCode?: string
   message?: string
   countryCode?: string
@@ -286,7 +286,7 @@ export function parseApiErrorResponseBody(responseBody: unknown): {
   }
 }
 
-export type ApiErrorDetails = ReturnType<typeof parseApiErrorResponseBody> & {
+type ApiErrorDetails = ReturnType<typeof parseApiErrorResponseBody> & {
   statusCode?: number
 }
 
@@ -484,7 +484,7 @@ function isUndiciBodyTerminated(candidate: object): boolean {
  * raises when OUR fetch to a provider times out or is refused, and the client
  * cannot tell that apart from its own socket dying.
  */
-export function containsTransientNetworkPhrase(message: string): boolean {
+function containsTransientNetworkPhrase(message: string): boolean {
   const lower = message.toLowerCase()
   return TRANSIENT_NETWORK_ERROR_MESSAGE_PATTERNS.some((pattern) =>
     lower.includes(pattern),

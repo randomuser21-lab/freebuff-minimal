@@ -115,23 +115,9 @@ export function getFreebuffDesktopConcurrency(
   return accessTier === 'limited' && !hasPaidPlan ? 'slot-bound' : 'multi-tab'
 }
 
-export function occupiesFreebuffDesktopSlot(
-  model: string,
-  accessTier: FreebuffAccessTier | null | undefined,
-  hasPaidPlan = false,
-): boolean {
-  return (
-    getFreebuffDesktopConcurrency(model, accessTier, hasPaidPlan) ===
-    'slot-bound'
-  )
-}
-
 /** Idle time after which Desktop ends a hosted session and frees its slot. */
-export const FREEBUFF_DESKTOP_IDLE_RELEASE_MS = 15 * 60 * 1000
 
 /** Pins an end/refund request to one window of a stable Desktop tab. */
-export const FREEBUFF_DESKTOP_ADMITTED_AT_HEADER =
-  'x-freebuff-desktop-admitted-at'
 
 /**
  * Names the app making a session call. Freebuff Desktop sends `desktop`:
@@ -139,7 +125,6 @@ export const FREEBUFF_DESKTOP_ADMITTED_AT_HEADER =
  * nothing else on the wire tells the two apart.
  */
 export const FREEBUFF_CLIENT_HEADER = 'x-freebuff-client'
-export const FREEBUFF_CLIENT_DESKTOP = 'desktop'
 
 /**
  * The calling app's own version (`0.0.212`, `1.4.0`), sent by the CLI and
@@ -153,7 +138,6 @@ export const FREEBUFF_CLIENT_VERSION_HEADER = 'x-freebuff-client-version'
 
 /** A random id Freebuff Desktop mints once per install and keeps across
  *  sign-ins. Not a credential. */
-export const FREEBUFF_INSTALL_ID_HEADER = 'x-freebuff-install-id'
 
 /**
  * Whether Freebuff Desktop's window was in front of the user when a
@@ -161,17 +145,9 @@ export const FREEBUFF_INSTALL_ID_HEADER = 'x-freebuff-install-id'
  * (on screen, another app focused) or `away` (hidden, minimized, locked or
  * idle). Omitted when the app cannot tell.
  */
-export const FREEBUFF_ATTENTION_HEADER = 'x-freebuff-attention'
-export const FREEBUFF_ATTENTION_STATES = ['watching', 'visible', 'away'] as const
-export type FreebuffAttention = (typeof FREEBUFF_ATTENTION_STATES)[number]
 
-export function parseFreebuffAttention(
-  value: unknown,
-): FreebuffAttention | undefined {
-  return (FREEBUFF_ATTENTION_STATES as readonly unknown[]).includes(value)
-    ? (value as FreebuffAttention)
-    : undefined
-}
+const FREEBUFF_ATTENTION_STATES = ['watching', 'visible', 'away'] as const
+type FreebuffAttention = (typeof FREEBUFF_ATTENTION_STATES)[number]
 
 /** Client-persisted identity for a possibly unacknowledged Desktop POST. */
 export const FREEBUFF_DESKTOP_ATTEMPT_HEADER = 'x-freebuff-desktop-attempt-id'
@@ -189,9 +165,3 @@ export const FREEBUFF_PURCHASE_CONTINUITY_HEADER =
  *  The server reads it to tell the CLI's claims from Desktop tabs: only a CLI
  *  claim can be the successor of a legacy single-session CLI hour. */
 export const FREEBUFF_CLI_CLAIM_PREFIX = 'cli:'
-
-export function isFreebuffCliClaim(
-  instanceId: string | null | undefined,
-): boolean {
-  return !!instanceId?.startsWith(FREEBUFF_CLI_CLAIM_PREFIX)
-}

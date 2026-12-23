@@ -34,7 +34,7 @@ import type { PrintModeEvent } from '@codebuff/common/types/print-mode'
 import type { AgentState } from '@codebuff/common/types/session-state'
 // Maintains generator state for all agents. Generator state can't be serialized, so we store it in memory.
 const runIdToGenerator: Record<string, StepGenerator | undefined> = {}
-export const runIdToStepAll: Set<string> = new Set()
+const runIdToStepAll: Set<string> = new Set()
 type HandleStepsFn = Exclude<AgentTemplate['handleSteps'], string | undefined>
 
 // SECURITY: this evals arbitrary code in the current process with no
@@ -439,7 +439,7 @@ export async function runProgrammaticStep(
   }
 }
 
-export const getPublicAgentState = (
+const getPublicAgentState = (
   agentState: AgentState & Required<Pick<AgentState, 'runId'>>,
 ): PublicAgentState => {
   const {

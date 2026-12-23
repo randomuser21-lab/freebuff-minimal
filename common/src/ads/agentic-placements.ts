@@ -13,18 +13,16 @@ import { canonicalPlacementId } from './placement-aliases'
  *   `CLI-Chat-Inline`). Nothing inherits it, so a campaign reaches the CLI
  *   only by naming it.
  */
-export const AGENTIC_PLACEMENT_KEYS = ['app', 'cli'] as const
-export type AgenticPlacementKey = (typeof AGENTIC_PLACEMENT_KEYS)[number]
+const AGENTIC_PLACEMENT_KEYS = ['app', 'cli'] as const
+type AgenticPlacementKey = (typeof AGENTIC_PLACEMENT_KEYS)[number]
 
 /** The id each choice adds when it is turned on. */
-export const AGENTIC_PLACEMENT_IDS = {
+const AGENTIC_PLACEMENT_IDS = {
   app: 'Inline-After-Agent-Desktop',
   cli: 'Inline-After-Agent-CLI',
 } as const satisfies Record<AgenticPlacementKey, string>
 
 /** A new agentic campaign runs everywhere it can until the advertiser opts out. */
-export const DEFAULT_AGENTIC_PLACEMENT_KEYS: readonly AgenticPlacementKey[] =
-  AGENTIC_PLACEMENT_KEYS
 
 const BOOKS: Record<AgenticPlacementKey, readonly string[]> = {
   app: ['Inline-After-Agent-Desktop', 'Inline-After-Agent-Web'],
@@ -40,9 +38,6 @@ function keyOf(placementId: string): AgenticPlacementKey | null {
 }
 
 /** Whether `placementId` is one of the agentic books, by either of its names. */
-export function isAgenticBookPlacement(placementId: string): boolean {
-  return keyOf(placementId) !== null
-}
 
 /** The choices a campaign's stored targets turn on, in display order. */
 export function agenticPlacementKeysOf(
@@ -75,7 +70,7 @@ export function withAgenticPlacementKeys(
 }
 
 /** The console's one choice of where an agentic offer runs. */
-export type AgenticPlacementChoice = 'all' | AgenticPlacementKey
+type AgenticPlacementChoice = 'all' | AgenticPlacementKey
 
 export function agenticPlacementChoiceOf(
   keys: readonly AgenticPlacementKey[],

@@ -5,13 +5,6 @@
  * contract accepts it (web/src/llm-api/root-instruction-contract.ts), and the
  * claims eval runs it as its baseline (evals/verification-claims/).
  */
-export const AGENT_VERIFICATION_GUIDANCE_PREVIOUS = `## Keep verification minimal
-
-By default, do only the minimum verification needed for this change. Prefer the smallest relevant compile, typecheck, or build check; do not run all of them when one covers the change. Run a focused existing test only when needed to check changed logic or a specific suspected regression. For a simple copy or styling edit, inspection may be enough.
-
-Do not test every UI element, click through every interaction, run broad suites, add tests for routine reversible edits, or start browser/DOM/end-to-end testing by default. Expand verification only when the user asks, repository instructions require it, or a concrete failure or risk in the changed behavior needs it. A request for screenshots is a visual review, not permission for an exhaustive interaction test.
-
-Once the relevant check passes, finish. If you repair a failure, rerun only the affected check. Do not repeat passing checks on unchanged files or keep exploring new validation work. Report exactly what you checked and any failures or checks you could not run; do not claim behavior was tested when you only compiled it. A visual or UI change you did not look at is unverified: do not say it looks right or works; say it was not viewed and what the user should check.`
 
 /**
  * base3's turn, update and final-message rules, in one place. `todos` is the

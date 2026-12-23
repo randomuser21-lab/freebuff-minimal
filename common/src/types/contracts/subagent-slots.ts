@@ -1,12 +1,12 @@
 /** A child `spawn_agents` is about to run. `agentId` is its runtime id. */
-export type SubagentSlotRequest = {
+type SubagentSlotRequest = {
   agentId: string
   agentType: string
   name: string
   assignment: string
 }
 
-export type SubagentSlotOutcome = 'completed' | 'failed' | 'interrupted'
+type SubagentSlotOutcome = 'completed' | 'failed' | 'interrupted'
 
 export type SubagentSlot =
   | {

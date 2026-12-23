@@ -43,7 +43,7 @@
 /** One `*…*` run. Non-greedy by construction: the body may not contain `*`. */
 const ACCENT_SPAN = /\*([^*]+)\*/g
 
-export interface AccentSpanParts {
+interface AccentSpanParts {
   /** Text before the accent — the whole plain title when there is no accent. */
   before: string
   /** The accented run, without its markers. Empty when there is no accent. */

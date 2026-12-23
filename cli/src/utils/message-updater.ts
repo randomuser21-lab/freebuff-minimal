@@ -2,10 +2,10 @@ import { appendTextToRootStream } from './block-operations'
 
 import type { ChatMessage, ContentBlock, TextContentBlock } from '../types/chat'
 
-export type RootTextDelta = { type: 'text' | 'reasoning'; text: string }
+type RootTextDelta = { type: 'text' | 'reasoning'; text: string }
 
 // Small wrapper to avoid repeating the ai-message map/update pattern.
-export type SetMessagesFn = (
+type SetMessagesFn = (
   updater: (messages: ChatMessage[]) => ChatMessage[],
 ) => void
 

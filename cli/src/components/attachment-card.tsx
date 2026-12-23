@@ -6,7 +6,7 @@ import { IMAGE_CARD_BORDER_CHARS } from '../utils/ui-constants'
 
 import type { ReactNode } from 'react'
 
-export interface AttachmentCardProps {
+interface AttachmentCardProps {
   /** Width of the card in characters */
   width: number
   /** Content to render inside the bordered card. */

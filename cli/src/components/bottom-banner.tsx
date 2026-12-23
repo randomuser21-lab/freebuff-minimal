@@ -11,13 +11,13 @@ import type { ChatTheme } from '../types/theme-system'
  * Theme color keys that can be used for banner colors.
  * Add new color keys here as needed.
  */
-export type BannerColorKey = keyof ChatTheme
+type BannerColorKey = keyof ChatTheme
 
 /**
  * Configuration interface for bottom banners.
  * Use this to define new banner types with consistent styling.
  */
-export interface BottomBannerConfig {
+interface BottomBannerConfig {
   /** Theme color key for the border */
   borderColorKey: BannerColorKey
   /** Override border color directly (takes precedence over borderColorKey) */
@@ -36,7 +36,7 @@ export interface BottomBannerConfig {
   border?: ('top' | 'bottom' | 'left' | 'right')[]
 }
 
-export type BottomBannerProps = BottomBannerConfig
+type BottomBannerProps = BottomBannerConfig
 
 /**
  * Unified bottom banner component.

@@ -8,7 +8,7 @@
  * docs/freebuff-account-hub.md.
  */
 
-export interface FreebuffUsageStreakSummary {
+interface FreebuffUsageStreakSummary {
   /** Days in the current run. Survives today being unused until tomorrow.
    *  Counted on the account's own days (the daily allowance's interval), the
    *  same streak the CLI and Desktop show and the +15 is paid on; the

@@ -5,7 +5,7 @@ import { LEARN_MORE } from './help'
  * A known failure that leaves a recognisable line in our own logs. The scan reports how many
  * times each one appears, never the line itself: a log line can hold a path or a file name.
  */
-export type LogSignature = {
+type LogSignature = {
   id: string
   pattern: RegExp
   severity: DoctorSeverity
@@ -86,7 +86,7 @@ export const COMMON_LOG_SIGNATURES: LogSignature[] = [
   },
 ]
 
-export type LogScan = { signature: LogSignature; count: number }
+type LogScan = { signature: LogSignature; count: number }
 
 export function scanLogText(text: string, signatures: ReadonlyArray<LogSignature>): LogScan[] {
   const counts = new Map<string, LogScan>()

@@ -7,14 +7,14 @@ import { getCliEnv } from './env'
 
 import type { CliEnv } from '../types/env'
 
-export type TerminalImageProtocol = 'iterm2' | 'kitty' | 'sixel' | 'none'
+type TerminalImageProtocol = 'iterm2' | 'kitty' | 'sixel' | 'none'
 
 let cachedProtocol: TerminalImageProtocol | null = null
 
 /**
  * Detect which image protocol the terminal supports
  */
-export function detectTerminalImageSupport(
+function detectTerminalImageSupport(
   env: CliEnv = getCliEnv(),
 ): TerminalImageProtocol {
   if (cachedProtocol !== null) {

@@ -19,7 +19,7 @@ import {
   sponsoredFitFloor,
 } from './sponsored-skill-fit-format'
 
-export type SponsoredSkillCheckStatus = 'pass' | 'fail' | 'skipped'
+type SponsoredSkillCheckStatus = 'pass' | 'fail' | 'skipped'
 
 export type SponsoredSkillCheckResult = {
   /** Retained for structured failure telemetry; absent on older results. */

@@ -25,7 +25,7 @@ import type { Mock } from 'bun:test'
 /**
  * Type for the chainable insert result.
  */
-export interface MockInsertResult<T = unknown> {
+interface MockInsertResult<T = unknown> {
   values: Mock<(data: T | T[]) => Promise<{ id: string }>>
   returning: Mock<() => Promise<T[]>>
   onConflictDoNothing: Mock<() => MockInsertResult<T>>
@@ -37,14 +37,14 @@ export interface MockInsertResult<T = unknown> {
 /**
  * Type for the chainable update result.
  */
-export interface MockUpdateResult<T = unknown> {
+interface MockUpdateResult<T = unknown> {
   set: Mock<(data: Partial<T>) => MockUpdateSetResult>
 }
 
 /**
  * Type for the update.set result.
  */
-export interface MockUpdateSetResult {
+interface MockUpdateSetResult {
   where: Mock<(condition: unknown) => Promise<void>>
   returning: Mock<() => Promise<unknown[]>>
 }
@@ -52,14 +52,14 @@ export interface MockUpdateSetResult {
 /**
  * Type for the chainable select result.
  */
-export interface MockSelectResult<T = unknown> {
+interface MockSelectResult<T = unknown> {
   from: Mock<(table: unknown) => MockSelectFromResult<T>>
 }
 
 /**
  * Type for the select.from result.
  */
-export interface MockSelectFromResult<T = unknown> {
+interface MockSelectFromResult<T = unknown> {
   where: Mock<(condition: unknown) => MockSelectWhereResult<T>>
   leftJoin: Mock<
     (table: unknown, condition: unknown) => MockSelectFromResult<T>
@@ -76,7 +76,7 @@ export interface MockSelectFromResult<T = unknown> {
 /**
  * Type for the select.from.where result.
  */
-export interface MockSelectWhereResult<T = unknown> {
+interface MockSelectWhereResult<T = unknown> {
   then: Mock<(resolve: (value: T[]) => void) => Promise<T[]>>
   leftJoin: Mock<
     (table: unknown, condition: unknown) => MockSelectWhereResult<T>
@@ -92,7 +92,7 @@ export interface MockSelectWhereResult<T = unknown> {
 /**
  * Type for the chainable delete result.
  */
-export interface MockDeleteResult {
+interface MockDeleteResult {
   where: Mock<(condition: unknown) => Promise<void>>
 }
 

@@ -36,9 +36,9 @@ export function getNextInterval(consecutiveSuccesses: number): number {
   return HEALTH_CHECK_CONFIG.INITIAL_INTERVAL
 }
 
-export type ConnectionListener = (connected: boolean) => void
+type ConnectionListener = (connected: boolean) => void
 
-export interface ConnectionMonitor {
+interface ConnectionMonitor {
   /** Returns the current snapshot immediately, then notifies on every subsequent check. */
   subscribe(listener: ConnectionListener): () => void
   getConnected(): boolean
@@ -49,7 +49,7 @@ export interface ConnectionMonitor {
   stop(): void
 }
 
-export interface ConnectionMonitorOptions {
+interface ConnectionMonitorOptions {
   /** swapped in tests; the default asks the Codebuff backend through the SDK client */
   checkConnection?: () => Promise<boolean>
   busyRecheckIntervalMs?: number
