@@ -72,6 +72,35 @@ test.each([130, 42])(
   },
 )
 
+test('the daily meter is always shown, even when the server marks it quiet', async () => {
+  const token = spyOn(auth, 'getAuthToken').mockReturnValue(undefined)
+  const setup = await createTestRenderer({ width: 130, height: 32 })
+  const root = createRoot(setup.renderer)
+  const queries = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  })
+  cleanup = () => {
+    flushSync(() => root.unmount())
+    queries.clear()
+    setup.renderer.destroy()
+    token.mockRestore()
+  }
+  const freebucks = { ...freebucksFixture(25), quietDailyMeter: true }
+  flushSync(() =>
+    root.render(
+      <QueryClientProvider client={queries}>
+        <FreebuffChatHeader
+          projectRoot="/tmp/project"
+          session={{ status: 'none', accessTier: 'full', freebucks }}
+        />
+      </QueryClientProvider>,
+    ),
+  )
+  await setup.renderOnce()
+  const frame = setup.captureCharFrame()
+  expect(frame).toContain('5:00/5:00 hours remaining')
+})
+
 test("the panel reports the ended hour's refund, zero included", async () => {
   // `useFreebuffSession` has published this receipt since #3635 removed the
   // landing screen's refund lines; no surface rendered it, so a user who
@@ -117,7 +146,9 @@ test("the panel reports the ended hour's refund, zero included", async () => {
   // The reported case — an hour that spent its whole price. Silence here is
   // what users read as "the refund was removed".
   expect(await show({ lastRefund: 0 })).toContain('No hours returned')
-  expect(await show({ lastRefund: 10 })).toContain('2 hours of balance returned')
+  expect(await show({ lastRefund: 10 })).toContain(
+    '2 hours of balance returned',
+  )
   expect(await show({ refundPending: true })).toContain('Refund settling')
   expect(await show({ lastRefund: null })).not.toContain('returned')
 })

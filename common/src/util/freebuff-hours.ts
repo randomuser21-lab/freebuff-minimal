@@ -196,8 +196,8 @@ export const FREEBUCKS_SHARED_DEVICE_NOTE =
  * → Advanced Mode), so "pick a model" would name a control they cannot see
  * (reported 2026-11-17, with 2 hours left and no way to use them).
  *
- * `usage`: the viewer reads usage, not hours (`readsUsage`). Their picker
- * shows no prices, so the line names no figure or multiplier.
+ * `usage`: the viewer reads usage, not hours. Their picker shows no prices,
+ * so the line names no figure or multiplier.
  */
 export function freebucksShortfallLine(params: {
   price: number
@@ -209,10 +209,13 @@ export function freebucksShortfallLine(params: {
 }): { line: string; cheaperModelFits: boolean } {
   const model = params.modelName ?? 'this model'
   const cheaperModelFits = params.balance >= FREEBUCKS_PER_HOUR
-  const pick = params.usage ? 'another model' : 'a model with a lower multiplier'
-  const suggestion = cheaperModelFits && !params.modelPickerHidden
-    ? ` Pick ${pick} to keep going.`
-    : ''
+  const pick = params.usage
+    ? 'another model'
+    : 'a model with a lower multiplier'
+  const suggestion =
+    cheaperModelFits && !params.modelPickerHidden
+      ? ` Pick ${pick} to keep going.`
+      : ''
   if (params.sharedDevice) {
     return {
       line:

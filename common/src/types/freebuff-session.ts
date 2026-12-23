@@ -352,14 +352,8 @@ export interface FreebuffFreebucksInfo {
    */
   untimedModelIds?: readonly string[]
   /**
-   * The daily meter stays out of sight until the day is mostly spent
-   * (2026-10-29: full access in tiers 1 and 2, most of whom never come near
-   * their pool). Clients hide it below `QUIET_DAILY_METER_SHOWS_AT`; see
-   * `dailyMeterQuiet`. It also means the viewer reads today's usage, not
-   * hours (`readsUsage`): meters show the share used, the picker no hour
-   * price on an untimed row the next session leaves free (a row it charges
-   * keeps its price), and refusals say "usage". The balance keeps hours: Billing,
-   * rewards and refunds. Absent keeps the meter and the hours.
+   * Legacy server hint asking clients to hide the daily meter until most of
+   * the pool is spent. Ignored by the CLI, which always shows the daily meter.
    */
   quietDailyMeter?: boolean
   /**
@@ -759,23 +753,6 @@ export const getRateLimitsByModel = (
         .rateLimitsByModel
     : undefined
 
-/** The share of the daily pool spent at which a `quietDailyMeter` shows. */
-export const QUIET_DAILY_METER_SHOWS_AT = 0.75
-
-/** Whether this viewer reads usage, not hours (`quietDailyMeter`): a tier 1
- *  or 2 full-access day is 30 hours, and the hours confused interviewees. */
-export const readsUsage = (
-  info: Pick<FreebuffFreebucksInfo, 'quietDailyMeter'> | null | undefined,
-): boolean => info?.quietDailyMeter === true
-
-/** Whether to leave the daily meter out: the server asked for a quiet meter
- *  and less than `QUIET_DAILY_METER_SHOWS_AT` of the pool is spent. */
-export const dailyMeterQuiet = (
-  info: Pick<FreebuffFreebucksInfo, 'quietDailyMeter' | 'daily'>,
-): boolean =>
-  info.quietDailyMeter === true &&
-  info.daily.spent < info.daily.limit * QUIET_DAILY_METER_SHOWS_AT
-
 /** The caller's usable Freebucks block. Wire null means refresh unavailable;
  * undefined means no meter supplied. Never synthesize a balance for either. */
 export const getFreebucksInfo = (
@@ -833,7 +810,8 @@ export const getSubscriptionInfo = (
  * that open Billing directly still land.
  */
 export const billingSettingsHidden = (
-  freebucks: Pick<FreebuffFreebucksInfo, 'upgradeHidden' | 'planId'> | null | undefined,
+  freebucks:
+    Pick<FreebuffFreebucksInfo, 'upgradeHidden' | 'planId'> | null | undefined,
   subscription:
     | Pick<FreebuffSubscriptionInfo, 'tierId' | 'paymentFailedTierId'>
     | null
@@ -1316,9 +1294,7 @@ export type FreebuffSessionAdmissionResponse = (
  *   can change it.
  */
 export type FreebuffCountryVerificationReason =
-  | 'limited_region'
-  | 'region_locked'
-  | 'eligible'
+  'limited_region' | 'region_locked' | 'eligible'
 
 /**
  * A paid-plan offer for a limited-access account, built on the server from

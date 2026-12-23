@@ -1,6 +1,5 @@
 import { FREEBUFF_AI_TRAINING_NOTICE } from '@codebuff/common/constants/freebuff-data-use'
 import {
-  dailyMeterQuiet,
   getSubscriptionInfo,
   getFreeWindowsInfo,
 } from '@codebuff/common/types/freebuff-session'
@@ -10,10 +9,7 @@ import {
   formatPlanWindows,
 } from '@codebuff/common/util/freebuff-plan-summary'
 
-import {
-  DisplayAdSplash,
-  displayAdSplashVariant,
-} from './display-ad-splash'
+import { DisplayAdSplash, displayAdSplashVariant } from './display-ad-splash'
 import {
   FreebuffPausedPlanNotice,
   freebuffPausedPlanMessage,
@@ -83,7 +79,8 @@ export function FreebuffChatHeader({
   const width = Math.max(16, Math.min(68, terminalWidth - 5))
   // Use the panel's padded width budget so the wordmark stays whole on resize.
   const wordmark =
-    wordmarkVariants.find((variant) => variant.width <= width)?.text ?? 'Freebuff'
+    wordmarkVariants.find((variant) => variant.width <= width)?.text ??
+    'Freebuff'
   // Limited access without a plan only, as on Desktop: before the session
   // loads, on a refusal, at full access or on a paid plan there is nothing to
   // explain, and the fallback told those users "on this connection".
@@ -107,13 +104,11 @@ export function FreebuffChatHeader({
           : `Next message switches from ${directory.get(session.model).displayName}.`}
       </text>
     ),
-    freebucks && !dailyMeterQuiet(freebucks) && (
-      <DailyMeterLine key="meter" daily={freebucks.daily} />
-    ),
+    freebucks && <DailyMeterLine key="meter" daily={freebucks.daily} />,
     // The server's reason the pool is smaller than the account's own (a
     // device's shared allowance, the VPN pool). Without it a shared pool reads
     // "0/0 hours remaining" and looks like a broken account.
-    freebucks && !dailyMeterQuiet(freebucks) && freebucks.daily.note && (
+    freebucks && freebucks.daily.note && (
       <text key="note" style={{ fg: theme.muted, wrapMode: 'word' }}>
         {freebucks.daily.note}
       </text>
