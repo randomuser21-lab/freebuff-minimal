@@ -151,7 +151,7 @@ await sleep(1000)
 
 ## tmux Testing
 
-**See [`../../tmux.knowledge.md`](../../tmux.knowledge.md) for comprehensive tmux documentation**, including:
+**Tmux testing tips**, including:
 
 - Why standard `send-keys` doesn't work (must use bracketed paste mode)
 - Helper functions for Bash and TypeScript

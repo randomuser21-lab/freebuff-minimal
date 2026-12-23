@@ -109,11 +109,6 @@ function getSigner(): FreebuffDeviceSigner | null {
   return signer
 }
 
-/** Replace the process's signer (tests); null turns signing off. */
-export function setFreebuffDeviceSigner(next: FreebuffDeviceSigner | null): void {
-  signer = next
-}
-
 function accountFor(token: string, url: string) {
   let accountId: string | undefined
   try {
