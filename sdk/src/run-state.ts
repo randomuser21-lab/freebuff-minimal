@@ -1282,10 +1282,23 @@ export async function applyOverridesToSessionState(
     maxAgentSteps?: number
   },
 ): Promise<SessionState> {
-  // Deep clone to avoid mutating the original session state
-  const sessionState = JSON.parse(
-    JSON.stringify(baseSessionState),
-  ) as SessionState
+  // Clone only the mutable main agent state deeply. fileContext is large
+  // (file tree, symbol index, templates) and effectively read-only during a
+  // run; every override below replaces a fileContext field rather than
+  // mutating one in place, so a shallow copy is enough and avoids cloning the
+  // whole symbol index on every continuation.
+  let mainAgentState: SessionState['mainAgentState']
+  try {
+    mainAgentState = JSON.parse(
+      JSON.stringify(baseSessionState.mainAgentState),
+    ) as SessionState['mainAgentState']
+  } catch {
+    mainAgentState = cloneDeep(baseSessionState.mainAgentState)
+  }
+  const sessionState: SessionState = {
+    fileContext: { ...baseSessionState.fileContext },
+    mainAgentState,
+  }
 
   // Apply maxAgentSteps override
   if (overrides.maxAgentSteps !== undefined) {

@@ -103,12 +103,10 @@ export async function listProjectFilesWithRipgrep(params: {
     ).map(parentDir),
   })
   // Depth-first with each directory's entries in name order, like the tree:
-  // with `/` as `\0`, `a/b` sorts before `a.ts`. A path never holds a NUL.
-  const files = selected
-    .filter((file) => !isIgnored(file))
-    .map((file) => file.replaceAll('/', '\0'))
-    .sort()
-    .map((key) => key.replaceAll('\0', '/'))
+  // comparing `/` as `\0` makes `a/b` sort before `a.ts`, without allocating
+  // two extra arrays of transformed paths for a large listing.
+  const files = selected.filter((file) => !isIgnored(file))
+  files.sort(comparePosixPaths)
   return candidates.scanLimit
     ? { files, scanLimit: candidates.scanLimit }
     : { files }
@@ -228,6 +226,34 @@ async function listCandidates(
   })
 }
 
+/** Orders paths as if `/` were `\0`, so `a/b` sorts before `a.ts`. */
+function comparePosixPaths(a: string, b: string): number {
+  const length = Math.min(a.length, b.length)
+  for (let i = 0; i < length; i++) {
+    let ca = a.charCodeAt(i)
+    let cb = b.charCodeAt(i)
+    if (ca === 47) ca = 0 // '/'
+    if (cb === 47) cb = 0
+    if (ca !== cb) return ca - cb
+  }
+  return a.length - b.length
+}
+
+/**
+ * Whether `filePath` exists. Under Bun, `Bun.file().exists()` is noticeably
+ * cheaper than `fs.promises.access` for the large candidate batches below;
+ * Node builds keep using the filesystem promise API.
+ */
+function fileExists(filePath: string): Promise<boolean> {
+  if (typeof Bun !== 'undefined') {
+    return Bun.file(filePath).exists()
+  }
+  return fsPromises.access(filePath).then(
+    () => true,
+    () => false,
+  )
+}
+
 /**
  * The ignore files in every directory above a listed file, ignored or not:
  * the walker reads them in each directory it enters. A directory with nothing
@@ -247,23 +273,29 @@ async function findIgnoreFiles(
       dirs.add(dir)
     }
   }
-  const candidates = [...dirs].flatMap((dir) =>
-    PROJECT_IGNORE_FILES.map((name) => (dir ? `${dir}/${name}` : name)),
-  )
-  // In batches: a 500,000-file listing can hold 100,000 directories.
   const found: string[] = []
-  for (let i = 0; i < candidates.length; i += 1000) {
-    const batch = candidates.slice(i, i + 1000)
+  // Build candidate paths in bounded batches instead of flattening every
+  // directory × ignore filename up front: a 500,000-file listing can hold
+  // 100,000 directories, and that flat array is 300,000 strings.
+  let batch: string[] = []
+  const checkBatch = async () => {
+    if (batch.length === 0) return
+    const paths = batch
+    batch = []
     const exists = await Promise.all(
-      batch.map((file) =>
-        fsPromises.access(path.join(projectRoot, file)).then(
-          () => true,
-          () => false,
-        ),
-      ),
+      paths.map((file) => fileExists(path.join(projectRoot, file))),
     )
-    found.push(...batch.filter((_, j) => exists[j]))
+    for (let i = 0; i < paths.length; i++) {
+      if (exists[i]) found.push(paths[i]!)
+    }
   }
+  for (const dir of dirs) {
+    for (const name of PROJECT_IGNORE_FILES) {
+      batch.push(dir ? `${dir}/${name}` : name)
+      if (batch.length >= 1000) await checkBatch()
+    }
+  }
+  await checkBatch()
   return found
 }
 
