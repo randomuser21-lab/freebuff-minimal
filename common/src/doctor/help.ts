@@ -9,5 +9,3 @@ export const LEARN_MORE = {
   linuxInotify: 'https://man7.org/linux/man-pages/man7/inotify.7.html',
   windowsLongPaths: 'https://learn.microsoft.com/windows/win32/fileio/maximum-file-path-limitation',
 } as const
-
-export const SUPPORT_EMAIL = 'support@freebuff.com'

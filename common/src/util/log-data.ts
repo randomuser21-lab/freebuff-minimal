@@ -1,27 +1,7 @@
+import { redactErrorFieldForLog, redactQueryErrorForLog } from './log-redaction'
 import { MAX_LOG_DATA_BYTES } from '../schemas/logs'
 import { isFreebuffModelHandle } from '../types/freebuff-model-catalog'
-import { redactErrorFieldForLog, redactQueryErrorForLog } from './log-redaction'
 
-import type { LogLevel } from '../types/contracts/logs'
-
-/**
- * Shared pieces of the Axiom log-row pipeline used by every producer that
- * ingests rows — the long-lived sink (packages/logging/src/sink.ts) and the
- * Convex direct-ingest helper (freebuff/web/convex/lib/axiom_log.ts). Living
- * here keeps the serialized `data` contract and level ordering identical
- * across producers, so APL queries behave the same regardless of which
- * service emitted a row. Deliberately light on imports (the schemas module
- * pulls only zod) so it stays safe for the Convex bundle.
- */
-
-/** Numeric severity order for LogLevel, used for min-level gating. */
-export const LOG_LEVEL_ORDER: Record<LogLevel, number> = {
-  debug: 10,
-  info: 20,
-  warn: 30,
-  error: 40,
-  fatal: 50,
-}
 
 /** Stack traces cost ingest on every error row; the top frames carry it. */
 const MAX_ERROR_STACK_CHARS = 2_000

@@ -44,5 +44,3 @@ export function repoKey(remoteKey: string, subfolder: string): string {
   const relative = subfolder.split(/[\\/]+/).filter((part) => part && part !== '.').join('/')
   return relative ? `${remoteKey}:${relative}` : remoteKey
 }
-
-export const REPO_KEY_MAX = 600

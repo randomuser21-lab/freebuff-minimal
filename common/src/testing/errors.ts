@@ -18,16 +18,3 @@ export const createNodeError = (message: string, code: string): NodeError => {
   error.code = code
   return error
 }
-
-export const createPostgresError = (
-  message: string,
-  code: string,
-  constraint?: string,
-): PostgresError => {
-  const error = new Error(message) as PostgresError
-  error.code = code
-  if (constraint !== undefined) {
-    error.constraint = constraint
-  }
-  return error
-}

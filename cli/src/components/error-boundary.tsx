@@ -30,20 +30,3 @@ export const ErrorBoundaryPlaceholder = memo(
     return <>{children}</>
   },
 )
-
-/**
- * Helper to safely render content with error handling.
- * Use this when you need to catch render errors in a functional context.
- */
-export function withErrorFallback<T>(
-  renderFn: () => T,
-  fallback: T,
-  componentName?: string,
-): T {
-  try {
-    return renderFn()
-  } catch (error) {
-    console.error(`[${componentName ?? 'withErrorFallback'}] Error caught:`, error)
-    return fallback
-  }
-}

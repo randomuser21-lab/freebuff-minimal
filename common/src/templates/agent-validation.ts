@@ -15,45 +15,6 @@ export interface DynamicAgentValidationError {
 }
 
 /**
- * Collect all agent IDs from template files without full validation
- */
-export function collectAgentIds(params: {
-  agentTemplates?: Record<string, DynamicAgentTemplate>
-  logger: Logger
-}): { agentIds: string[]; spawnableAgentIds: string[] } {
-  const { agentTemplates = {}, logger } = params
-
-  const agentIds: string[] = []
-  const spawnableAgentIds: string[] = []
-  const jsonFiles = Object.keys(agentTemplates)
-
-  for (const filePath of jsonFiles) {
-    try {
-      const content = agentTemplates[filePath]
-      if (!content) {
-        continue
-      }
-
-      // Extract the agent ID if it exists
-      if (content.id && typeof content.id === 'string') {
-        agentIds.push(content.id)
-      }
-      if (Array.isArray(content.spawnableAgents)) {
-        spawnableAgentIds.push(...content.spawnableAgents)
-      }
-    } catch (error) {
-      // Log but don't fail the collection process for other errors
-      logger.debug(
-        { filePath, error },
-        'Failed to extract agent ID during collection phase',
-      )
-    }
-  }
-
-  return { agentIds, spawnableAgentIds }
-}
-
-/**
  * Validate and load dynamic agent templates from user-provided agentTemplates
  */
 export function validateAgents(params: {

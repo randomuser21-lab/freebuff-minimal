@@ -28,29 +28,6 @@ export type WorkspaceMode = 'code' | 'chat' | 'buffy'
 /** The modes a project can be created in, and the two the Code | Chat toggle switches between. */
 export type ProjectWorkspaceMode = 'code' | 'chat'
 
-export const WORKSPACE_MODES: readonly ProjectWorkspaceMode[] = ['code', 'chat']
-
-export const DEFAULT_WORKSPACE_MODE: ProjectWorkspaceMode = 'code'
-
-export const WORKSPACE_MODE_LABELS: Record<WorkspaceMode, string> = {
-  code: 'Code',
-  chat: 'Chat',
-  buffy: 'Buffy',
-}
-
-/**
- * What the Chat-mode composer calls the model. Switching the slider changes
- * the preset (and so the model and effort underneath), never this name.
- */
-export const CHAT_MODE_MODEL_LABEL = 'Freebuff 1.5'
-
-/**
- * Where a Chat-mode project's uploaded files live inside each chat's workspace
- * (`/workspace/files/…`), so the agent's ordinary file tools and the Files
- * panel both see them.
- */
-export const PROJECT_FILES_DIR = 'files'
-
 export function isWorkspaceMode(value: unknown): value is WorkspaceMode {
   return value === 'code' || value === 'chat' || value === 'buffy'
 }

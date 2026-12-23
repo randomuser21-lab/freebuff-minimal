@@ -255,23 +255,6 @@ export function windowsGitCandidates(
   ]
 }
 
-/**
- * The git.exe a Windows machine has outside PATH, or null. Like `findWindowsBash`, the filesystem
- * is searched first and the registry only when it missed, and only for this machine's own env.
- */
-export function findWindowsGit(
-  env: Record<string, string | undefined>,
-  registryRoot?: () => string | null,
-): string | null {
-  const found = windowsGitCandidates(env).find(pathExists)
-  if (found) return found
-  const read =
-    registryRoot ?? (env === getSystemProcessEnv() ? gitRootFromRegistry : () => null)
-  const root = read()
-  const candidate = root ? path.join(root, 'cmd', 'git.exe') : null
-  return candidate && pathExists(candidate) ? candidate : null
-}
-
 type CygpathSpawnResult = {
   status: number | null
   stdout: string

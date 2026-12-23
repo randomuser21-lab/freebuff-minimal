@@ -15,16 +15,6 @@
  */
 export const FREEBUCKS_PER_HOUR = 5
 
-/** The label every balance and allowance uses in place of "Freebucks". */
-export const HOURS_LABEL = 'Hours'
-
-/**
- * The one-line explanation of the relabel, for the tooltip or help text beside
- * a balance, an allowance or a price, so a user who knew Freebucks learns what
- * changed where they look. Every surface uses this exact sentence.
- */
-export const HOURS_RELABEL_NOTE = `Balances now read in hours instead of Freebucks: 1 hour = ${FREEBUCKS_PER_HOUR} Freebucks, an hour on DeepSeek V4.1 Flash Efficient. Nothing was taken from your balance, and a 3x model uses 3 hours per session hour.`
-
 /** Freebucks as hours, unrounded. */
 export function freebucksToHours(freebucks: number): number {
   return freebucks / FREEBUCKS_PER_HOUR
@@ -137,29 +127,6 @@ export function freebuffModelMultiplierLabel(
 }
 
 /**
- * How many one-hour sessions of a model the balance buys, for the hourglass's
- * tooltip at limited access (product, 2026-10-27): "2 one-hour sessions left".
- * Whole sessions, rounded down, never a fraction. Undefined for a free or
- * unpriced row, or an unknown balance.
- */
-export function freebuffSessionsLeftLabel(
-  balance: number | null | undefined,
-  priceFreebucks: number | null | undefined,
-): string | undefined {
-  if (
-    balance === null ||
-    balance === undefined ||
-    !Number.isFinite(balance) ||
-    priceFreebucks === null ||
-    priceFreebucks === undefined ||
-    !(priceFreebucks > 0)
-  )
-    return undefined
-  const sessions = Math.floor(Math.max(0, balance) / priceFreebucks + 1e-9)
-  return `${sessions.toLocaleString('en-US')} one-hour ${sessions === 1 ? 'session' : 'sessions'} left`
-}
-
-/**
  * A price as multiplier text for sentences, where an empty label would leave
  * a hole: `freebuffModelMultiplierLabel`, else "1x" for a 1x row and "free"
  * for a free one.
@@ -247,6 +214,3 @@ export function freebucksShortfallLine(params: {
  * to offer plans beside Retry, which meets the same refusal until the reset.
  */
 export const FREEBUFF_HOURS_USED_UP = 'Today’s hours are used up'
-
-export const isFreebuffHoursUsedUp = (message: string | null | undefined) =>
-  !!message?.startsWith(FREEBUFF_HOURS_USED_UP)

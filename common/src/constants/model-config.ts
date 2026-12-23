@@ -111,18 +111,6 @@ export const finetunedVertexModels = {
   ft_filepicker_010_epoch_2: '6231675664466968576',
   ft_filepicker_topk_003: '1502192368286171136',
 } as const
-export const finetunedVertexModelNames: Record<string, string> = {
-  [finetunedVertexModels.ft_filepicker_003]: 'ft_filepicker_003',
-  [finetunedVertexModels.ft_filepicker_005]: 'ft_filepicker_005',
-  [finetunedVertexModels.ft_filepicker_007]: 'ft_filepicker_007',
-  [finetunedVertexModels.ft_filepicker_topk_001]: 'ft_filepicker_topk_001',
-  [finetunedVertexModels.ft_filepicker_008]: 'ft_filepicker_008',
-  [finetunedVertexModels.ft_filepicker_topk_002]: 'ft_filepicker_topk_002',
-  [finetunedVertexModels.ft_filepicker_010]: 'ft_filepicker_010',
-  [finetunedVertexModels.ft_filepicker_010_epoch_2]:
-    'ft_filepicker_010_epoch_2',
-  [finetunedVertexModels.ft_filepicker_topk_003]: 'ft_filepicker_topk_003',
-}
 export type FinetunedVertexModel =
   (typeof finetunedVertexModels)[keyof typeof finetunedVertexModels]
 
@@ -152,21 +140,6 @@ export const shortModelNames = {
   o3: models.o3,
   'o4-mini': models.o4mini,
   'o3-pro': models.o3pro,
-}
-
-export const providerModelNames = {
-  ...Object.fromEntries(
-    Object.entries(openaiModels).map(([name, model]) => [
-      model,
-      'openai' as const,
-    ]),
-  ),
-  ...Object.fromEntries(
-    Object.entries(openrouterModels).map(([name, model]) => [
-      model,
-      'openrouter' as const,
-    ]),
-  ),
 }
 
 export type Model = (typeof models)[keyof typeof models] | (string & {})
@@ -287,23 +260,3 @@ export const providerDomains = {
   tencent: 'tencent.com',
   xai: 'x.ai',
 } as const
-
-export function getLogoForModel(modelName: string): string | undefined {
-  let domain: string | undefined
-
-  if (Object.values(openaiModels).includes(modelName as OpenAIModel))
-    domain = providerDomains.openai
-  else if (Object.values(deepseekModels).includes(modelName as DeepseekModel))
-    domain = providerDomains.deepseek
-  else if (Object.values(minimaxModels).includes(modelName as MiniMaxModel))
-    domain = providerDomains.minimax
-  else if (Object.values(mimoModels).includes(modelName as MimoModel))
-    domain = providerDomains.mimo
-  else if (modelName.startsWith('tencent/')) domain = providerDomains.tencent
-  else if (modelName.includes('claude')) domain = providerDomains.anthropic
-  else if (modelName.includes('grok')) domain = providerDomains.xai
-
-  return domain
-    ? `https://www.google.com/s2/favicons?domain=${domain}&sz=256`
-    : undefined
-}

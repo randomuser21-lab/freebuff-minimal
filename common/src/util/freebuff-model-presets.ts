@@ -6,6 +6,7 @@ import {
   freebuffModelIdMatches,
   type FreebuffAccessTier,
 } from '../constants/freebuff-models'
+
 import type { ReasoningEffort } from '../constants/reasoning-effort'
 import type { FreebuffFreebucksInfo } from '../types/freebuff-session'
 
@@ -42,11 +43,6 @@ export const FREEBUFF_DEEPSEEK_FLASH_SLOW_CATALOG_KEY = 'm-61c26317cc'
  *  `fbc/deepseek-flash`, first id `fbc/deepseek-slow`), found the same way.
  *  NOT the Slow row, whatever its first id says. */
 export const FREEBUFF_DEEPSEEK_FLASH_CATALOG_KEY = 'm-8db1ccbba6'
-
-/** Old names, swapped against today's rows (the "slow" one is Flash, the
- *  "mimo" one is Flash Slow). Kept for importers until they move. */
-export const FREEBUFF_MIMO_SLOW_CATALOG_KEY = FREEBUFF_DEEPSEEK_FLASH_SLOW_CATALOG_KEY
-export const FREEBUFF_DEEPSEEK_SLOW_CATALOG_KEY = FREEBUFF_DEEPSEEK_FLASH_CATALOG_KEY
 
 /** Recommendations only. Catalog visibility, purchase consent and admission
  * remain owned by the existing model-selection path.
@@ -269,21 +265,6 @@ const THINKING_LEVEL_LABELS: Record<FreebuffModelPreset['id'], string> = {
   balanced: 'Default',
   powerful: 'Max',
 }
-
-/** What each of the one-model picker's thinking levels does: its stop's hover
- *  text (product, 2026-11-11). */
-export const FREEBUFF_THINKING_LEVEL_HINTS: Record<
-  FreebuffModelPreset['id'],
-  string
-> = {
-  efficient: 'Instant: light reasoning, quickest replies. Good for small edits and questions.',
-  balanced: 'Default: thinks the task through before answering. Best for most work.',
-  powerful: 'Max: the most reasoning, slowest replies. For hard bugs and large changes.',
-}
-
-/** The levels in one short line, for the one-model picker's info icon. */
-export const FREEBUFF_THINKING_LEVELS_SUMMARY =
-  'Instant answers quickest; Max thinks longest.'
 
 function thinkingLevelPresets(
   row: FreebuffPresetModel,

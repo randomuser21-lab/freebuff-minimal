@@ -29,10 +29,6 @@ export const REASONING_EFFORTS = [
 
 export type ReasoningEffort = (typeof REASONING_EFFORTS)[number]
 
-/** Kept explicit so a picker and a turn agree, rather than each deferring to
- *  some CLI's own default. */
-export const DEFAULT_REASONING_EFFORT: ReasoningEffort = 'high'
-
 export function isReasoningEffort(value: unknown): value is ReasoningEffort {
   return REASONING_EFFORTS.includes(value as ReasoningEffort)
 }
