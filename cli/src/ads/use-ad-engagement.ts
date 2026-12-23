@@ -38,10 +38,10 @@ import { logger } from '../utils/logger'
 import type { AdEngagement } from '@codebuff/common/types/ad-client-context'
 
 /** How often a transcript card re-measures whether it is inside the viewport. */
-export const TRANSCRIPT_VISIBILITY_POLL_MS = 500
+export const TRANSCRIPT_VISIBILITY_POLL_MS = 1_000
 
 /** How often a transcript card waiting for its first view re-measures itself. */
-export const TRANSCRIPT_SEEN_POLL_MS = 250
+export const TRANSCRIPT_SEEN_POLL_MS = 500
 
 /** One POST to `/api/v1/ads/engagement`. Resolves either way; never throws. */
 async function sendAdEngagement(record: AdEngagement): Promise<void> {
