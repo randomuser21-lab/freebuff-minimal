@@ -275,9 +275,7 @@ function parseTokensWithLimits(
       throw new Error('Parser or query not found')
     }
 
-    const parseResults = parseFile(parser, query, source.code)
-    const identifiers = Array.from(new Set(parseResults.identifier))
-    const calls = Array.from(new Set(parseResults['call.identifier']))
+    const { identifiers, calls } = parseFile(parser, query, source.code)
 
     if (DEBUG_PARSING) {
       console.log(`\nParsing ${filePath}:`)
@@ -432,24 +430,28 @@ function parseFile(
   parser: Parser,
   query: Query,
   sourceCode: string,
-): { [key: string]: string[] } {
+): { identifiers: string[]; calls: string[] } {
   const tree = parser.parse(sourceCode)
   if (!tree) {
-    return {}
+    return { identifiers: [], calls: [] }
   }
   try {
     const captures = query.captures(tree.rootNode)
-    const result: { [key: string]: string[] } = {}
+    // Deduplicate while walking the captures instead of retaining every
+    // occurrence (a large file can have many repeated calls/identifiers) and
+    // building a Set afterwards.
+    const identifierSet = new Set<string>()
+    const callSet = new Set<string>()
 
-    for (const capture of captures) {
-      const { name, node } = capture
-      if (!result[name]) {
-        result[name] = []
-      }
-      result[name].push(node.text)
+    for (const { name, node } of captures) {
+      if (name === 'identifier') identifierSet.add(node.text)
+      else if (name === 'call.identifier') callSet.add(node.text)
     }
 
-    return result
+    return {
+      identifiers: Array.from(identifierSet),
+      calls: Array.from(callSet),
+    }
   } finally {
     ;(tree as { delete?: () => void }).delete?.()
   }
