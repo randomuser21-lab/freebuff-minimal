@@ -953,8 +953,7 @@ export async function initialSessionState(
     : undefined
 
   let discoveredProject:
-    | { fileTree: FileTreeNode[]; filePaths: string[] }
-    | undefined
+    { fileTree: FileTreeNode[]; filePaths: string[] } | undefined
 
   // Auto-discover project files if not provided and cwd is available
   if (projectFiles === undefined && cwd) {
@@ -1158,6 +1157,35 @@ export async function generateInitialRunState({
   }
 }
 
+/**
+ * Copy a RunState so its message history can be replaced without mutating the
+ * original, while sharing the large read-only `fileContext` (file tree, symbol
+ * index, knowledge files) by reference. Deep-cloning the whole run state here
+ * copied the symbol index on every call for no reason: only `mainAgentState`
+ * is ever mutated.
+ */
+function cloneRunStateForMessageEdit(runState: RunState): RunState {
+  const sessionState = runState.sessionState
+  if (!sessionState) {
+    return { ...runState }
+  }
+  let mainAgentState: typeof sessionState.mainAgentState
+  try {
+    mainAgentState = JSON.parse(
+      JSON.stringify(sessionState.mainAgentState),
+    ) as typeof sessionState.mainAgentState
+  } catch {
+    mainAgentState = cloneDeep(sessionState.mainAgentState)
+  }
+  return {
+    ...runState,
+    sessionState: {
+      fileContext: sessionState.fileContext,
+      mainAgentState,
+    },
+  }
+}
+
 export function withAdditionalMessage({
   runState,
   message,
@@ -1165,7 +1193,7 @@ export function withAdditionalMessage({
   runState: RunState
   message: Message
 }): RunState {
-  const newRunState = cloneDeep(runState)
+  const newRunState = cloneRunStateForMessageEdit(runState)
 
   if (newRunState.sessionState) {
     newRunState.sessionState.mainAgentState.messageHistory.push(message)
@@ -1181,8 +1209,7 @@ export function withMessageHistory({
   runState: RunState
   messages: Message[]
 }): RunState {
-  // Deep copy
-  const newRunState = JSON.parse(JSON.stringify(runState)) as typeof runState
+  const newRunState = cloneRunStateForMessageEdit(runState)
 
   if (newRunState.sessionState) {
     newRunState.sessionState.mainAgentState.messageHistory = messages

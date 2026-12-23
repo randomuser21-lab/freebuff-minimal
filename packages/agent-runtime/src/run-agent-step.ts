@@ -31,7 +31,7 @@ import {
   userMessage,
 } from '@codebuff/common/util/messages'
 import { type ToolSet } from 'ai'
-import { cloneDeep, mapValues } from 'lodash'
+import { mapValues } from 'lodash'
 import z from 'zod/v4'
 
 import { compactHistoryNow } from './compact-history'
@@ -74,11 +74,7 @@ import { getAgentStreamFromTemplate } from './prompt-agent-stream'
 import { capToolResultImages } from './util/tool-images'
 import { capUserImageHistory } from './util/user-images'
 import { reviewTurn } from './turn-review'
-import {
-  checkTask,
-  offersTaskCheckTool,
-  shouldCheckTask,
-} from './task-check'
+import { checkTask, offersTaskCheckTool, shouldCheckTask } from './task-check'
 import { beginTurnTally, endTurnTally, takeTurnKpis } from './turn-kpis'
 import { isThinkOnlyResponse } from './util/think-tags'
 import {
@@ -233,11 +229,13 @@ async function additionalToolDefinitions(
 ): Promise<CustomToolDefinitions> {
   const { agentTemplate, fileContext } = params
 
-  const defs = cloneDeep(
-    Object.fromEntries(
-      Object.entries(fileContext.customToolDefinitions).filter(([toolName]) =>
-        agentTemplate!.toolNames.includes(toolName),
-      ),
+  // Object.fromEntries already produces a fresh top-level record, and
+  // getMCPToolData only assigns new keys onto it (it never mutates the
+  // existing definitions), so a deep clone of every custom tool schema on each
+  // step is unnecessary.
+  const defs = Object.fromEntries(
+    Object.entries(fileContext.customToolDefinitions).filter(([toolName]) =>
+      agentTemplate!.toolNames.includes(toolName),
     ),
   )
   return getMCPToolData({
@@ -488,8 +486,7 @@ export const runAgentStep = async (
   const systemTokens = countTokens(system)
 
   let cacheDebugCorrelation:
-    | ReturnType<typeof createCacheDebugSnapshot>
-    | undefined
+    ReturnType<typeof createCacheDebugSnapshot> | undefined
   if (CACHE_DEBUG_FULL_LOGGING) {
     try {
       cacheDebugCorrelation = createCacheDebugSnapshot({
@@ -869,7 +866,10 @@ export const runAgentStep = async (
   // that vary a little each time (a stale old string, then an old string equal
   // to the new one, then another), or with a read between them. No edit has
   // landed for the whole streak, so it is not progress however it varies.
-  if (nearMiss && nearMiss.consecutive >= FILE_EDIT_LOOP_VARIED_STOP_THRESHOLD) {
+  if (
+    nearMiss &&
+    nearMiss.consecutive >= FILE_EDIT_LOOP_VARIED_STOP_THRESHOLD
+  ) {
     logger.warn(
       {
         metric: 'file_edit_loop_stopped',
@@ -1891,11 +1891,11 @@ export async function loopAgentSteps(
         summary = summaries.latest(currentAgentState.compactionSummary, before)
         applied = summary
           ? applyConversationSummary({
-            messages: before,
-            summary,
-            keep,
-            tailTokens,
-          })
+              messages: before,
+              summary,
+              keep,
+              tailTokens,
+            })
           : null
       }
       // Never billed for a chat a summary would not shrink, however often the
@@ -2822,7 +2822,9 @@ export async function loopAgentSteps(
         ...currentAgentState.messageHistory,
         userMessage(
           withSystemTags(
-            refused ? USER_PROMPT_REFUSED_NOTE : noteWithCause(TURN_FAILED_NOTE),
+            refused
+              ? USER_PROMPT_REFUSED_NOTE
+              : noteWithCause(TURN_FAILED_NOTE),
           ),
         ),
       ]
