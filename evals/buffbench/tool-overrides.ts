@@ -1,9 +1,23 @@
 import path from 'path'
 
-import { readUrl } from '../../sdk/src/tools/read-url'
+import { API_KEY_ENV_VAR } from '@codebuff/common/old-constants'
+import { env as defaultClientEnv } from '@codebuff/common/env'
+import { getCiEnv } from '@codebuff/common/env-ci'
+import { getUserCredentials } from '@codebuff/sdk'
+
+import { callWebFetchAPI } from '../../packages/agent-runtime/src/llm-api/codebuff-web-api'
+import { getWebsiteUrl } from '../../sdk/src/constants'
 import { runTerminalCommand } from '../../sdk/src/tools/run-terminal-command'
 
 import type { CodebuffClient } from '@codebuff/sdk'
+import type { Logger } from '@codebuff/common/types/contracts/logger'
+
+const logger: Logger = {
+  debug: () => {},
+  info: () => {},
+  warn: () => {},
+  error: () => {},
+}
 
 type OverrideTools = NonNullable<
   Parameters<CodebuffClient['run']>[0]['overrideTools']
@@ -83,7 +97,21 @@ export function benchToolOverrides(params: {
           },
         ]
       }
-      return readUrl(input)
+      const page = await callWebFetchAPI({
+        url: input.url,
+        maxChars: input.max_chars,
+        apiKey: process.env[API_KEY_ENV_VAR] || getUserCredentials()?.authToken,
+        fetch: globalThis.fetch,
+        logger,
+        env: {
+          clientEnv: {
+            ...defaultClientEnv,
+            NEXT_PUBLIC_CODEBUFF_APP_URL: getWebsiteUrl(),
+          },
+          ciEnv: getCiEnv(),
+        },
+      })
+      return [{ type: 'json' as const, value: page }]
     },
   }
 }
