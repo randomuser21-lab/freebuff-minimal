@@ -124,7 +124,6 @@ describe('requestHeaders through the agent runtime', () => {
       sendAction: noop,
       liveUserInputRecord: { userInputId: 'input' },
       sessionConnections: {},
-      trackEvent: noop,
     } as any)) {
       // drain
     }

@@ -13,7 +13,7 @@ import {
   processImageFile,
 } from '../image-handler'
 
-// Mock the logger to prevent analytics initialization errors in tests
+// Mock the logger to keep test output quiet
 mock.module('../logger', () => ({
   logger: {
     debug: () => {},

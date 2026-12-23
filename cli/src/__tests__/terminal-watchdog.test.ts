@@ -6,11 +6,7 @@ import { join } from 'path'
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 
 import { TERMINAL_RESET_SEQUENCES } from '../utils/terminal-reset-sequences'
-import {
-  classifyTerminalWatchdogSpawnFailure,
-  windowsPowerShellPath,
-} from '../utils/terminal-watchdog'
-import { sanitizeWindowsCliVersion } from '../utils/windows-terminal-health'
+import { windowsPowerShellPath } from '../utils/terminal-watchdog'
 
 import type { ChildProcess } from 'child_process'
 
@@ -45,7 +41,7 @@ const SETUP_TIMEOUT_MS = IS_WINDOWS ? 150_000 : 60_000
 
 type Scenario = {
   key: string
-  mode: 'hang' | 'clean' | 'spawn-failure' | 'reused-pid'
+  mode: 'hang' | 'clean' | 'reused-pid'
   env?: Record<string, string>
   /** "hang" fixtures wait to be SIGKILLed; the others exit on their own. */
   kill: boolean
@@ -80,15 +76,9 @@ const SCENARIOS: Scenario[] = [
     expectWrite: true,
   },
   { key: 'clean', mode: 'clean', kill: false, expectWrite: false },
-  // The PowerShell spawn-failure path only exists on Windows.
+  // The PowerShell watchdog path only exists on Windows.
   ...(IS_WINDOWS
     ? [
-        {
-          key: 'spawn-failure',
-          mode: 'spawn-failure' as const,
-          kill: false,
-          expectWrite: false,
-        },
         // The pid-reuse leak: a watchdog armed after its owner died used to
         // wait on whichever process inherited the pid, for as long as that
         // process lived. It must now fire at once instead.
@@ -227,22 +217,17 @@ function startRun(scenario: Scenario, index: number): Run {
         finish()
       }
     })
-    // "clean"/"spawn-failure" exit on their own; a fixture that died before
-    // arming also lands here, with ready left false for the diagnostics dump.
+    // "clean" exits on its own; a fixture that died before arming also lands
+    // here, with ready left false for the diagnostics dump.
     run.closePromise.then(finish)
   })
 
   return run
 }
 
-/**
- * Whether a run wrote what its scenario called for. "spawn-failure" is the one
- * scenario that legitimately writes something other than the reset payload (a
- * JSON failure report), so it is only checked for having said anything at all.
- */
+/** Whether a run wrote what its scenario called for. */
 function matchesExpectation(run: Run): boolean {
   if (run.scenario.expectWrite) return run.content === TERMINAL_RESET_SEQUENCES
-  if (run.scenario.mode === 'spawn-failure') return run.content !== ''
   return run.content === '' && run.ready
 }
 
@@ -270,21 +255,6 @@ const runFor = (key: string): Run => {
   if (!run) throw new Error(`no run recorded for scenario ${key}`)
   return run
 }
-
-describe('terminal watchdog', () => {
-  test('bounds watchdog failure telemetry labels', () => {
-    expect(
-      classifyTerminalWatchdogSpawnFailure(
-        Object.assign(new Error('private path'), { code: 'ENOENT' }),
-      ),
-    ).toBe('enoent')
-    expect(
-      classifyTerminalWatchdogSpawnFailure(new Error('private text')),
-    ).toBe('unknown')
-    expect(sanitizeWindowsCliVersion('0.0.142')).toBe('0.0.142')
-    expect(sanitizeWindowsCliVersion('private/path')).toBe('unknown')
-  })
-})
 
 // Each scenario needs a real process to arm a real watchdog and then die, so
 // they all run at once and every test below asserts on the same snapshot:
@@ -421,16 +391,4 @@ describe('terminal watchdog (fixture processes)', () => {
     },
   )
 
-  test.skipIf(!IS_WINDOWS)(
-    'reports a bounded failure when PowerShell cannot spawn',
-    () => {
-      const run = runFor('spawn-failure')
-      expect(run.exitCode).toBe(0)
-      expect(JSON.parse(run.content)).toEqual({
-        stage: 'spawn',
-        failureCode: 'enoent',
-      })
-      expect(run.disarmFiles).toEqual([])
-    },
-  )
 })

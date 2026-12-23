@@ -11,13 +11,6 @@ describe('createExitCliCleanly', () => {
     const events: string[] = []
     const exitCleanly = createExitCliCleanly({
       cleanupLocal: () => events.push('local-cleanup'),
-      stopEngagementTracking: () => events.push('stop-engagement'),
-      flushAnalytics: async () => {
-        events.push('flush-analytics')
-      },
-      drainClientLogs: async () => {
-        events.push('flush-logs')
-      },
       flushAdEngagement: async () => {
         events.push('flush-ad-engagement')
       },
@@ -41,10 +34,7 @@ describe('createExitCliCleanly', () => {
     expect(events).toEqual([
       'flush-ad-engagement',
       'local-cleanup',
-      'stop-engagement',
       'wait-start',
-      'flush-analytics',
-      'flush-logs',
       'end-session',
       'wait-finish',
       'exit-7',
@@ -56,9 +46,6 @@ describe('createExitCliCleanly', () => {
     let releaseTransport: (() => void) | undefined
     const exitCleanly = createExitCliCleanly({
       cleanupLocal: () => events.push('local-cleanup'),
-      stopEngagementTracking: () => {},
-      flushAnalytics: async () => {},
-      drainClientLogs: async () => {},
       // closeAll is synchronous inside the flush; the transport settles later
       flushAdEngagement: () => {
         events.push('close-all')
@@ -93,9 +80,6 @@ describe('createExitCliCleanly', () => {
     const exitCodes: number[] = []
     const exitCleanly = createExitCliCleanly({
       cleanupLocal: () => {},
-      stopEngagementTracking: () => {},
-      flushAnalytics: async () => {},
-      drainClientLogs: async () => {},
       flushAdEngagement: () => {
         throw new Error('boom')
       },
@@ -118,9 +102,6 @@ describe('createExitCliCleanly', () => {
     const exitCodes: number[] = []
     const exitCleanly = createExitCliCleanly({
       cleanupLocal: () => cleanupCalls++,
-      stopEngagementTracking: () => {},
-      flushAnalytics: async () => {},
-      drainClientLogs: async () => {},
       flushAdEngagement: async () => {},
       endFreebuffSession: async () => {},
       settleSponsoredRun: async () => null,

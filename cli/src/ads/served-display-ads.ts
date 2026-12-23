@@ -5,7 +5,7 @@
  * Rendering rule, per placement (the components apply it):
  *
  * 1. The local preview flag (`cliDisplayAdEnabled`) is on: draw the MOCK
- *    sponsor with analytics-only events. Nothing here runs.
+ *    sponsor locally without billing. Nothing here runs.
  * 2. Else, the policy announced this id in `displayPlacementIds`: ask for one
  *    served ad ({@link getDisplayAd}) and draw it through the same component,
  *    billed. No fill draws nothing.

@@ -30,7 +30,6 @@ import {
   sponsoredCompletionLine,
   sponsoredOfferToSurveyState,
 } from '../utils/sponsored-survey-api'
-import { observeSponsoredSurvey } from '../utils/survey-events'
 import {
   createProfileSurveyState,
   currentQuestion,
@@ -60,13 +59,6 @@ export const useProfileSurveyStore = create<ProfileSurveyStore>(() => ({
   survey: null,
   eligible: false,
 }))
-
-// Sponsored funnel pings (COD-837) to `/api/survey-events`: every state
-// change, read by the CLI's event tracker. The profile survey's own engagement
-// events are the machine's `event` effects (#6278), not this.
-useProfileSurveyStore.subscribe((next, prev) =>
-  observeSponsoredSurvey(next, prev),
-)
 
 let client: ProfileSurveyClient | null = null
 let sponsoredClient: SponsoredSurveyClient | null = null
@@ -209,8 +201,6 @@ function runSponsoredEffect(
   effect: ProfileSurveyEffect,
   sponsored: { campaignId: string },
 ): void {
-  // the machine's engagement events are profile-survey events (#6278); the
-  // sponsored funnel is tracked by `observeSponsoredSurvey` instead
   if (effect.type === 'event') return
   const api = getSponsoredClient()
   if (effect.type === 'dismiss') {

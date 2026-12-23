@@ -5,7 +5,7 @@ import path from 'path'
 import { validateAgents } from '@codebuff/sdk'
 import { describe, test, expect, beforeEach, afterEach, mock } from 'bun:test'
 
-// Mock the logger to prevent analytics initialization errors in tests
+// Mock the logger to keep test output quiet
 mock.module('../../utils/logger', () => ({
   logger: {
     debug: () => {},

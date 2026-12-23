@@ -85,7 +85,6 @@ describe('stream usage receipts', () => {
       },
       sendAction: async () => undefined,
       logger,
-      trackEvent: async () => undefined,
       signal: new AbortController().signal,
     } as unknown as Parameters<typeof promptAiSdkStream>[0])
 
@@ -143,7 +142,6 @@ describe('stream usage receipts', () => {
       onUsageIncomplete: () => incomplete++,
       sendAction: async () => undefined,
       logger,
-      trackEvent: async () => undefined,
       signal: new AbortController().signal,
     } as unknown as Parameters<typeof promptAiSdkStream>[0])
 
@@ -205,7 +203,6 @@ describe('stream usage receipts', () => {
       onUsageIncomplete: () => incomplete++,
       sendAction: async () => undefined,
       logger,
-      trackEvent: async () => undefined,
       signal: abort.signal,
     } as unknown as Parameters<typeof promptAiSdkStream>[0])
 
@@ -253,7 +250,6 @@ describe('stream usage receipts', () => {
       onUsageIncomplete: () => incomplete++,
       sendAction: async () => undefined,
       logger,
-      trackEvent: async () => undefined,
       signal: new AbortController().signal,
     } as unknown as Parameters<typeof promptAiSdkStream>[0])
 

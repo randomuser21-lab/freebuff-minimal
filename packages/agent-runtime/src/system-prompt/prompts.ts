@@ -205,8 +205,7 @@ ${closeXml('recently_read_file_paths_most_recent_first')}
 /**
  * The files with uncommitted changes, as the conversation starts. Nothing
  * when Git is not available. Repository counts (files, commits, contributors)
- * are not sent to the model: the request metadata carries them
- * (`repo_snapshot`, sdk/src/run.ts) for the prompt classifier.
+ * are not sent to the model.
  */
 export const getGitChangesPrompt = (fileContext: ProjectFileContext) => {
   const { gitChanges } = fileContext

@@ -1,7 +1,6 @@
 /**
- * Redaction for values that end up in error messages and logs, which reach
- * PostHog and Axiom from the CLI, the SDK and the servers. No imports, so it
- * is safe for every bundle that serializes logs (including Convex's).
+ * Redaction for values that end up in error messages and logs. No imports, so
+ * it is safe for every bundle that serializes logs (including Convex's).
  */
 
 /**
@@ -99,8 +98,8 @@ const URL_LIKE = /^[a-z][a-z0-9+.-]*:\/\//i
  * One field of a serialized error, redacted by name: an AI SDK `APICallError`
  * carries the whole request body and both header sets, and Bun's fetch errors
  * carry the request URL as `path`. Every error serializer (`getErrorObject`'s
- * raw dump, the Axiom and Convex-ingest log data) goes through this one
- * function, so a field redacted on one path cannot leak on another.
+ * raw dump, serialized log data) goes through this one function, so a field
+ * redacted on one path cannot leak on another.
  */
 export function redactErrorFieldForLog(key: string, val: unknown): unknown {
   if (key === 'requestBodyValues') return summarizeRequestBodyForLog(val)

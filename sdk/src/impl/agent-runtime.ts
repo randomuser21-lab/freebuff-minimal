@@ -1,7 +1,5 @@
-import { trackEvent as trackCommonEvent } from '@codebuff/common/analytics'
 import { env as clientEnvDefault } from '@codebuff/common/env'
 import { getCiEnv } from '@codebuff/common/env-ci'
-import { shouldTrackAnalyticsEvent } from '@codebuff/common/util/analytics-sampling'
 
 import { getWebsiteUrl } from '../constants'
 import type { CodebuffRequestHeadersProvider } from './model-provider'
@@ -24,7 +22,6 @@ import type { DatabaseAgentCache } from '@codebuff/common/types/contracts/databa
 import type { ClientEnv } from '@codebuff/common/types/contracts/env'
 import type { Logger } from '@codebuff/common/types/contracts/logger'
 import type { TraceWriter } from '@codebuff/common/types/contracts/trace'
-import type { TrackEventFn } from '@codebuff/common/types/contracts/analytics'
 
 const DATABASE_AGENT_CACHE_MAX_ENTRIES = 200
 
@@ -102,21 +99,6 @@ export function getAgentRuntimeImpl(
       ? { requestHeaders, compressRequestBodies }
       : undefined
 
-  const trackSdkRuntimeEvent: TrackEventFn = (eventParams) => {
-    if (
-      clientEnv.NEXT_PUBLIC_CB_ENVIRONMENT === 'prod' &&
-      !shouldTrackAnalyticsEvent({
-        event: eventParams.event,
-        distinctId: eventParams.userId,
-        properties: eventParams.properties,
-      })
-    ) {
-      return
-    }
-
-    trackCommonEvent(eventParams)
-  }
-
   return {
     // Environment
     clientEnv,
@@ -147,9 +129,6 @@ export function getAgentRuntimeImpl(
 
     // Mutable State
     databaseAgentCache,
-
-    // Analytics
-    trackEvent: trackSdkRuntimeEvent,
 
     // Other
     logger: logger ?? noopLogger,

@@ -29,7 +29,6 @@
  * same histories and fails when they drift.
  */
 
-import { CONTEXT_COMPACTION_COMPLETED_EVENT } from '@codebuff/common/util/axiom-only-log'
 import {
   WORKING_SET_SHARE,
   WORKING_SET_TOKEN_LIMIT,
@@ -125,7 +124,7 @@ const MIN_SHORTENED_REQUEST_TOKENS = 400
 const ENTRY_SEPARATOR = '\n\n---\n\n'
 const PART_LENGTHS_TAG = 'SUMMARY_PART_LENGTHS:'
 
-/** Matches the context-pruner's `trigger_reason` values so Axiom can union them. */
+/** Matches the context-pruner's `trigger_reason` values so both logs can be queried as one series. */
 export type CompactionTrigger =
   | 'context_limit'
   | 'cache_expiry'
@@ -877,9 +876,8 @@ export type CompactionResult = {
   messages: Message[]
   summaryText: string
   /**
-   * Snake_case on purpose: these go straight into the Axiom event, under the
-   * same field names the context-pruner logs, so both agents' compactions can
-   * be queried as one series.
+   * Snake_case on purpose: these share the context-pruner's field names, so
+   * both agents' compactions can be queried as one series.
    */
   stats: {
     mid_turn: boolean
@@ -1437,7 +1435,6 @@ export function compactHistoryNow(params: {
   try {
     logger?.info(
       {
-        axiomEvent: CONTEXT_COMPACTION_COMPLETED_EVENT,
         agent_run_id: runId,
         trigger_reason: params.trigger ?? 'manual',
         context_token_count: previousTokens + fixedTokenCount,

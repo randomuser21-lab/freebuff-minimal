@@ -1,11 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
-import {
-  sponsorFor,
-  sponsorsFor,
-} from '@codebuff/common/ads/display-ads/sponsors'
+import { sponsorsFor } from '@codebuff/common/ads/display-ads/sponsors'
 
 import { useDisplayAdsStore } from '../../ads/display-ads-store'
-import { setCliDisplayAdTrackerForTests } from '../../ads/display-ads-telemetry'
 import {
   recordServedDisplayImpression,
   resetServedDisplayAds,
@@ -21,18 +17,13 @@ import {
   handleDealsCommand,
 } from '../deals'
 
-let events: { event: string; properties: Record<string, unknown> }[] = []
 let billed: [
   kind: 'impression' | 'click',
   impUrl: string,
   placementId: string,
 ][] = []
 beforeEach(() => {
-  events = []
   billed = []
-  setCliDisplayAdTrackerForTests((event, properties) =>
-    events.push({ event, properties }),
-  )
   setServedDisplayAdBillingForTests({
     impression: (s) =>
       billed.push(['impression', s.served.impUrl, s.served.placementId]),
@@ -41,7 +32,6 @@ beforeEach(() => {
 })
 afterEach(() => {
   useDisplayAdsStore.setState({ statuslineHidden: false })
-  setCliDisplayAdTrackerForTests()
   setServedDisplayAdBillingForTests()
 })
 
@@ -95,50 +85,12 @@ test('/deals off hides the row and list for the session; /deals on restores', as
   expect(useDisplayAdsStore.getState().statuslineHidden).toBe(false)
 })
 
-test('/deals use <n> reports a click on CLI-Deals for that sponsor and position', async () => {
+test('/deals use <n> opens the chosen sponsor', async () => {
   const sponsors = sponsorsFor('deals')
+  opened.length = 0
   await handleDealsCommand('use 2', deps)
   await handleDealsCommand('use 9', deps)
-  expect(events).toEqual([
-    {
-      event: 'display_ads.click',
-      properties: {
-        placement_id: 'CLI-Deals',
-        slot: 'deals',
-        surface: 'cli',
-        sponsor_id: sponsors[1].id,
-        action: 'deals_use',
-        mock_creative: true,
-        billable: false,
-        position: 2,
-      },
-    },
-  ])
-})
-
-test('/deals off and on report a dismiss and a restore of the CLI-Statusline row', async () => {
-  const row = sponsorFor('cliStatusline')!
-  await handleDealsCommand('off', deps)
-  await handleDealsCommand('off', deps) // already hidden: nothing new
-  await handleDealsCommand('on', deps)
-  expect(
-    events.map((e) => [
-      e.event,
-      e.properties.action,
-      e.properties.placement_id,
-      e.properties.sponsor_id,
-    ]),
-  ).toEqual([
-    ['display_ads.dismiss', 'deals_off', 'CLI-Statusline', row.id],
-    ['display_ads.restore', 'deals_on', 'CLI-Statusline', row.id],
-  ])
-})
-
-test('flagged off, /deals sends nothing', async () => {
-  const off = { ...deps, enabled: false, announced: async () => [] }
-  await handleDealsCommand('use 1', off)
-  await handleDealsCommand('off', off)
-  expect(events).toEqual([])
+  expect(opened).toEqual([sponsors[1].url])
 })
 
 test('the mock /deals path never calls the billed endpoints', async () => {
@@ -190,11 +142,10 @@ describe('served /deals (flag off)', () => {
     expect(asked).toEqual(['CLI-Deals'])
   })
 
-  test('a fill prints one html card block, with no analytics events', async () => {
+  test('a fill prints one html card block', async () => {
     const result = await handleDealsCommand('', served(SERVED))
     expect((result as { type: string }[]).length).toBe(1)
     expect((result as { type: string }[])[0].type).toBe('html')
-    expect(events).toEqual([])
   })
 
   test('/deals use 1 on a printed card records the billed click and opens the clickUrl', async () => {
@@ -212,14 +163,12 @@ describe('served /deals (flag off)', () => {
       'Usage:',
     )
     expect(billed.length).toBe(1)
-    expect(events).toEqual([])
   })
 
-  test('off/on stay local and send nothing', async () => {
+  test('off/on stay local and bill nothing', async () => {
     expect(await handleDealsCommand('off', served(SERVED))).toBe(DEALS_OFF)
     expect(await handleDealsCommand('', served(SERVED))).toBe(DEALS_HIDDEN)
     expect(await handleDealsCommand('on', served(SERVED))).toBe(DEALS_ON)
     expect(billed).toEqual([])
-    expect(events).toEqual([])
   })
 })

@@ -113,7 +113,7 @@ function isOneOf<T extends string>(
 
 /**
  * The report, or null when it is not internally consistent. Unlike the click
- * ack's telemetry fields this REJECTS rather than clamps: the report is the
+ * ack's optional fields this REJECTS rather than clamps: the report is the
  * label itself, a new endpoint with no legacy binaries to protect, and a
  * clamped `away_ms` would be a fabricated label value.
  */

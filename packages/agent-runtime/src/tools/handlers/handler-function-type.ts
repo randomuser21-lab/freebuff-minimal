@@ -12,7 +12,6 @@ import type {
   AgentRuntimeDeps,
   AgentRuntimeScopedDeps,
 } from '@codebuff/common/types/contracts/agent-runtime'
-import type { TrackEventFn } from '@codebuff/common/types/contracts/analytics'
 import type { SendSubagentChunkFn } from '@codebuff/common/types/contracts/client'
 import type { Logger } from '@codebuff/common/types/contracts/logger'
 import type { PrintModeEvent } from '@codebuff/common/types/print-mode'
@@ -51,7 +50,6 @@ export type CodebuffToolHandlerFunction<T extends ToolName = ToolName> = (
     signal: AbortSignal
     system: string
     tools: ToolSet
-    trackEvent: TrackEventFn
     userId: string | undefined
     userInputId: string
     writeToClient: (chunk: string | PrintModeEvent) => void

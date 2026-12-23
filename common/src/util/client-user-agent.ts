@@ -1,12 +1,13 @@
 /**
- * Normalize an HTTP `User-Agent` into a bounded token for analytics.
+ * Normalize an HTTP `User-Agent` into a bounded token for ad delivery
+ * diagnostics.
  *
- * Records which client product made a request, for analytics. The official
- * CLI sends `Freebuff-CLI/<version>` (`getCliAdRequestUserAgent` in
+ * Records which client product made a request. The official CLI sends
+ * `Freebuff-CLI/<version>` (`getCliAdRequestUserAgent` in
  * cli/src/hooks/use-gravity-ad.ts). A user agent is client-supplied, so the
  * output describes a request; it is never treated as proof of anything.
  *
- * Two properties make this safe to attach to a high-volume event:
+ * Two properties make this safe to attach to delivery diagnostics:
  *
  * - **PII.** Only the leading RFC 7231 product token is kept, so every
  *   parenthetical detail is dropped before anything is recorded:
@@ -21,10 +22,9 @@
  *   This bounds each value, not the number of distinct values: a hostile client
  *   can still vary the product within 32 legal chars. That residual risk is
  *   accepted because an allowlist would defeat the entire point — spotting a
- *   client we have not seen before. It is why this field feeds analysis only,
- *   never enforcement, and why the chat-completions call site rides the
- *   existing 1% free-mode sample. If it is ever abused, the fix is an allowlist
- *   here, not at the call sites.
+ *   client we have not seen before. It is why this field feeds diagnostics and
+ *   analysis only, never enforcement. If it is ever abused, the fix is an
+ *   allowlist here, not at the call sites.
  */
 
 const MAX_PRODUCT_LEN = 32

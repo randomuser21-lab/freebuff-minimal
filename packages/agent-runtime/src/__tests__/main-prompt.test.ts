@@ -1,4 +1,3 @@
-import * as analytics from '@codebuff/common/analytics'
 import { TEST_USER_ID } from '@codebuff/common/old-constants'
 import { createTestAgentRuntimeParams } from '@codebuff/common/testing/fixtures/agent-runtime'
 import { promptSuccess } from '@codebuff/common/util/error'
@@ -99,8 +98,6 @@ describe('mainPrompt', () => {
         }) as Response,
     }
 
-    // Mock analytics
-    spyOn(analytics, 'trackEvent').mockImplementation(() => {})
 
     // Mock processFileBlock
     spyOn(processFileBlockModule, 'processFileBlock').mockImplementation(

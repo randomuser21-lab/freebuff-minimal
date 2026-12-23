@@ -27,7 +27,6 @@ type AgentTraceState = {
  */
 export function isTraceEnabled(): boolean {
   if (IS_DEV) return true
-  // Same accepted values as CODEBUFF_FULL_TELEMETRY (see analytics-sampling)
   const flag = getCliEnv().CODEBUFF_TRACE
   return flag === '1' || flag === 'true' || flag === 'yes'
 }

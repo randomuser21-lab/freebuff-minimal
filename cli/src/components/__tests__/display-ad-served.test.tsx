@@ -14,7 +14,6 @@ import {
   resetAdScreenForTests,
 } from '../../ads/ad-screen'
 import { useDisplayAdsStore } from '../../ads/display-ads-store'
-import { setCliDisplayAdTrackerForTests } from '../../ads/display-ads-telemetry'
 import {
   setServedDisplayAdBillingForTests,
   type CliServedSponsor,
@@ -27,14 +26,11 @@ import type { ReactNode } from 'react'
 let cleanup: (() => void) | undefined
 beforeAll(initializeThemeStore)
 
-let events: string[] = []
 let billed: [kind: string, impUrl: string, placementId: string][] = []
 let opened: string[] = []
 beforeEach(() => {
-  events = []
   billed = []
   opened = []
-  setCliDisplayAdTrackerForTests((event) => events.push(event))
   setServedDisplayAdBillingForTests({
     impression: (s) =>
       billed.push(['impression', s.served.impUrl, s.served.placementId]),
@@ -42,7 +38,6 @@ beforeEach(() => {
   })
 })
 afterEach(() => {
-  setCliDisplayAdTrackerForTests()
   setServedDisplayAdBillingForTests()
   cleanup?.()
   cleanup = undefined
@@ -160,8 +155,6 @@ test('served statusline: draws the served sponsor in its brand colours, billed o
     'CLI-Statusline',
   ])
   expect(opened).toEqual(['https://www.codebuff.com/click/CLI-Statusline'])
-  // Served units never send the mock analytics events.
-  expect(events).toEqual([])
 })
 
 test('served splash: served copy through the boxed view, billed impression and click', async () => {
@@ -190,7 +183,6 @@ test('served splash: served copy through the boxed view, billed impression and c
   await setup.mockMouse.click(lines[y]!.indexOf('Acme Cloud') + 1, y)
   expect(billed.at(-1)?.[0]).toBe('click')
   expect(opened).toEqual(['https://www.codebuff.com/click/CLI-Splash'])
-  expect(events).toEqual([])
 })
 
 test('no fill renders nothing and bills nothing', async () => {
@@ -243,14 +235,12 @@ test('mock path: flag on draws the mock, never asks for or bills a served ad', a
   )
   expect(asked).toEqual([])
   expect(billed).toEqual([])
-  expect(events).toContain('display_ads.impression')
-  expect(events).toContain('display_ads.click')
 })
 
 test('served /deals card: position 1 only, billed impression on insertion, billed click', async () => {
   const fill = served('CLI-Deals')
   const { setup } = await mount(
-    <DisplayAdDeals sponsors={[fill]} open={open} enabled={false} />,
+    <DisplayAdDeals sponsors={[fill]} open={open} />,
     100,
     10,
   )
@@ -272,7 +262,6 @@ test('served /deals card: position 1 only, billed impression on insertion, bille
     'CLI-Deals',
   ])
   expect(opened).toEqual(['https://www.codebuff.com/click/CLI-Deals'])
-  expect(events).toEqual([])
 })
 
 test('the served row shows the /deals hint only when CLI-Deals is served', async () => {
@@ -324,7 +313,6 @@ test('an ad-network ad on screen: our display units draw, request and bill nothi
   await mount(<DisplayAdStatusline enabled getServed={get} />, 100, 2)
   expect(asked).toEqual([])
   expect(billed).toEqual([])
-  expect(events).toEqual([])
 })
 
 test('our own ad on screen does not hide our display units', async () => {

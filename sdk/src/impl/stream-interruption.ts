@@ -85,7 +85,7 @@ export interface StreamEndRecovery {
   /** User-facing summary of the failure, for the error the agent loop raises
    *  if the retries run out. */
   detail?: string
-  /** HTTP status of a provider error, for telemetry. */
+  /** HTTP status of a provider error, for logging. */
   statusCode?: number
 }
 

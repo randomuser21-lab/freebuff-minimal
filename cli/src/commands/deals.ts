@@ -7,9 +7,9 @@
  *   /deals off        hide the statusline row and the list for this session
  *   /deals on         bring them back
  *
- * MOCK, while the `cliStatusline` display-ad flag is on: `use <n>`, `off` and
- * `on` report analytics only (`ads/display-ads-telemetry.ts`): a click on
- * CLI-Deals, and a dismiss / restore of the CLI-Statusline row they hide.
+ * MOCK, while the `cliStatusline` display-ad flag is on: `use <n>` opens the
+ * chosen local fixture, and `off`/`on` hide or restore the CLI-Statusline row
+ * for the session.
  *
  * SERVED, flag off: available when the policy announced `CLI-Deals` (or
  * `CLI-Statusline`, for `off`/`on`) in `displayPlacementIds`. The list is the
@@ -18,10 +18,7 @@
  * its clickUrl, and on one not yet printed prints the list instead. `off`/`on` stay
  * local. Nothing announced, or no fill: "No deals are available."
  */
-import {
-  sponsorFor,
-  sponsorsFor,
-} from '@codebuff/common/ads/display-ads/sponsors'
+import { sponsorsFor } from '@codebuff/common/ads/display-ads/sponsors'
 import { createElement } from 'react'
 
 import {
@@ -29,7 +26,6 @@ import {
   cliDisplayAdEnabled,
 } from '../ads/display-ads'
 import { useDisplayAdsStore } from '../ads/display-ads-store'
-import { trackCliDisplayAd } from '../ads/display-ads-telemetry'
 import {
   announcedDisplayPlacements,
   getDisplayAd,
@@ -70,7 +66,7 @@ export async function handleDealsCommand(
     announced = announcedDisplayPlacements,
   }: DealsCommandDeps = {},
 ): Promise<DealsResult> {
-  if (enabled) return handleMockDeals(args, enabled, open)
+  if (enabled) return handleMockDeals(args, open)
   return handleServedDeals(args, { open, getServed, announced })
 }
 
@@ -120,7 +116,6 @@ async function handleServedDeals(
         createElement(DisplayAdDeals, {
           sponsors: [sponsor],
           open,
-          enabled: false,
         }),
     },
   ]
@@ -128,39 +123,15 @@ async function handleServedDeals(
 
 function handleMockDeals(
   args: string,
-  enabled: boolean,
   open: (url: string) => unknown,
 ): DealsResult {
   const store = useDisplayAdsStore.getState()
   const [verb = '', arg = ''] = args.trim().toLowerCase().split(/\s+/)
-  const row = sponsorFor('cliStatusline')
   if (verb === 'off') {
-    if (row && !store.statuslineHidden)
-      trackCliDisplayAd(
-        {
-          kind: 'dismiss',
-          slot: 'cliStatusline',
-          sponsorId: row.id,
-          action: 'deals_off',
-          scope: 'session',
-        },
-        enabled,
-      )
     store.setStatuslineHidden(true)
     return DEALS_OFF
   }
   if (verb === 'on') {
-    if (row && store.statuslineHidden)
-      trackCliDisplayAd(
-        {
-          kind: 'restore',
-          slot: 'cliStatusline',
-          sponsorId: row.id,
-          action: 'deals_on',
-          scope: 'session',
-        },
-        enabled,
-      )
     store.setStatuslineHidden(false)
     return DEALS_ON
   }
@@ -173,23 +144,13 @@ function handleMockDeals(
     if (!sponsor) {
       return `Usage: /deals, /deals use <1-${sponsors.length}>, /deals off`
     }
-    trackCliDisplayAd(
-      {
-        kind: 'click',
-        slot: 'deals',
-        sponsorId: sponsor.id,
-        action: 'deals_use',
-        position: n,
-      },
-      enabled,
-    )
     void open(sponsor.url)
     return `Opening ${sponsor.domain} (sponsored) in your browser.`
   }
   return [
     {
       type: 'html',
-      render: () => createElement(DisplayAdDeals, { sponsors, open, enabled }),
+      render: () => createElement(DisplayAdDeals, { sponsors, open }),
     },
   ]
 }

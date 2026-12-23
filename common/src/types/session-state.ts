@@ -74,12 +74,6 @@ export type AgentState = {
    * tool-output-cap.ts).
    */
   toolOutputs?: Record<string, Record<string, string>>
-  /** Carried across manual compaction and resume until the next model request. */
-  pendingCompactionTelemetry?: {
-    id: string
-    summaryId?: string
-    trigger: string
-  }
 }
 
 export type ConversationSummary = {

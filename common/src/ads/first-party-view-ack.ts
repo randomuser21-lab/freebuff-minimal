@@ -1,69 +1,12 @@
 import {
-  AD_EVENT_SAMPLE_RATE,
   FREEBUFF_EVENT_ID_HEADER,
   FREEBUFF_RENDER_DELAY_HEADER,
 } from './ad-event-hygiene'
-
-/** The only acknowledgement outcomes permitted in privacy-safe telemetry. */
-export const FIRST_PARTY_VIEW_ACK_OUTCOMES = [
-  'accepted',
-  'deduped',
-  'client_error',
-  'server_error',
-  'timeout',
-  'network_error',
-] as const
-
-export const FIRST_PARTY_VIEW_ACK_CLIENT_FAMILIES = [
-  'cli',
-  'desktop',
-  'web',
-  'chat',
-] as const
-
-export type FirstPartyViewAckOutcome =
-  (typeof FIRST_PARTY_VIEW_ACK_OUTCOMES)[number]
-export type FirstPartyViewAckClientFamily =
-  (typeof FIRST_PARTY_VIEW_ACK_CLIENT_FAMILIES)[number]
-
-export type FirstPartyViewAckObservation = {
-  surface: string
-  placement_id: string
-  outcome: FirstPartyViewAckOutcome
-  attempt: 1 | 2 | 3
-  duration_ms: number
-  client_family: FirstPartyViewAckClientFamily
-  /**
-   * The `X-Freebuff-Event-Id` every attempt of this sequence carried
-   * (COD-365). Axiom-only client telemetry is deduped at read on
-   * (client_event_id, attempt). Absent only on observations from a build
-   * that predates the header.
-   */
-  client_event_id?: string
-  /** Always 1 today; see `AD_EVENT_SAMPLE_RATE`. Absent from old builds. */
-  sample_rate?: number
-  /**
-   * COD-2257. The app the unit was shown in: `desktop` inside the installed
-   * Desktop app's hosted workspace, `web` in a browser, so the ads board can
-   * count hybrid Desktop's displays as Desktop. Absent from older builds and
-   * native callers. A reporting label only.
-   */
-  client_app?: FirstPartyViewAckClientApp
-}
-
-export const FIRST_PARTY_VIEW_ACK_CLIENT_APPS = ['desktop', 'web'] as const
-export type FirstPartyViewAckClientApp =
-  (typeof FIRST_PARTY_VIEW_ACK_CLIENT_APPS)[number]
 
 export type FirstPartyViewAckRequest = {
   /** Stable, opaque impression identity used to coalesce remounts. */
   token: string
   url: string
-  surface: string
-  placementId: string
-  clientFamily: FirstPartyViewAckObservation['client_family']
-  /** `client_app` on every attempt's observation; omit when unknown. */
-  clientApp?: FirstPartyViewAckClientApp
   init?: RequestInit
   /**
    * The id minted for this logical event. Omit and the transport mints one;
@@ -82,11 +25,8 @@ export type FirstPartyViewAckRequest = {
   /** Browser callers opt in; native fetch implementations simply omit this. */
   keepalive?: boolean
   fetch?: FirstPartyAckFetch
-  onAttempt?: (observation: FirstPartyViewAckObservation) => void
   /** Injectable only for deterministic focused tests. */
   sleep?: (ms: number) => Promise<void>
-  /** Injectable only for deterministic focused tests. */
-  now?: () => number
   /** Injectable only for deterministic focused tests. */
   attemptTimeoutMs?: number
 }
@@ -97,8 +37,8 @@ export type FirstPartyAckFetch = (
 ) => Promise<Response>
 
 export const FIRST_PARTY_VIEW_ACK_TIMEOUT_MS = 2_000
-/** Three two-second attempts and their bounded delays fit below this ceiling. */
-export const FIRST_PARTY_VIEW_ACK_MAX_DURATION_MS = 10_000
+/** One day. Anything larger is a broken clock, not a slow render. */
+const RENDER_DELAY_MAX_MS = 86_400_000
 /**
  * Completed tokens only need to suppress immediate StrictMode/remount repeats.
  * Bound the module-lifetime registry so a long-lived native process cannot
@@ -116,23 +56,6 @@ function timeoutSignal(timeoutMs: number): {
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), timeoutMs)
   return { signal: controller.signal, cancel: () => clearTimeout(timer) }
-}
-
-function isDedupedResponse(response: Response, body: unknown): boolean {
-  return (
-    response.status === 208 ||
-    response.headers.get('X-Freebuff-Ack-Outcome') === 'deduped' ||
-    (typeof body === 'object' &&
-      body !== null &&
-      ((body as { acknowledgement?: unknown }).acknowledgement === 'deduped' ||
-        (body as { alreadyRecorded?: unknown }).alreadyRecorded === true))
-  )
-}
-
-async function responseBody(response: Response): Promise<unknown> {
-  const contentType = response.headers.get('content-type') ?? ''
-  if (!contentType.includes('application/json')) return null
-  return response.json().catch(() => null)
 }
 
 function delay(ms: number): Promise<void> {
@@ -179,7 +102,12 @@ export function acknowledgeFirstPartyView(
   ) {
     headers.set(
       FREEBUFF_RENDER_DELAY_HEADER,
-      String(Math.max(0, Math.round(request.renderDelayMs))),
+      String(
+        Math.min(
+          RENDER_DELAY_MAX_MS,
+          Math.max(0, Math.round(request.renderDelayMs)),
+        ),
+      ),
     )
   }
   const init = {
@@ -188,54 +116,23 @@ export function acknowledgeFirstPartyView(
     ...(request.keepalive ? { keepalive: true } : {}),
   }
   const run = (async () => {
-    const now = request.now ?? Date.now
-    const firstStartedAt = now()
     for (const index of [0, 1, 2] as const) {
-      const attempt = (index + 1) as 1 | 2 | 3
+      const attempt = index + 1
       const timeout = timeoutSignal(
         request.attemptTimeoutMs ?? FIRST_PARTY_VIEW_ACK_TIMEOUT_MS,
       )
-      let outcome: FirstPartyViewAckOutcome
+      let retryable = false
       try {
         const response = await fetchImpl(request.url, {
           ...init,
           signal: timeout.signal,
         })
-        const body = response.ok ? await responseBody(response) : null
-        if (response.ok) {
-          outcome = isDedupedResponse(response, body) ? 'deduped' : 'accepted'
-        } else {
-          outcome = response.status >= 500 ? 'server_error' : 'client_error'
-        }
+        if (!response.ok) retryable = response.status >= 500
       } catch {
-        outcome = timeout.signal.aborted ? 'timeout' : 'network_error'
+        retryable = true
       } finally {
         timeout.cancel()
       }
-
-      try {
-        request.onAttempt?.({
-          surface: request.surface,
-          placement_id: request.placementId,
-          outcome,
-          attempt,
-          duration_ms: Math.min(
-            FIRST_PARTY_VIEW_ACK_MAX_DURATION_MS,
-            Math.max(0, now() - firstStartedAt),
-          ),
-          client_family: request.clientFamily,
-          client_event_id: clientEventId,
-          sample_rate: AD_EVENT_SAMPLE_RATE,
-          ...(request.clientApp ? { client_app: request.clientApp } : {}),
-        })
-      } catch {
-        // Observability is best-effort; a telemetry client must never alter
-        // acknowledgement delivery or its retries.
-      }
-      const retryable =
-        outcome === 'server_error' ||
-        outcome === 'timeout' ||
-        outcome === 'network_error'
       if (!retryable || attempt === 3) return
       await (request.sleep ?? delay)(
         attempt === 1 ? RETRY_DELAYS_MS[0] : RETRY_DELAYS_MS[1],

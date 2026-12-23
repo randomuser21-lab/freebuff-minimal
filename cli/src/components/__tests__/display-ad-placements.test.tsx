@@ -1,5 +1,5 @@
-import { afterEach, beforeAll, beforeEach, expect, test } from 'bun:test'
-import { sponsorFor, sponsorsFor } from '@codebuff/common/ads/display-ads/sponsors'
+import { afterEach, beforeAll, expect, test } from 'bun:test'
+import { sponsorFor } from '@codebuff/common/ads/display-ads/sponsors'
 import { createTestRenderer } from '@opentui/core/testing'
 import { createRoot, flushSync } from '@opentui/react'
 
@@ -11,20 +11,13 @@ import {
 } from '../display-ad-splash'
 import { DisplayAdStatusline } from '../display-ad-statusline'
 import { useDisplayAdsStore } from '../../ads/display-ads-store'
-import { setCliDisplayAdTrackerForTests } from '../../ads/display-ads-telemetry'
 import { initializeThemeStore } from '../../hooks/use-theme'
 
 import type { ReactNode } from 'react'
 
 let cleanup: (() => void) | undefined
 beforeAll(initializeThemeStore)
-let events: { event: string; properties: Record<string, unknown> }[] = []
-beforeEach(() => {
-  events = []
-  setCliDisplayAdTrackerForTests((event, properties) => events.push({ event, properties }))
-})
 afterEach(() => {
-  setCliDisplayAdTrackerForTests()
   cleanup?.()
   cleanup = undefined
   useDisplayAdsStore.setState({ splashHiddenOn: null, statuslineHidden: false })
@@ -46,11 +39,6 @@ async function frameOf(node: ReactNode, width = 100, height = 16) {
   const { setup } = await mount(node, width, height)
   return setup.captureCharFrame()
 }
-
-const impressions = () =>
-  events
-    .filter((e) => e.event === 'display_ads.impression')
-    .map((e) => [e.properties.placement_id, e.properties.sponsor_id, e.properties.position ?? null])
 
 const splash = sponsorFor('cliSplash')!
 const statusline = sponsorFor('cliStatusline')!
@@ -128,38 +116,4 @@ test('/deals cards show every lineup sponsor with its disclosure and CTA', async
   expect(frame.match(/Sponsored/g)?.length).toBe(3)
   expect(frame.match(/Open ↗/g)?.length).toBe(3)
   expect(frame).toContain(DEALS_FOOTER_HINT)
-})
-
-test('each unit reports one insertion impression per mount, with its placement id', async () => {
-  const { setup } = await mount(<DisplayAdStatusline enabled />, 100, 2)
-  await setup.renderOnce() // another frame is not another impression
-  expect(impressions()).toEqual([['CLI-Statusline', statusline.id, null]])
-  expect(events[0]!.properties).toMatchObject({
-    surface: 'cli',
-    viewability: 'insertion',
-    mock_creative: true,
-    billable: false,
-  })
-  cleanup?.()
-
-  events = []
-  await frameOf(<DisplayAdSplash width={68} variant="boxed" enabled />)
-  expect(impressions()).toEqual([['CLI-Splash', splash.id, null]])
-  cleanup?.()
-
-  events = []
-  await frameOf(<DisplayAdDeals open={() => {}} enabled />, 100, 20)
-  expect(impressions()).toEqual(
-    sponsorsFor('deals').map((s, i) => ['CLI-Deals', s.id, i + 1]),
-  )
-})
-
-test('no impression while flagged off or hidden', async () => {
-  await frameOf(<DisplayAdSplash width={68} variant="boxed" enabled={false} />)
-  cleanup?.()
-  useDisplayAdsStore.setState({ statuslineHidden: true })
-  await frameOf(<DisplayAdStatusline enabled />, 100, 2)
-  cleanup?.()
-  await frameOf(<DisplayAdDeals open={() => {}} enabled={false} />, 100, 20)
-  expect(events).toEqual([])
 })

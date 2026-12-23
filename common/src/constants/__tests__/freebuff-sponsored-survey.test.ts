@@ -23,7 +23,6 @@ import {
   sponsoredSurveyQuote,
   sponsoredSurveyRewardFreebucks,
   sponsoredSurveyTargetingSchema,
-  surveyEventBatchSchema,
   type SponsoredSurveyQuestionInput,
 } from '../freebuff-sponsored-survey'
 
@@ -381,37 +380,6 @@ describe('zod schemas', () => {
     ).toBe(false)
     expect(
       sponsoredSurveyTargetingSchema.safeParse({ countries: ['us'] }).success,
-    ).toBe(false)
-  })
-
-  it('caps the event batch at 20 and bounds each field', () => {
-    const event = {
-      surveyKind: 'sponsored',
-      surveyRef: 'c1',
-      eventType: 'question_viewed',
-      questionIndex: 0,
-      dwellMs: 1200,
-      surface: 'desktop',
-      clientTs: '2026-10-09T10:00:00.000-07:00',
-    }
-    expect(surveyEventBatchSchema.safeParse({ events: [event] }).success).toBe(
-      true,
-    )
-    expect(
-      surveyEventBatchSchema.safeParse({
-        events: Array.from({ length: 21 }, () => event),
-      }).success,
-    ).toBe(false)
-    expect(surveyEventBatchSchema.safeParse({ events: [] }).success).toBe(false)
-    expect(
-      surveyEventBatchSchema.safeParse({
-        events: [{ ...event, dwellMs: 4 * 60 * 60 * 1000 }],
-      }).success,
-    ).toBe(false)
-    expect(
-      surveyEventBatchSchema.safeParse({
-        events: [{ ...event, eventType: 'x' }],
-      }).success,
     ).toBe(false)
   })
 })

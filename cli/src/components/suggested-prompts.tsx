@@ -17,17 +17,11 @@ export interface SuggestedPrompt {
   prompt: string
 }
 
-/** Metadata passed alongside the prompt when a suggestion is chosen */
-export interface SuggestedPromptSelection {
-  label: string
-  index: number
-}
-
 /**
  * First-time onboarding prompts. Kept short and broadly useful so a brand-new
  * user can get a feel for what the agent does with a single click.
  */
-export const DEFAULT_SUGGESTED_PROMPTS: SuggestedPrompt[] = [
+const DEFAULT_SUGGESTED_PROMPTS: SuggestedPrompt[] = [
   {
     label: 'Explain this codebase',
     prompt:
@@ -47,9 +41,8 @@ export const DEFAULT_SUGGESTED_PROMPTS: SuggestedPrompt[] = [
 
 interface SuggestedPromptLineProps {
   prompt: SuggestedPrompt
-  index: number
   isHovered: boolean
-  onSelect: (prompt: string, selection: SuggestedPromptSelection) => void
+  onSelect: (prompt: string) => void
   onHover: (label: string | null) => void
   /** Fixed width of the label column so hover previews align across rows */
   labelColumnWidth: number
@@ -57,7 +50,6 @@ interface SuggestedPromptLineProps {
 
 const SuggestedPromptLine = ({
   prompt,
-  index,
   isHovered,
   onSelect,
   onHover,
@@ -67,8 +59,8 @@ const SuggestedPromptLine = ({
   const { terminalWidth } = useTerminalDimensions()
 
   const handleClick = useCallback(
-    () => onSelect(prompt.prompt, { label: prompt.label, index }),
-    [onSelect, prompt.prompt, prompt.label, index],
+    () => onSelect(prompt.prompt),
+    [onSelect, prompt.prompt],
   )
   const handleMouseOver = useCallback(
     () => onHover(prompt.label),
@@ -136,7 +128,7 @@ const SuggestedPromptLine = ({
 }
 
 interface SuggestedPromptsProps {
-  onSelect: (prompt: string, selection: SuggestedPromptSelection) => void
+  onSelect: (prompt: string) => void
   /** Limit the number of suggestions shown (e.g. on short terminals) */
   maxItems?: number
   prompts?: SuggestedPrompt[]
@@ -168,11 +160,10 @@ export const SuggestedPrompts = ({
   return (
     <box style={{ flexDirection: 'column', paddingLeft: 1, paddingBottom: 1 }}>
       <text style={{ fg: theme.muted }}>Try one of these:</text>
-      {items.map((prompt, index) => (
+      {items.map((prompt) => (
         <SuggestedPromptLine
           key={prompt.label}
           prompt={prompt}
-          index={index}
           isHovered={hoveredLabel === prompt.label}
           onSelect={onSelect}
           onHover={setHoveredLabel}

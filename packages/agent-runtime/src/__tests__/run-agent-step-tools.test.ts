@@ -1,4 +1,3 @@
-import * as analytics from '@codebuff/common/analytics'
 import { TEST_USER_ID } from '@codebuff/common/old-constants'
 import { TEST_AGENT_RUNTIME_IMPL } from '@codebuff/common/testing/impl/agent-runtime'
 import {
@@ -16,7 +15,6 @@ import {
   expect,
   it,
   mock,
-  spyOn,
 } from 'bun:test'
 
 import { runAgentStep } from '../run-agent-step'
@@ -84,8 +82,6 @@ describe('runAgentStep - set_output tool', () => {
     // Setup spies for database operations using typed helper
     dbSpies = setupDbSpies(createMockDbOperations())
 
-    // Mock analytics
-    spyOn(analytics, 'trackEvent').mockImplementation(() => {})
 
     agentRuntimeImpl.requestFiles = async ({ filePaths }) => {
       const results: Record<string, string | null> = {}

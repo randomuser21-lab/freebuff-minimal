@@ -9,8 +9,6 @@ import {
   startLoginLoopback,
 } from '../login/loopback-server'
 import { getCliEnv } from '../utils/env'
-import { captureCliFunnel } from '../utils/cli-product-funnel'
-import { trackEvent } from '../utils/analytics'
 import { logger } from '../utils/logger'
 
 interface UseFetchLoginUrlParams {
@@ -35,22 +33,18 @@ export function useFetchLoginUrl({
 }: UseFetchLoginUrlParams) {
   const fetchLoginUrlMutation = useMutation({
     mutationFn: async (fingerprintId: string) => {
-      captureCliFunnel('login', 'started')
       return generateLoginUrl(
         {
           logger,
-          trackEvent,
         },
         {
           baseUrl: LOGIN_WEBSITE_URL,
           fingerprintId,
-          via: 'modal',
           cliFlowId: randomUUID(),
         },
       )
     },
     onSuccess: async (data) => {
-      captureCliFunnel('login', 'ready')
       setLoginUrl(data.loginUrl)
       setFingerprintHash(data.fingerprintHash)
       setExpiresAt(data.expiresAt)
@@ -68,11 +62,9 @@ export function useFetchLoginUrl({
         : null
 
       // OS handoff cannot confirm the browser loaded the auth page.
-      const opened = await safeOpen(loopback?.launchUrl ?? data.loginUrl)
-      captureCliFunnel('browser', opened ? 'opened' : 'failed')
+      await safeOpen(loopback?.launchUrl ?? data.loginUrl)
     },
     onError: (err) => {
-      captureCliFunnel('login', 'failed', { reason: 'error' })
       setError(err instanceof Error ? err.message : 'Failed to get login URL')
       logger.error(
         {

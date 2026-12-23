@@ -1,5 +1,4 @@
 import { BASE3_BATCHING_STEP_PROMPT } from '@codebuff/common/constants/base3-step-prompt'
-import * as analytics from '@codebuff/common/analytics'
 import { FREEBUFF_TURN_SPEND_LIMIT_MESSAGE } from '@codebuff/common/constants/freebuff-errors'
 import { TEST_USER_ID } from '@codebuff/common/old-constants'
 import { createTestAgentRuntimeParams } from '@codebuff/common/testing/fixtures/agent-runtime'
@@ -106,8 +105,6 @@ describe('loopAgentSteps - runAgentStep vs runProgrammaticStep behavior', () => 
       return promptSuccess('mock-message-id')
     })
 
-    // Mock analytics
-    spyOn(analytics, 'trackEvent').mockImplementation(() => {})
 
     // Mock crypto.randomUUID
     spyOn(crypto, 'randomUUID').mockImplementation(
@@ -1942,14 +1939,10 @@ describe('loopAgentSteps - runAgentStep vs runProgrammaticStep behavior', () => 
     }
 
     let llmCallNumber = 0
-    const llmStepNumbers: string[] = []
     let capturedAgentState: AgentState | null = null
 
-    loopAgentStepsBaseParams.promptAiSdkStream = async function* ({
-      extraCodebuffMetadata,
-    }) {
+    loopAgentStepsBaseParams.promptAiSdkStream = async function* () {
       llmCallNumber++
-      llmStepNumbers.push(extraCodebuffMetadata?.llm_step_number ?? '')
       if (llmCallNumber === 1) {
         // First call: agent tries to end turn without setting output
         yield {
@@ -1992,7 +1985,6 @@ describe('loopAgentSteps - runAgentStep vs runProgrammaticStep behavior', () => 
 
     // Should call LLM twice: once to try ending without output, once after reminder
     expect(llmCallNumber).toBe(2)
-    expect(llmStepNumbers).toEqual(['1', '2'])
 
     // Should have output set after the second attempt
     expect(result.agentState.output).toEqual({

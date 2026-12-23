@@ -11,8 +11,6 @@
  * the compaction happened inside the window.
  */
 
-import { COMPACTION_FOLLOWUP_EVENT } from '@codebuff/common/util/axiom-only-log'
-
 import { COMPACTED_READ_MARKER } from './compaction-working-set'
 import { countTokensJson } from './util/token-counter'
 
@@ -159,7 +157,6 @@ export function closeCompactionWindow(params: {
   try {
     params.logger.info(
       {
-        axiomEvent: COMPACTION_FOLLOWUP_EVENT,
         compaction_id: params.window.compactionId,
         agent_run_id: params.runId,
         model: params.model,

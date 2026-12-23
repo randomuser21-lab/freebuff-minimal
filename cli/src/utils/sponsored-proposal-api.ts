@@ -375,8 +375,9 @@ export async function reportSponsoredProposal(
 }
 
 /**
- * Best-effort acknowledgement from a mounted terminal card. This is telemetry
- * only; a failed request never changes the transcript or a user's controls.
+ * Best-effort acknowledgement from a mounted terminal card. This is a display
+ * receipt only; a failed request never changes the transcript or a user's
+ * controls.
  */
 export async function acknowledgeSponsoredProposalDisplay(
   proposalId: string,

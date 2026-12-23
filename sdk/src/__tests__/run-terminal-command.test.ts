@@ -6,11 +6,6 @@ import { basename, join } from 'path'
 import { PassThrough } from 'stream'
 
 import {
-  getAxiomOnlyLogEvent,
-  TERMINAL_COMMAND_TIMING_EVENT,
-} from '@codebuff/common/util/axiom-only-log'
-
-import {
   BoundedOutputBuffer,
   getActiveTerminalCommandProcesses,
   logTerminalCommandTiming,
@@ -849,7 +844,7 @@ describe('terminal command timing', () => {
     expect('stdout' in value ? value.stdout : '').toBe('ok')
   })
 
-  test('the logged record survives the Axiom allowlist with no command text', () => {
+  test('the logged record carries no command text', () => {
     const logged: unknown[] = []
     const report = logTerminalCommandTiming({
       info: (data: unknown) => logged.push(data),
@@ -868,12 +863,7 @@ describe('terminal command timing', () => {
     }
     report(timing)
 
-    const event = getAxiomOnlyLogEvent({
-      ...(logged[0] as object),
-      command: 'cat ~/.ssh/id_rsa',
-    })
-    expect(event?.event).toBe(TERMINAL_COMMAND_TIMING_EVENT)
-    expect(event?.data).toEqual(timing)
+    expect(logged[0]).toEqual(timing)
   })
 })
 

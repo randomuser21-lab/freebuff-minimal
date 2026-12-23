@@ -40,7 +40,6 @@ import {
   FREEBUFF_DEEPSEEK_V4_FLASH_FAST_MODEL_ID,
   FREEBUFF_DEEPSEEK_V4_FLASH_MODEL_ID,
 } from '@codebuff/common/constants/freebuff-model-ids'
-import { COMPACTION_SUMMARY_EVENT } from '@codebuff/common/util/axiom-only-log'
 import {
   AbortError,
   getErrorObject,
@@ -493,9 +492,6 @@ export async function generateConversationSummary(params: {
     signal: params.signal,
     extraCodebuffMetadata: {
       [COMPACTION_SUMMARY_METADATA_KEY]: '1',
-      compaction_summary_id: summaryId,
-      compaction_request_id: summaryId,
-      compaction_request_group: 'summary',
     },
     onFinishReason: (reason) => {
       finishReason = reason
@@ -648,7 +644,6 @@ export async function summarizeAndLog(
      * cut stream, an empty reply) still returns null: trying again can work.
      */
     rethrowRefusals?: boolean
-    telemetry?: Record<string, string>
   },
 ): Promise<ConversationSummary | null> {
   const {
@@ -659,7 +654,6 @@ export async function summarizeAndLog(
     midTurn,
     cancelSignal,
     rethrowRefusals,
-    telemetry,
     ...summaryParams
   } = params
   const started = Date.now()
@@ -669,8 +663,6 @@ export async function summarizeAndLog(
     try {
       logger.info(
         {
-          axiomEvent: COMPACTION_SUMMARY_EVENT,
-          ...telemetry,
           summary_id: summaryId,
           agent_run_id: runId,
           model,
@@ -721,7 +713,7 @@ export async function summarizeAndLog(
             : isAbortError(error) || summaryParams.signal.aborted
               ? 'timeout'
               : 'provider_error',
-        // Not allowlisted for Axiom; local/debug logs only.
+        // Local/debug logs only.
         error: getErrorObject(error),
       },
       'Conversation summary failed',

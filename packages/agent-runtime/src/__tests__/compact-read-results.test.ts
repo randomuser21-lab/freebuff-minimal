@@ -1,4 +1,3 @@
-import * as analytics from '@codebuff/common/analytics'
 import {
   createTestAgentRuntimeParams,
   mockFileContext,
@@ -13,7 +12,7 @@ import {
   createFileReadLimiter,
   windowFileRead,
 } from '@codebuff/common/util/file-read-limits'
-import { afterEach, expect, it, mock, spyOn } from 'bun:test'
+import { afterEach, expect, it, mock } from 'bun:test'
 
 import { loopAgentSteps } from '../run-agent-step'
 import { countTokens, countTokensMessages } from '../util/token-counter'
@@ -32,7 +31,6 @@ afterEach(() => mock.restore())
 for (const contextWindow of [32768, 131072]) {
   it(`progresses from reading to writing with a ${contextWindow}-token window`, async () => {
     const db = setupDbSpies(createMockDbOperations())
-    spyOn(analytics, 'trackEvent').mockImplementation(() => {})
     const reservedOutputTokens = Math.min(4096, Math.floor(contextWindow / 4))
     const limits = {
       maxContextLength: Math.floor((contextWindow - reservedOutputTokens) * 0.9),

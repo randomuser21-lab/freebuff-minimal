@@ -49,9 +49,8 @@ export type CreateRunConfigParams = {
   onBackgroundCommandExit?: (exit: BackgroundCommandExit) => void
   /** See RunOptions.promptIsContinuation. */
   promptIsContinuation?: boolean
-  /** Best-effort native analytics observers, independent of UI projection. */
+  /** Best-effort event observer, independent of UI projection. */
   observeEvent?: (event: PrintModeEvent) => void
-  observeChunk?: (event: StreamChunkEvent) => void
 }
 
 const SENSITIVE_EXTENSIONS = new Set([
@@ -151,13 +150,6 @@ export const createRunConfig = (params: CreateRunConfigParams) => {
     maxAgentSteps: MAX_AGENT_STEPS_DEFAULT,
     handleStreamChunk: (event: StreamChunkEvent) => {
       handleStreamChunk(event)
-      if (eventHandlerState.isActive?.() !== false) {
-        try {
-          params.observeChunk?.(event)
-        } catch {
-          // Analytics must not fail a run.
-        }
-      }
     },
     handleEvent: (event: PrintModeEvent) => {
       handleEvent(event)
@@ -165,7 +157,7 @@ export const createRunConfig = (params: CreateRunConfigParams) => {
         try {
           params.observeEvent?.(event)
         } catch {
-          // Analytics must not fail a run.
+          // Observers must not fail a run.
         }
       }
     },

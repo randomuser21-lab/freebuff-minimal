@@ -10,8 +10,6 @@ import {
   withSystemTags,
 } from '@codebuff/agent-runtime/util/messages'
 import { MAX_AGENT_STEPS_DEFAULT } from '@codebuff/common/constants/agents'
-import { toRepoSnapshot } from '@codebuff/common/util/file'
-import { SEND_GIT_IDENTITY } from '@codebuff/common/util/git-identity'
 import { dropUnansweredToolCalls } from '@codebuff/common/util/messages'
 import {
   FILE_READ_STATUS,
@@ -47,7 +45,6 @@ import { getUserInfoFromApiKey } from './impl/database'
 import {
   initialSessionState,
   applyOverridesToSessionState,
-  getGitIdentity,
 } from './run-state'
 import type { ComputedProjectIndex } from './run-state'
 import { changeFile } from './tools/change-file'
@@ -771,12 +768,6 @@ async function runOnce({
   } else {
     spawn = require('child_process').spawn as CodebuffSpawn
   }
-  // Started early so the reads are done when the metadata is built (what is
-  // sent: getGitIdentity).
-  const gitIdentityPromise =
-    !cwd || !SEND_GIT_IDENTITY
-      ? undefined
-      : getGitIdentity({ cwd, spawn })
   let activeCustomToolDefinitions = customToolDefinitions ?? []
   const toolEnv = env
 
@@ -1264,10 +1255,6 @@ async function runOnce({
         }
       : undefined
 
-  const repoSnapshot = toRepoSnapshot(sessionState.fileContext?.gitChanges)
-  // Never waited on: a read still in flight goes out with the next run.
-  const gitIdentity = await Promise.race([gitIdentityPromise, undefined])
-
   const resolvedProjectKey = await resolveProjectKey({
     projectKey,
     cwd,
@@ -1309,11 +1296,6 @@ async function runOnce({
     extraCodebuffMetadata: {
       ...(extraCodebuffMetadata ?? {}),
       trace_session_id: traceSessionId,
-      // Aggregate repository scale, collected once per thread by getGitChanges
-      // (#2138) and reused on later turns. Sent as the allowlisted projection
-      // so the legacy patch-content fields can never ride along.
-      ...(repoSnapshot && { repo_snapshot: JSON.stringify(repoSnapshot) }),
-      ...(gitIdentity && { git_identity: JSON.stringify(gitIdentity) }),
     },
     signal: signal ?? new AbortController().signal,
     onAgentUsageReceived: report(onUsage),

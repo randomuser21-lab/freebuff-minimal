@@ -1,6 +1,5 @@
 import { toolNames } from '@codebuff/common/tools/constants'
 import { buildArray } from '@codebuff/common/util/array'
-import { STREAM_RECOVERY_EVENT } from '@codebuff/common/util/axiom-only-log'
 import { AbortError } from '@codebuff/common/util/error'
 import {
   assistantMessage,
@@ -719,7 +718,7 @@ export async function processStream(
           // Setting hadToolCallError makes run-agent-step force another step
           // instead of ending the turn — that next step IS the retry: the
           // model sees its partial output plus this note and continues. (No
-          // per-retry telemetry: detection in promptAiSdkStream already logs
+          // per-retry log: detection in promptAiSdkStream already logs
           // one stream_recovery_detected per occurrence.)
           hadToolCallError = true
           errorMessages.push(
@@ -807,10 +806,6 @@ export async function processStream(
       if (recoveredFrom > 0) {
         logger.info(
           {
-            // See common/src/util/axiom-only-log.ts: without axiomEvent,
-            // info-level fields below ship to Axiom as a shape summary, not
-            // real values.
-            axiomEvent: STREAM_RECOVERY_EVENT,
             metric: 'stream_recovery_rescued',
             // The kind resolved by this step specifically; a streak can mix
             // both kinds, so this is the last note before the success, not

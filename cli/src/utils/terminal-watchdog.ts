@@ -49,10 +49,9 @@
  *   already gone.
  * - Each watchdog keeps `<disarm path>.pid` (`<its pid> <our pid>`) for
  *   exactly as long as it runs. The next launch reads those files: a watchdog
- *   still running after its owner died is reported as
- *   `cli.helper_outlived_parent`, and a machine already carrying
- *   MAX_CONCURRENT_WINDOWS_WATCHDOGS of them gets no new one — a cap on the
- *   one long-lived PowerShell this CLI owns.
+ *   still running after its owner died is swept on inspection, and a machine
+ *   already carrying MAX_CONCURRENT_WINDOWS_WATCHDOGS of them gets no new
+ *   one — a cap on the one long-lived PowerShell this CLI owns.
  * - We hold no handle to the grandchild, so clean shutdown can't kill it.
  *   After a confirmed synchronous reset, stopTerminalWatchdog() drops a disarm
  *   file; the watchdog checks it after its wait and exits silently.
@@ -79,15 +78,8 @@ import {
 import os from 'os'
 import path from 'path'
 
-import { AnalyticsEvent } from '@codebuff/common/constants/analytics-events'
-
 import { TERMINAL_RESET_SEQUENCES } from './terminal-reset-sequences'
 import { getCliEnv } from './env'
-import { trackHelperProcess } from './helper-process-telemetry'
-import {
-  reportCliProcessHealth,
-  reportWindowsTerminalFailure,
-} from './windows-terminal-health'
 
 import type { ChildProcess } from 'child_process'
 
@@ -97,35 +89,6 @@ let armedFilePath: string | null = null
 let armMonitor: ReturnType<typeof setTimeout> | null = null
 
 const WINDOWS_ARM_TIMEOUT_MS = 10_000
-
-export type TerminalWatchdogFailure = {
-  stage: 'spawn' | 'bootstrap' | 'arming'
-  failureCode:
-    | 'enoent'
-    | 'eacces'
-    | 'eperm'
-    | 'exit_nonzero'
-    | 'terminated'
-    | 'timeout'
-    | 'unknown'
-}
-
-export function classifyTerminalWatchdogSpawnFailure(
-  error: unknown,
-): TerminalWatchdogFailure['failureCode'] {
-  const code =
-    error && typeof error === 'object' && 'code' in error
-      ? String((error as NodeJS.ErrnoException).code ?? '').toUpperCase()
-      : ''
-  if (code === 'ENOENT') return 'enoent'
-  if (code === 'EACCES') return 'eacces'
-  if (code === 'EPERM') return 'eperm'
-  return 'unknown'
-}
-
-function reportTerminalWatchdogFailure(failure: TerminalWatchdogFailure): void {
-  reportWindowsTerminalFailure(AnalyticsEvent.TERMINAL_WATCHDOG_FAILED, failure)
-}
 
 function clearArmMonitor(): void {
   if (armMonitor) clearTimeout(armMonitor)
@@ -230,10 +193,9 @@ export function buildWindowsWatchdogScripts(options: {
   // Resolve the owner BEFORE announcing "armed", so the marker means "waiting
   // on the right process, or already sure it is gone" — never "about to wait
   // on whatever holds this pid now". The armed marker lets tests wait out the
-  // bootstrap hop and production report a bounded arming timeout (the owner
-  // deletes it once it has looked). The pid file is the watchdog's alone: it
-  // lives exactly as long as the watchdog, so the next launch can recognise
-  // one that outlived its owner.
+  // bootstrap hop (the owner deletes it once it has looked). The pid file is
+  // the watchdog's alone: it lives exactly as long as the watchdog, so the
+  // next launch can recognise one that outlived its owner.
   const pidPath = windowsWatchdogPidPath(options.disarmPath)
   const watchdogScript =
     `$w = $null; ` +
@@ -277,10 +239,9 @@ function spawnWindowsWatchdog(options: {
   ttyPath?: string
   disarmPath: string
   armedPath: string
-  powershellPath?: string
   ownerStartOverride?: string
 }): ChildProcess {
-  const powershell = options.powershellPath ?? windowsPowerShellPath()
+  const powershell = windowsPowerShellPath()
   const { bootstrapScript } = buildWindowsWatchdogScripts({
     ownerPid: process.pid,
     ttyPath: options.ttyPath,
@@ -434,8 +395,8 @@ export function inspectWindowsWatchdogMarkers(
       if (ownerPid === selfPid || isAlive(ownerPid)) continue
       // A current watchdog's marker is judged through its pid file above.
       if (present.has(name.replace(/\.armed$/, '.pid'))) continue
-      // Counted once, then removed: the report is the whole value of it, and a
-      // still-running watchdog's own final Remove-Item tolerates it missing.
+      // Counted once, then removed: a still-running watchdog's own final
+      // Remove-Item tolerates it missing.
       result.legacyStale++
       sweep(file)
       continue
@@ -454,12 +415,11 @@ export function inspectWindowsWatchdogMarkers(
 }
 
 /**
- * Inspect before arming: report leaked watchdogs, and refuse to add another
+ * Inspect before arming: sweep leaked watchdogs, and refuse to add another
  * when the machine already carries too many. Returns whether to arm.
  */
 export function admitWindowsWatchdog(
   inspect: () => WindowsWatchdogInspection = inspectWindowsWatchdogMarkers,
-  report: typeof reportCliProcessHealth = reportCliProcessHealth,
 ): boolean {
   let inspection: WindowsWatchdogInspection
   try {
@@ -467,24 +427,8 @@ export function admitWindowsWatchdog(
   } catch {
     return true
   }
-  if (inspection.orphaned > 0 || inspection.legacyStale > 0) {
-    report(AnalyticsEvent.CLI_HELPER_OUTLIVED_PARENT, {
-      kind: 'terminal_watchdog',
-      count: inspection.orphaned,
-      legacyStale: inspection.legacyStale,
-      active: inspection.active,
-    })
-  }
   const live = inspection.active + inspection.orphaned
-  if (live < MAX_CONCURRENT_WINDOWS_WATCHDOGS) return true
-  report(AnalyticsEvent.CLI_HELPER_PROCESS_FLOOD, {
-    kind: 'terminal_watchdog',
-    scope: 'machine',
-    live,
-    threshold: MAX_CONCURRENT_WINDOWS_WATCHDOGS,
-    skipped: true,
-  })
-  return false
+  return live < MAX_CONCURRENT_WINDOWS_WATCHDOGS
 }
 
 const isTruthy = (value: string | undefined): boolean =>
@@ -506,9 +450,6 @@ const isTruthy = (value: string | undefined): boolean =>
  */
 export function startTerminalWatchdog(options?: {
   ttyPath?: string
-  reportFailure?: (failure: TerminalWatchdogFailure) => void
-  /** Test-only override for exercising Windows spawn failures. */
-  windowsPowerShellPath?: string
   /** Test-only: see buildWindowsWatchdogScripts. */
   windowsOwnerStartOverride?: string
   /**
@@ -523,7 +464,6 @@ export function startTerminalWatchdog(options?: {
   if (isTruthy(env.CODEBUFF_NO_TERMINAL_WATCHDOG)) return
   if (!options?.ttyPath && !process.stdout.isTTY) return
 
-  const reportFailure = options?.reportFailure ?? reportTerminalWatchdogFailure
   let overrideFd: number | null = null
   try {
     let child: ChildProcess
@@ -543,7 +483,6 @@ export function startTerminalWatchdog(options?: {
         ttyPath: options?.ttyPath,
         disarmPath,
         armedPath,
-        powershellPath: options?.windowsPowerShellPath,
         ownerStartOverride: options?.windowsOwnerStartOverride,
       })
       disarmFilePath = disarmPath
@@ -556,32 +495,17 @@ export function startTerminalWatchdog(options?: {
       }
       child = spawnPosixWatchdog(overrideFd)
     }
-    let failureReported = false
-    const reportOnce = (failure: TerminalWatchdogFailure) => {
-      if (failureReported) return
-      failureReported = true
-      reportFailure(failure)
-    }
-    const fail = (failure: TerminalWatchdogFailure) => {
-      if (failureReported || watchdog !== child) return
+    const fail = () => {
+      if (watchdog !== child) return
       watchdog = null
       disarmFilePath = null
       clearArmMonitor()
-      reportOnce(failure)
     }
-    child.on('error', (error) => {
-      fail({
-        stage: 'spawn',
-        failureCode: classifyTerminalWatchdogSpawnFailure(error),
-      })
-    })
+    child.on('error', fail)
     if (process.platform === 'win32') {
-      child.on('exit', (code, signal) => {
+      child.on('exit', (code) => {
         if (code === 0 || watchdog !== child) return
-        fail({
-          stage: 'bootstrap',
-          failureCode: signal ? 'terminated' : 'exit_nonzero',
-        })
+        fail()
       })
     }
     // Don't let the watchdog (or our write end of its pipe) hold the event
@@ -589,33 +513,20 @@ export function startTerminalWatchdog(options?: {
     // Socket at runtime; its unref isn't in the Writable type.
     child.unref()
     // POSIX: the watchdog itself, alive for our whole life. Windows: only the
-    // short-lived bootstrap. Either way more than a couple live at once is a
-    // leak, and the census reports it.
-    trackHelperProcess('terminal_watchdog', child)
+    // short-lived bootstrap.
     child.stdin?.on('error', () => {})
     ;(child.stdin as { unref?: () => void } | null)?.unref?.()
     watchdog = child
     if (armedFilePath) {
-      const expectedMarker = armedFilePath
       armMonitor = setTimeout(() => {
         if (watchdog !== child) return
-        const armed = existsSync(expectedMarker)
         clearArmMonitor()
-        if (!armed) {
-          reportOnce({ stage: 'arming', failureCode: 'timeout' })
-        }
       }, WINDOWS_ARM_TIMEOUT_MS)
       ;(armMonitor as { unref?: () => void }).unref?.()
     }
-  } catch (error) {
+  } catch {
     disarmFilePath = null
     clearArmMonitor()
-    if (process.platform === 'win32') {
-      reportFailure({
-        stage: 'spawn',
-        failureCode: classifyTerminalWatchdogSpawnFailure(error),
-      })
-    }
     // Best-effort: no watchdog is the pre-existing behavior.
   } finally {
     if (overrideFd !== null) {

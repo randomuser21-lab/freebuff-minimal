@@ -1,4 +1,3 @@
-import * as analytics from '@codebuff/common/analytics'
 import { TEST_USER_ID } from '@codebuff/common/old-constants'
 import { TEST_AGENT_RUNTIME_IMPL } from '@codebuff/common/testing/impl/agent-runtime'
 import {
@@ -15,7 +14,6 @@ import {
   expect,
   it,
   mock,
-  spyOn,
 } from 'bun:test'
 
 import { runAgentStep } from '../run-agent-step'
@@ -97,7 +95,6 @@ describe('runAgentStep - unfinished tool calls', () => {
   beforeEach(() => {
     agentRuntimeImpl = { ...TEST_AGENT_RUNTIME_IMPL, sendAction: () => {} }
     dbSpies = setupDbSpies(createMockDbOperations())
-    spyOn(analytics, 'trackEvent').mockImplementation(() => {})
 
     capturedMessages = []
     runAgentStepBaseParams = {

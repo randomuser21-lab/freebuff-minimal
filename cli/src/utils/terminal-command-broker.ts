@@ -10,7 +10,6 @@ import {
 import os from 'os'
 import path from 'path'
 
-import { AnalyticsEvent } from '@codebuff/common/constants/analytics-events'
 import type {
   TerminalCommandBroker,
   TerminalCommandProcess,
@@ -19,8 +18,6 @@ import type {
 import type { ChildProcess } from 'child_process'
 
 import { getCliEnv, getSystemProcessEnv } from './env'
-import { trackHelperProcess } from './helper-process-telemetry'
-import { reportWindowsTerminalFailure } from './windows-terminal-health'
 
 export const TERMINAL_COMMAND_BROKER_FLAG = '--terminal-command-broker'
 /** Beside it: a signal from outside the owning CLI stops the command in its own time. */
@@ -48,61 +45,12 @@ const TERMINAL_COMMAND_BROKER_RECOVERY = 'Restart Freebuff and try again.'
 const INCOMPLETE_RESPONSE_MESSAGE =
   'terminal command broker returned an invalid response: the result file was empty or cut off'
 
-export type TerminalBrokerFailureStage = 'spawn' | 'stdio' | 'completion'
-export type TerminalBrokerFailureCode =
-  | 'failed_to_connect'
-  | 'enoent'
-  | 'eacces'
-  | 'eperm'
-  | 'epipe'
-  | 'invalid_response'
-  | 'protocol_missing'
-  | 'response_too_large'
-  | 'unknown'
-
-export type TerminalBrokerFailureTelemetry = {
-  stage: TerminalBrokerFailureStage
-  failureCode: TerminalBrokerFailureCode
-}
-
 type BrokerProtocol =
   | { ok: true; exitCode: number | null }
   | { ok: false; error: string }
 
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
-}
-
-export function classifyTerminalBrokerFailure(
-  error: unknown,
-): TerminalBrokerFailureCode {
-  const rawCode =
-    error && typeof error === 'object' && 'code' in error
-      ? String((error as NodeJS.ErrnoException).code ?? '').toUpperCase()
-      : ''
-  if (rawCode === 'ENOENT') return 'enoent'
-  if (rawCode === 'EACCES') return 'eacces'
-  if (rawCode === 'EPERM') return 'eperm'
-  if (rawCode === 'EPIPE') return 'epipe'
-
-  const message = errorMessage(error).toLowerCase()
-  if (message.includes('failed to connect')) return 'failed_to_connect'
-  if (message.includes('invalid response')) return 'invalid_response'
-  if (message.includes('protocol response was missing')) {
-    return 'protocol_missing'
-  }
-  if (message.includes('response was too large')) return 'response_too_large'
-  return 'unknown'
-}
-
-function reportTerminalBrokerFailure({
-  stage,
-  failureCode,
-}: TerminalBrokerFailureTelemetry): void {
-  reportWindowsTerminalFailure(AnalyticsEvent.TERMINAL_BROKER_SPAWN_FAILED, {
-    stage,
-    failureCode,
-  })
 }
 
 /**
@@ -717,13 +665,11 @@ export function setTerminalStopsOnSignal(on: () => boolean): void {
 export function createTerminalCommandBroker({
   invocation = defaultBrokerInvocation,
   terminate = terminateProcessGroup,
-  reportFailure = reportTerminalBrokerFailure,
   probeTempDir = probeTempDirectory,
   stopsOnSignal = () => terminalStopsOnSignal(),
 }: {
   invocation?: () => { executable: string; args: string[] }
   terminate?: typeof terminateProcessGroup
-  reportFailure?: (failure: TerminalBrokerFailureTelemetry) => void
   probeTempDir?: () => string | null
   /** Asked as each command starts. Off, a signal to the broker ends it alone, as it always has. */
   stopsOnSignal?: () => boolean
@@ -733,17 +679,6 @@ export function createTerminalCommandBroker({
       return probeTempDir()
     } catch {
       return null
-    }
-  }
-
-  const report = (stage: TerminalBrokerFailureStage, error: unknown): void => {
-    try {
-      reportFailure({
-        stage,
-        failureCode: classifyTerminalBrokerFailure(error),
-      })
-    } catch {
-      // An injected or future reporter must never replace the broker failure.
     }
   }
 
@@ -774,7 +709,6 @@ export function createTerminalCommandBroker({
           windowsHide: true,
         })
       } catch (error) {
-        report('spawn', error)
         removeProtocolFile(protocolPath)
         throw brokerFailure(error)
       }
@@ -782,17 +716,15 @@ export function createTerminalCommandBroker({
       // error asynchronously. Always observe it, including the synchronous
       // validation-failure path below, so a missing helper cannot crash the CLI.
       child.once('error', () => {})
-      trackHelperProcess('terminal_command', child)
       if (!child.stdin || !child.stdout || !child.stderr) {
         terminate(child, 'SIGKILL')
         removeProtocolFile(protocolPath)
         const error = new Error('could not open terminal command broker pipes')
-        report('stdio', error)
         throw brokerFailure(error)
       }
 
       // Cancellation can close the broker while this small request is still
-      // flushing. The process completion path reports real startup failures;
+      // flushing. The process completion path handles real startup failures;
       // keep a late EPIPE from becoming an unrelated uncaught exception.
       child.stdin.on('error', () => {})
       child.stdin.end(JSON.stringify(request))
@@ -854,7 +786,6 @@ export function createTerminalCommandBroker({
               `the terminal command was stopped by ${outsideSignal}; its exit code is unknown`,
             )
           }
-          report('completion', error)
           // Each command gets a fresh broker, so a temp-directory problem is
           // recoverable in place once space is freed; only probe when the
           // result itself was lost, never on a spawn error.

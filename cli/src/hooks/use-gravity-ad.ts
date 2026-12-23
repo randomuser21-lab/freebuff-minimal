@@ -1,6 +1,5 @@
 import { WEBSITE_URL } from '@codebuff/sdk'
 import type { PartnerBrand } from '@codebuff/common/ads/partner-brand'
-import { AnalyticsEvent } from '@codebuff/common/constants/analytics-events'
 import { getAdUserAgent } from '@codebuff/common/util/ad-user-agent'
 import { FREEBUFF_EVENT_ID_HEADER } from '@codebuff/common/ads/ad-event-hygiene'
 import {
@@ -8,7 +7,6 @@ import {
   firstPartyViewAckSettled,
   type FirstPartyViewAckRequest,
 } from '@codebuff/common/ads/first-party-view-ack'
-import { createFirstPartyViewAckTelemetry } from '@codebuff/common/util/axiom-only-log'
 import { sanitizeTerminalStrings } from '@codebuff/common/util/terminal-safe-text'
 import { useRenderer } from '@opentui/react'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -52,9 +50,7 @@ import { useChatStore } from '../state/chat-store'
 import { isUserActive, subscribeToActivity } from '../utils/activity-tracker'
 import { getAuthToken } from '../utils/auth'
 import { logger } from '../utils/logger'
-import { enqueueClientLog } from '../utils/log-shipper'
 import { AI_MESSAGE_ID_PREFIX } from '../utils/ai-message-id'
-import { trackEvent } from '../utils/analytics'
 import {
   getAdDeviceInfo,
   getCliAdRequestUserAgent,
@@ -632,12 +628,11 @@ export function claimAdImpression(
  */
 export function dispatchFirstPartyViewAcknowledgement(
   provider: AdProvider | undefined,
-  request: Omit<FirstPartyViewAckRequest, 'onAttempt'>,
-  onAttempt: NonNullable<FirstPartyViewAckRequest['onAttempt']>,
+  request: FirstPartyViewAckRequest,
   acknowledge: typeof acknowledgeFirstPartyView = acknowledgeFirstPartyView,
 ): boolean {
   if (provider !== 'first_party') return false
-  void acknowledge({ ...request, onAttempt })
+  void acknowledge(request)
   return true
 }
 
@@ -661,7 +656,7 @@ export function sendClickAfterView<T>(
  * are not the hook's ads and still settle through the same endpoint: one
  * click path means an advertiser's click is counted the same way wherever it
  * was drawn. Never awaited by a caller — a click that waited on our own
- * telemetry before opening the link would be slower than the ad is worth.
+ * reporting before opening the link would be slower than the ad is worth.
  *
  * The report itself waits, bounded, behind this ad's view ack
  * ({@link sendClickAfterView}): callers fire the view first, open the link,
@@ -726,18 +721,6 @@ export function recordAdClick(
     })
   // The return report for this click waits for it to be recorded (COD-694).
   trackAdClickAck(ad.impUrl, ack)
-}
-
-function trackInlineAdEvent(
-  event: AnalyticsEvent,
-  properties: Record<string, unknown>,
-): void {
-  try {
-    trackEvent(event, properties)
-  } catch (error) {
-    // Telemetry must never interfere with fetching or rendering an ad.
-    logger.debug({ error, event }, '[ads] Failed to track inline ad event')
-  }
 }
 
 type GravityAdOptionsBase = {
@@ -970,21 +953,7 @@ export const useGravityAd = (options?: GravityAdOptions): GravityAdState => {
               os: getAdDeviceInfo().os,
             }),
           },
-          surface: surface ?? 'cli_chat',
-          placementId: ad.placementId ?? slotPlacementId ?? 'unknown',
-          clientFamily: 'cli',
           ...(renderDelayMs !== undefined ? { renderDelayMs } : {}),
-        },
-        (observation) => {
-          const telemetry = createFirstPartyViewAckTelemetry(observation)
-          if (telemetry) {
-            enqueueClientLog({
-              level: 'info',
-              event: AnalyticsEvent.ADS_FIRST_PARTY_VIEW_ACK,
-              message: 'First-party view acknowledgement',
-              data: telemetry,
-            })
-          }
         },
       )
       if (dispatchedFirstPartyAck) {
@@ -1497,20 +1466,6 @@ export const useGravityAd = (options?: GravityAdOptions): GravityAdState => {
     const previousEligibleCount = ctrl.eligibleSlotCounts.get(messageId) ?? 0
     if (count > previousEligibleCount) {
       ctrl.eligibleSlotCounts.set(messageId, count)
-      const telemetryProperties = {
-        response_id: messageId,
-        chat_session_id: useChatStore.getState().chatSessionId,
-        eligible_slot_count: count,
-        pool_size: RESPONSE_AD_END_SLOT_COUNT,
-        provider,
-        surface,
-        placement_id: plan.placementId,
-        is_freebuff: true,
-      }
-      trackInlineAdEvent(
-        AnalyticsEvent.CLI_INLINE_AD_SLOT_ELIGIBLE,
-        telemetryProperties,
-      )
     }
 
     void requestLazyResponseAds({

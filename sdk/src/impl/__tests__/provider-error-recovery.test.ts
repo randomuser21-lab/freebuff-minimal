@@ -416,7 +416,6 @@ describe('promptAiSdkStream with a mid-stream provider error', () => {
       userInputId: 'input-1',
       sendAction: async () => undefined,
       logger,
-      trackEvent: async () => undefined,
       signal,
     } as unknown as Parameters<typeof promptAiSdkStream>[0])
   }

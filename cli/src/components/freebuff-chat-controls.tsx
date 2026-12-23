@@ -25,7 +25,6 @@ import {
   requestFreebuffChatAdmission,
   type ChatAdmission,
 } from '../state/freebuff-chat-store'
-import { captureCliFunnel } from '../utils/cli-product-funnel'
 import { isPlainEnterKey } from '../utils/terminal-enter-detection'
 
 type EnterAction = { label: string; run: () => void }
@@ -39,7 +38,6 @@ function enterAction(
   const counted = (label: string, run: () => unknown): EnterAction => ({
     label,
     run: () => {
-      captureCliFunnel('admission', 'clicked', { model: admission.model })
       void run()
     },
   })
@@ -77,32 +75,12 @@ export function FreebuffChatControls() {
     : null
   useEffect(() => {
     if (pickerOpen) {
-      captureCliFunnel('model_picker', 'shown', { model: nextModel ?? model })
       void refreshFreebuffSessionMetadata().catch(() => {})
     }
   }, [pickerOpen])
-  useEffect(() => {
-    if (!admission) return
-    const state =
-      admission.phase === 'failed'
-        ? 'failed'
-        : admission.phase === 'starting'
-          ? 'started'
-          : 'shown'
-    // A status the schema refuses would drop the whole event: send only a valid one.
-    const status =
-      state === 'failed' && /^[a-z_]{1,40}$/.test(admission.status ?? '')
-        ? admission.status
-        : undefined
-    captureCliFunnel('admission', state, {
-      model: admission.model,
-      ...(status ? { admission_status: status } : {}),
-    })
-  }, [admission?.phase, admission?.model])
 
   const cancel = useCallback(async () => {
     if (pickerOpen) {
-      captureCliFunnel('model_picker', 'cancelled')
       useFreebuffChatStore.setState({ pickerOpen: false })
       return
     }
@@ -122,7 +100,6 @@ export function FreebuffChatControls() {
         return
       }
     }
-    captureCliFunnel('admission', 'cancelled', { model: current.model })
     const queued = clearQueue()
     const chat = useChatStore.getState()
     const text = [...queued.map((m) => m.content), chat.inputValue]
@@ -168,16 +145,8 @@ export function FreebuffChatControls() {
           initialView={pickerInitialView}
           onSelectModel={(selected) => {
             selectFreebuffChatModel(selected)
-            if (!useFreebuffChatStore.getState().pickerOpen)
-              captureCliFunnel('model_selection', 'selected', {
-                model: selected,
-                previous_model: nextModel ?? model,
-                selection_kind:
-                  selected === (nextModel ?? model) ? 'reselected' : 'changed',
-              })
           }}
           onCancel={() => {
-            captureCliFunnel('model_picker', 'cancelled')
             useFreebuffChatStore.setState({ pickerOpen: false })
           }}
         />

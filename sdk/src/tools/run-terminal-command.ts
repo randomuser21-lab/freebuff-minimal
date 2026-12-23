@@ -12,7 +12,6 @@ import type {
 import type { Readable } from 'stream'
 
 import { COMMAND_TIMEOUT_HINT } from '../../../common/src/tools/params/tool/run-terminal-command'
-import { TERMINAL_COMMAND_TIMING_EVENT } from '../../../common/src/util/axiom-only-log'
 import { shellMismatchHint } from '../../../common/src/util/shell-mismatch-hint'
 import { stripColors } from '../../../common/src/util/string'
 import { getSystemProcessEnv } from '../env'
@@ -111,7 +110,7 @@ export interface TerminalCommandBroker {
 /**
  * Where one `runTerminalCommand` call's time went, in milliseconds. Content-free:
  * never the command, its cwd or its output. Reported once per call through
- * `onTiming`; hosts ship it as `terminal_command_timing`.
+ * `onTiming`; hosts decide whether and where to log it.
  */
 export type TerminalCommandTiming = {
   platform: NodeJS.Platform
@@ -130,16 +129,12 @@ export type TerminalCommandTiming = {
   total_ms: number
 }
 
-/** An `onTiming` that logs the record as the allowlisted Axiom-only event. */
+/** An `onTiming` that logs the terminal command timing record. */
 export function logTerminalCommandTiming(
   logger: Logger | undefined,
 ): ((timing: TerminalCommandTiming) => void) | undefined {
   if (!logger) return undefined
-  return (timing) =>
-    logger.info(
-      { axiomEvent: TERMINAL_COMMAND_TIMING_EVENT, ...timing },
-      'Terminal command timing',
-    )
+  return (timing) => logger.info({ ...timing }, 'Terminal command timing')
 }
 
 /**

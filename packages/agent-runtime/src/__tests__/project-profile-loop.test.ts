@@ -1,4 +1,3 @@
-import * as analytics from '@codebuff/common/analytics'
 import { TEST_USER_ID } from '@codebuff/common/old-constants'
 import { createTestAgentRuntimeParams } from '@codebuff/common/testing/fixtures/agent-runtime'
 import { clearMockedModules } from '@codebuff/common/testing/mock-modules'
@@ -16,7 +15,6 @@ import {
   expect,
   it,
   mock,
-  spyOn,
 } from 'bun:test'
 
 import { loopAgentSteps } from '../run-agent-step'
@@ -131,7 +129,6 @@ describe('project profile report in loopAgentSteps', () => {
     reports = []
     events = []
     dbSpies = setupDbSpies(createMockDbOperations())
-    spyOn(analytics, 'trackEvent').mockImplementation(() => {})
   })
 
   afterEach(() => {
@@ -155,7 +152,6 @@ describe('project profile report in loopAgentSteps', () => {
       turn.messages,
     )
     expect(report.toolChoice).toBe('required')
-    expect(report.extraCodebuffMetadata.llm_step_number).toBe('2')
     expect(reports).toEqual([{ changed: false }])
     expect(events).toEqual(['report', 'finish'])
     expect(JSON.stringify(result.agentState.messageHistory)).not.toContain(

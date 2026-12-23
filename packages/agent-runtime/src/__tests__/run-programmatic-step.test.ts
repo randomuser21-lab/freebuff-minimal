@@ -1,6 +1,5 @@
 import { compactionPolicyForModel } from '@codebuff/common/constants/compaction-policy'
 import { contextPrunerBudgetForModel } from '@codebuff/common/constants/model-config'
-import * as analytics from '@codebuff/common/analytics'
 import { TEST_USER_ID } from '@codebuff/common/old-constants'
 import { TEST_AGENT_RUNTIME_IMPL } from '@codebuff/common/testing/impl/agent-runtime'
 import { getInitialSessionState } from '@codebuff/common/types/session-state'
@@ -66,8 +65,6 @@ describe('runProgrammaticStep', () => {
       sendAction: () => {},
     }
 
-    // Mock analytics
-    spyOn(analytics, 'trackEvent').mockImplementation(() => {})
 
     // Mock executeToolCall
     executeToolCallSpy = spyOn(

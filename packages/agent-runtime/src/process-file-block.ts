@@ -3,7 +3,6 @@ import {
   type PromptResult,
 } from '@codebuff/common/util/error'
 import { cleanMarkdownCodeBlock } from '@codebuff/common/util/file'
-import { FILE_WRITE_GUARD_EVENT } from '@codebuff/common/util/axiom-only-log'
 import { applyPatch } from 'diff'
 
 import { createBoundedPatch } from './util/bounded-patch'
@@ -100,7 +99,6 @@ export async function processFileBlock(
   if (truncatedRewrite) {
     logger.warn(
       {
-        axiomEvent: FILE_WRITE_GUARD_EVENT,
         metric: 'truncated_rewrite_refused',
         toolName: 'write_file',
         oldLines: truncatedRewrite.oldLines,
@@ -163,7 +161,6 @@ export async function processFileBlock(
   if (applyPatch(initialContent, patchOriginalLineEndings) === false) {
     logger.warn(
       {
-        axiomEvent: FILE_WRITE_GUARD_EVENT,
         metric: 'patch_replaced_by_full_write',
         toolName: 'write_file',
         mixedLineEndings:

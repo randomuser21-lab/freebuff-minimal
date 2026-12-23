@@ -1,7 +1,7 @@
 import { z } from 'zod/v4'
 
 /**
- * Optional product-discovery hints, separate from training-only ad telemetry.
+ * Optional product-discovery hints, separate from ad reporting and billing.
  * These client reports may suppress an irrelevant free house tip only; they
  * never grant access, change paid inventory, or determine billing. Missing
  * feature state is unknown, not evidence that the user has not tried it.

@@ -19,7 +19,6 @@ import {
   logoutUser as logoutUserUtil,
   type User,
 } from '../utils/auth'
-import { resetAnalyticsIdentity } from '../utils/analytics'
 import { resetCodebuffClient } from '../utils/codebuff-client'
 import { logger as defaultLogger, loggerContext } from '../utils/logger'
 
@@ -245,8 +244,6 @@ export function useLogoutMutation(deps: UseLogoutMutationDeps = {}) {
       // Clear logger context
       delete loggerContext.userId
       delete loggerContext.userEmail
-      // Later events, and the next account, get a fresh anonymous identity
-      resetAnalyticsIdentity()
     },
     onError: (error) => {
       logger.error(error, 'Logout failed')

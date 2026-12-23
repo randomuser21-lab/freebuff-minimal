@@ -34,7 +34,6 @@ for (const wrapper of wrappers) {
       )
       expect(wrapperModule.config).toMatchObject(wrapper.expectedConfig)
       expect(wrapperModule.config.deferUpdatesUntilExit).toBeUndefined()
-      expect(wrapperModule.config.telemetryEvent).toBeUndefined()
       const packageJson = JSON.parse(
         readFileSync(join(repoRoot, wrapper.directory, 'package.json'), 'utf8'),
       )

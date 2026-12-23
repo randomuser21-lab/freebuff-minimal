@@ -22,7 +22,7 @@ export type TurnReviewVerdict = (typeof TURN_REVIEW_VERDICTS)[number]
  * agent to review its own change. `challenge`: the "Challenge the change"
  * pill, asking whether the change is worth it at all. `next`: work beyond it.
  * `brainstorm`: the "Brainstorm follow-ups" pill once the work reaches a
- * stopping point. The pills have their own kinds so analytics count them
+ * stopping point. The pills have their own kinds so callers can count them
  * whatever the model labels them.
  */
 export const TURN_REVIEW_ACTION_KINDS = [
@@ -51,7 +51,7 @@ export type TurnReview = {
 }
 
 /**
- * A review's fields on the Axiom `turn_review` row, shared by every path that
+ * A review's fields on the `turn_review` log row, shared by every path that
  * logs one (agent-runtime turn-review.ts, a Claude Code or Codex fork in
  * web worker.ts) so the rows stay comparable.
  */

@@ -23,7 +23,6 @@ import {
 } from '../state/profile-survey-store'
 import { readClipboardText } from '../utils/clipboard-image'
 import { getInputModeConfig } from '../utils/input-modes'
-import { captureCliFunnel, cliFunnelKey } from '../utils/cli-product-funnel'
 import { recordTypedInput } from '../utils/input-profile'
 import { sponsoredRunFor } from '../utils/sponsored-run'
 import { BORDER_CHARS } from '../utils/ui-constants'
@@ -99,7 +98,6 @@ export const ChatInputBar = ({
   onInterruptStream,
 }: ChatInputBarProps) => {
   const inputMode = useChatStore((state) => state.inputMode)
-  const chatSessionId = useChatStore((state) => state.chatSessionId)
   const pendingSkillName = useChatStore((state) => state.pendingSkillName)
 
   const baseModeConfig = getInputModeConfig(inputMode)
@@ -124,27 +122,8 @@ export const ChatInputBar = ({
     (state) => state.snapshot?.account ?? null,
   )
   const hasAnyPreview = hasSuggestionMenu
-  const composerVisible =
-    !sponsoredAccountAsk &&
-    !askUserState
-  React.useEffect(() => {
-    if (composerVisible)
-      captureCliFunnel(
-        'composer',
-        'shown',
-        { thread_id: cliFunnelKey(chatSessionId) },
-        chatSessionId,
-      )
-  }, [composerVisible, chatSessionId])
   const recordComposerTyped = useEvent((text: string) => {
     recordTypedInput(text)
-    if (text.trim() && (inputMode === 'default' || inputMode === 'skill'))
-      captureCliFunnel(
-        'draft',
-        'started',
-        { thread_id: cliFunnelKey(chatSessionId) },
-        chatSessionId,
-      )
   })
 
   // In the home directory (or an ancestor) the file tree is only scanned a few

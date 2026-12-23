@@ -3412,11 +3412,9 @@ export function freebuffModelLabel(model: string): string {
 }
 
 /**
- * Whether the catalog marks `model` experimental.
- *
- * Read by quota-refusal telemetry. Derived from the catalog rather than a
- * second list, so a row that stops being experimental stops saying so
- * everywhere at once.
+ * Whether the catalog marks `model` experimental. Derived from the catalog
+ * rather than a second list, so a row that stops being experimental stops
+ * saying so everywhere at once.
  */
 export function isFreebuffExperimentalModel(
   model: string | null | undefined,

@@ -1,10 +1,6 @@
 import { describe, expect, it } from 'bun:test'
 
-import {
-  claimDockExpansion,
-  dockDwellMs,
-  DOCK_COLLAPSE_METHODS,
-} from '../../ads/ad-event-hygiene'
+import { dockDwellMs } from '../../ads/ad-event-hygiene'
 import {
   CLI_DOCK_EXPERIMENT_PERCENT,
   CLI_DOCK_EXPERIMENT_SALT,
@@ -75,33 +71,9 @@ describe('cliDockArmServed', () => {
 })
 
 describe('dock expansion hygiene', () => {
-  it('fires one expansion per impUrl per session', () => {
-    const fired = new Set<string>()
-    expect(claimDockExpansion(fired, 'imp_a')).toBe(true)
-    expect(claimDockExpansion(fired, 'imp_a')).toBe(false)
-    expect(claimDockExpansion(fired, 'imp_a')).toBe(false)
-    expect(claimDockExpansion(fired, 'imp_b')).toBe(true)
-  })
-
-  it('refuses to claim an empty impUrl', () => {
-    expect(claimDockExpansion(new Set(), '')).toBe(false)
-  })
-
   it('never reports a negative dwell', () => {
     expect(dockDwellMs(1_000, 1_500)).toBe(500)
     expect(dockDwellMs(1_500, 1_000)).toBe(0)
     expect(dockDwellMs(Number.NaN, 1_000)).toBe(0)
-  })
-
-  it('names all seven collapse methods', () => {
-    expect([...DOCK_COLLAPSE_METHODS].sort()).toEqual([
-      'close',
-      'esc',
-      'gone',
-      'key',
-      'outside',
-      'rotate',
-      'send',
-    ])
   })
 })

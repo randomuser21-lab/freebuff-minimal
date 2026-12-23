@@ -1,4 +1,3 @@
-import * as analytics from '@codebuff/common/analytics'
 import {
   parseTurnReview,
   readTurnReview,
@@ -13,10 +12,9 @@ import {
   setupDbSpies,
 } from '@codebuff/common/testing/mocks/database'
 import { getInitialSessionState } from '@codebuff/common/types/session-state'
-import { getAxiomOnlyLogEvent } from '@codebuff/common/util/axiom-only-log'
 import { promptSuccess } from '@codebuff/common/util/error'
 import { userMessage } from '@codebuff/common/util/messages'
-import { afterEach, beforeEach, describe, expect, it, mock, spyOn } from 'bun:test'
+import { afterEach, beforeEach, describe, expect, it, mock } from 'bun:test'
 
 import { loopAgentSteps } from '../run-agent-step'
 import { clearAgentGeneratorCache } from '../run-programmatic-step'
@@ -133,7 +131,6 @@ describe('turn review', () => {
     reviewRequests = []
     reviewReply = JSON.stringify(REVIEW)
     dbSpies = setupDbSpies(createMockDbOperations())
-    spyOn(analytics, 'trackEvent').mockImplementation(() => {})
   })
 
   afterEach(() => {
@@ -180,7 +177,7 @@ describe('turn review', () => {
     const logged: any[] = []
     await run({ onTurnReview: (review) => reviews.push(review), logged })
     expect(reviews).toEqual([null])
-    expect(logged.find((row) => row.axiomEvent === 'turn_review')).toMatchObject({
+    expect(logged.find((row) => typeof row.outcome === 'string')).toMatchObject({
       outcome: 'unrecognized',
       action_count: 0,
     })
@@ -190,15 +187,14 @@ describe('turn review', () => {
     const handle = 'fbm1.AAEAAUabc'
     const logged: any[] = []
     await run({ onTurnReview: () => {}, model: handle, resolvedModel: 'fbc/deepseek-flash', logged })
-    const row = logged.find((entry) => entry.axiomEvent === 'turn_review')
+    const row = logged.find((entry) => typeof entry.outcome === 'string')
     expect(row).toMatchObject({ model: handle, resolved_model: 'fbc/deepseek-flash', verdict: 'needs_changes' })
-    // The allowlist ships it to Axiom.
-    expect(getAxiomOnlyLogEvent(row)?.data).toMatchObject({ resolved_model: 'fbc/deepseek-flash' })
+    expect(row).toMatchObject({ resolved_model: 'fbc/deepseek-flash' })
 
     // A handle is reissued every session: never logged as the resolved model.
     const misused: any[] = []
     await run({ onTurnReview: () => {}, model: handle, resolvedModel: handle, logged: misused })
-    expect(misused.find((entry) => entry.axiomEvent === 'turn_review')).not.toHaveProperty('resolved_model')
+    expect(misused.find((entry) => typeof entry.outcome === 'string')).not.toHaveProperty('resolved_model')
   })
 
   it("logs a review with nothing to suggest as empty, and reports null", async () => {
@@ -207,7 +203,7 @@ describe('turn review', () => {
     const logged: any[] = []
     await run({ onTurnReview: (review) => reviews.push(review), logged })
     expect(reviews).toEqual([null])
-    expect(logged.find((row) => row.axiomEvent === 'turn_review')).toMatchObject({ outcome: 'empty' })
+    expect(logged.find((row) => typeof row.outcome === 'string')).toMatchObject({ outcome: 'empty' })
   })
 })
 

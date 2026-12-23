@@ -1,4 +1,3 @@
-import * as analytics from '@codebuff/common/analytics'
 import { TEST_USER_ID } from '@codebuff/common/old-constants'
 import { TEST_AGENT_RUNTIME_IMPL } from '@codebuff/common/testing/impl/agent-runtime'
 import {
@@ -7,7 +6,7 @@ import {
 } from '@codebuff/common/testing/mocks/database'
 import { getInitialSessionState } from '@codebuff/common/types/session-state'
 import { promptSuccess } from '@codebuff/common/util/error'
-import { afterEach, describe, expect, spyOn, test } from 'bun:test'
+import { afterEach, describe, expect, test } from 'bun:test'
 
 import { loopAgentSteps } from '../../run-agent-step'
 
@@ -114,16 +113,12 @@ const runStepToPopulation = async (fileContext: ProjectFileContext) => {
 
 describe('agent state toolDefinitions serialization', () => {
   let dbSpies: DbSpies
-  let analyticsSpy: ReturnType<typeof spyOn>
-
   afterEach(() => {
     dbSpies.restore()
-    analyticsSpy.mockRestore()
   })
 
   test('stores_declared_json_schema_without_zod_internals', async () => {
     dbSpies = setupDbSpies(createMockDbOperations())
-    analyticsSpy = spyOn(analytics, 'trackEvent').mockImplementation(() => {})
     const declaredSchema = {
       type: 'object',
       properties: { path: { type: 'string', description: 'The file path' } },
