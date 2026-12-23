@@ -607,6 +607,8 @@ export const useSuggestionEngine = ({
   )
   const fileRefreshIdRef = useRef(0)
   const lastRefreshAtRef = useRef(0)
+  const fileTreeRef = useRef(fileTree)
+  fileTreeRef.current = fileTree
   // Derive the flattened file list from the tree instead of keeping a second
   // full copy in state + re-flattening it in an effect on every change. A
   // refresh from disk replaces the derived list until the tree prop changes.
@@ -660,9 +662,9 @@ export const useSuggestionEngine = ({
     if (Date.now() - lastRefreshAtRef.current < FILE_TREE_REFRESH_INTERVAL_MS) {
       return
     }
-    lastRefreshAtRef.current = Date.now()
-
     const requestId = ++fileRefreshIdRef.current
+    const previousRefreshAt = lastRefreshAtRef.current
+    lastRefreshAtRef.current = Date.now()
     let cancelled = false
 
     const refreshFilePaths = async () => {
@@ -678,10 +680,12 @@ export const useSuggestionEngine = ({
         }
 
         setRefreshedFilePaths({
-          tree: fileTree,
+          tree: fileTreeRef.current,
           paths: flattenFileTree(freshTree),
         })
       } catch (error) {
+        // A failed scan should not suppress retries for the next 5 s.
+        lastRefreshAtRef.current = previousRefreshAt
         logger.debug({ error }, 'Failed to refresh file suggestions from disk')
       }
     }

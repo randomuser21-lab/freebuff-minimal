@@ -304,6 +304,5 @@ export function useServedDisplayImpression(
   useEffect(() => {
     if (sponsor) recordServedDisplayImpression(sponsor)
     // One call per impression token; the helper dedupes across remounts.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [impUrl])
 }

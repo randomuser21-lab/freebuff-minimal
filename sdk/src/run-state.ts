@@ -1171,9 +1171,9 @@ function cloneRunStateForMessageEdit(runState: RunState): RunState {
   }
   let mainAgentState: typeof sessionState.mainAgentState
   try {
-    mainAgentState = JSON.parse(
-      JSON.stringify(sessionState.mainAgentState),
-    ) as typeof sessionState.mainAgentState
+    // structuredClone keeps undefined keys and non-JSON values (Date, Map, Set)
+    // that a JSON round-trip would silently drop or coerce.
+    mainAgentState = structuredClone(sessionState.mainAgentState)
   } catch {
     mainAgentState = cloneDeep(sessionState.mainAgentState)
   }

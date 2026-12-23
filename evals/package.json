@@ -17,6 +17,7 @@
     "@codebuff/sdk": "workspace:*",
     "async": "^3.2.6",
     "diff": "^8.0.2",
+    "freestyle": "^0.2.26",
     "p-limit": "^6.2.0",
     "pino": "^9.6.0",
     "zod": "^4.2.1"

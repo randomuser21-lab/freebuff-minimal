@@ -2,7 +2,7 @@ import { mkdirSync } from 'fs'
 import path, { dirname } from 'path'
 
 import { IS_CI, IS_TEST } from '@codebuff/common/env'
-import { pino } from 'pino'
+import pino from 'pino'
 
 let logPath: string | undefined = undefined
 let pinoLogger: any = undefined

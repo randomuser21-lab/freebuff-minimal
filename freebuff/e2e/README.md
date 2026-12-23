@@ -133,22 +133,20 @@ FREEBUFF_BINARY=/path/to/freebuff bun test freebuff/e2e/tests/
 ## Adding New Tests
 
 1. Create a new file in `freebuff/e2e/tests/` with the naming convention `<feature>.e2e.test.ts`
-2. Add an `e2e - <name>` step to the `build-and-e2e-freebuff` job in
-   `.github/workflows/freebuff-e2e.yml`, with the same `if:` as its siblings so it
-   still runs when another suite fails. Keep it off the network: that job has no
-   credentials, so anything that needs a real backend belongs in `prod-smoke.yml`.
+2. Add an `e2e - <name>` step to the e2e job in CI (not shipped in this
+   minimal fork), with the same `if:` as its siblings so it still runs when
+   another suite fails. Keep it off the network: that job has no credentials,
+   so anything that needs a real backend belongs in a separate smoke lane.
 
 ## CI Workflow
 
-The `.github/workflows/freebuff-e2e.yml` workflow:
+This minimal fork does not ship a dedicated e2e workflow. The suites can be
+run locally against a built binary (see the commands above), or wired into an
+external CI lane that:
 
 1. **Builds** the Freebuff binary once (linux-x64) and smoke-boots it
 2. **Runs each suite as its own step** in that same job, against that binary
 3. **Uploads tmux session logs** on failure for debugging
-
-Triggers: pull requests to `main`, `great-db-merge-v2`, `great-db-merge-v3`, or
-`agentic-ads-revamp`; pushes to `main`; manual `workflow_dispatch`; and
-`workflow_call` from `freebuff-release.yml` before each release.
 
 ## Utilities Reference
 

@@ -324,7 +324,6 @@ export const SponsoredAccountPrompt: React.FC<{
   )
   const shownLinks = useMemo(
     () => fields.map((credential) => shownSponsoredLink(credential.getUrl)),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     [ask],
   )
 

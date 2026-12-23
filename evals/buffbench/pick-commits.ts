@@ -408,7 +408,6 @@ async function screenCommitsWithGpt5(
         userId: undefined,
         sendAction: () => {},
         logger: console,
-        trackEvent: () => {},
         apiKey: 'unused-api-key',
         runId: 'unused-run-id',
         signal: new AbortController().signal,
