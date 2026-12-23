@@ -87,8 +87,6 @@ function runBinaryResult(args: string[]) {
       NEXT_PUBLIC_CODEBUFF_APP_URL: 'http://127.0.0.1:9',
       NEXT_PUBLIC_FREEBUFF_APP_URL: 'http://127.0.0.1:9',
       NEXT_PUBLIC_SUPPORT_EMAIL: 'test@example.com',
-      NEXT_PUBLIC_POSTHOG_API_KEY: 'test',
-      NEXT_PUBLIC_POSTHOG_HOST_URL: 'http://127.0.0.1:9',
       NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: 'test',
       NEXT_PUBLIC_STRIPE_CUSTOMER_PORTAL: 'http://127.0.0.1:9',
       NEXT_PUBLIC_WEB_PORT: '3000',

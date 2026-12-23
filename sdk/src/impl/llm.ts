@@ -1,10 +1,6 @@
 import { models, PROFIT_MARGIN } from '@codebuff/common/old-constants'
 import { buildArray } from '@codebuff/common/util/array'
 import { withoutGravityEndUserMetadata } from '@codebuff/common/types/gravity-index'
-import {
-  STREAM_RECOVERY_EVENT,
-  TOOL_CALL_REPAIR_EVENT,
-} from '@codebuff/common/util/axiom-only-log'
 import { normalizeProviderRequestBodyForCacheDebug } from '@codebuff/common/util/cache-debug'
 import {
   parseToolJson,
@@ -380,7 +376,6 @@ export async function* promptAiSdkStream(
       if (NoSuchToolError.isInstance(error) && alias && alias in tools) {
         logger.info(
           {
-            axiomEvent: TOOL_CALL_REPAIR_EVENT,
             metric: 'tool_renamed',
             toolName,
             alias,
@@ -398,7 +393,6 @@ export async function* promptAiSdkStream(
         if (repaired?.repair) {
           logger.info(
             {
-              axiomEvent: TOOL_CALL_REPAIR_EVENT,
               metric: 'arguments_repaired',
               toolName,
               repair: repaired.repair,
@@ -517,11 +511,8 @@ export async function* promptAiSdkStream(
     if (!idleTimeoutRetried && !receivedModelOutput) return true
     if (receivedModelOutput) return false
     // Why this one fails instead: it was the repeat, and nothing arrived.
-    // STREAM_RECOVERY_EVENT, so a host that forwards only allowlisted events
-    // (the hosted Cloud worker's cloudSdkLogger) still ships it.
     logger.warn(
       {
-        axiomEvent: STREAM_RECOVERY_EVENT,
         metric: 'stream_silent_timeout_failed',
         model: params.model,
         userInputId: params.userInputId,
@@ -546,7 +537,6 @@ export async function* promptAiSdkStream(
     if (!recovery) return classify(recoveryParams)
     logger.warn(
       {
-        axiomEvent: STREAM_RECOVERY_EVENT,
         metric: 'stream_silent_timeout_continued',
         model: params.model,
         userInputId: params.userInputId,
@@ -795,7 +785,6 @@ export async function* promptAiSdkStream(
     ])
     logger.warn(
       {
-        axiomEvent: STREAM_RECOVERY_EVENT,
         metric: 'stream_silent_timeout_retry',
         model: params.model,
         userInputId: params.userInputId,
@@ -836,15 +825,8 @@ export async function* promptAiSdkStream(
     // the model continues rather than the turn silently stopping.
     logger.warn(
       {
-        // axiomEvent bypasses the CLI's default redaction of non-error log
-        // payloads (see common/src/util/axiom-only-log.ts) — without it,
-        // `source`/`model`/etc. below would ship to Axiom as a
-        // {kind, keyCount, keys} shape summary instead of real values,
-        // since only error/fatal-level CLI logs ship raw data otherwise.
-        // Queryable via scripts/logs/stream-interruptions.ts — one event per
-        // detection. Outcomes (rescued/gave_up) are emitted by the agent
-        // loop, which knows the consecutive streak.
-        axiomEvent: STREAM_RECOVERY_EVENT,
+        // One log row per detection. Outcomes (rescued/gave_up) are emitted
+        // by the agent loop, which knows the consecutive streak.
         metric: 'stream_recovery_detected',
         source: recovery.source,
         model: params.model,

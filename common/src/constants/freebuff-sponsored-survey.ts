@@ -23,7 +23,6 @@ import { AD_RESET_TIMEZONE } from './freebuff-ads'
 
 import {
   PROFILE_SURVEY_FAST_ANSWER_MS,
-  PROFILE_SURVEY_SURFACES,
   profileSurveyQuestion,
 } from './freebuff-profile-survey'
 
@@ -727,50 +726,3 @@ export const sponsoredSurveyCampaignInputSchema = z.strictObject({
 export type SponsoredSurveyCampaignInput = z.infer<
   typeof sponsoredSurveyCampaignInputSchema
 >
-
-// ---- zod: survey event log ----------------------------------------------
-
-/** `profile` stays valid (the table's CHECK allows it) but no client sends
- *  it: profile-survey engagement is `profile_survey_event` (#6278), and
- *  `survey_event` carries the sponsored card only. */
-export const SURVEY_EVENT_KINDS = ['profile', 'sponsored'] as const
-export type SurveyEventKind = (typeof SURVEY_EVENT_KINDS)[number]
-
-export const SURVEY_EVENT_TYPES = [
-  'card_rendered',
-  'question_viewed',
-  'answered',
-  'dismissed',
-  'abandoned',
-] as const
-export type SurveyEventType = (typeof SURVEY_EVENT_TYPES)[number]
-
-export const SURVEY_EVENT_BATCH_MAX = 20
-/** An hour. Longer dwell is a tab left open, not reading. */
-export const SURVEY_EVENT_DWELL_MS_MAX = 60 * 60 * 1000
-
-export const surveyEventSchema = z.strictObject({
-  surveyKind: z.enum(SURVEY_EVENT_KINDS),
-  /** Profile: the version as a string ("2"). Sponsored: the campaign id. */
-  surveyRef: z.string().min(1).max(64),
-  eventType: z.enum(SURVEY_EVENT_TYPES),
-  questionId: z.string().min(1).max(64).optional(),
-  questionIndex: z
-    .number()
-    .int()
-    .min(0)
-    .max(SPONSORED_SURVEY_MAX_QUESTIONS - 1)
-    .optional(),
-  dwellMs: z.number().int().min(0).max(SURVEY_EVENT_DWELL_MS_MAX).optional(),
-  surface: z.enum(PROFILE_SURVEY_SURFACES).optional(),
-  /** Client clock, ISO 8601. Stored for ordering within a session only;
-   *  `created_at` (server) is the authority. */
-  clientTs: z.iso.datetime({ offset: true }).optional(),
-})
-export type SurveyEventInput = z.infer<typeof surveyEventSchema>
-
-/** POST body of the event endpoint. */
-export const surveyEventBatchSchema = z.strictObject({
-  events: z.array(surveyEventSchema).min(1).max(SURVEY_EVENT_BATCH_MAX),
-})
-export type SurveyEventBatch = z.infer<typeof surveyEventBatchSchema>

@@ -1,5 +1,4 @@
 import { freebuffChatNeedsAdmission } from '../state/freebuff-chat-store'
-import { AnalyticsEvent } from '@codebuff/common/constants/analytics-events'
 import { runTerminalCommand } from '@codebuff/sdk'
 
 
@@ -13,8 +12,6 @@ import { isSlashCommand, parseCommandInput } from './router-utils'
 import { noteUserTurnForAdClickReturn } from '../ads/click-return'
 import { noteAdUserSend } from '../ads/ad-signals'
 import { useChatStore } from '../state/chat-store'
-import { useFreebuffSessionStore } from '../state/freebuff-session-store'
-import { trackEvent } from '../utils/analytics'
 import { recentKills } from '../utils/background-wake'
 import {
   buildBashHistoryMessages,
@@ -48,7 +45,6 @@ export function runBashCommand(command: string) {
   const ghost = streamingAgents.size > 0 || isChainInProgress
   const id = crypto.randomUUID()
   const commandCwd = process.cwd()
-  const startTime = Date.now()
 
   if (ghost) {
     // Ghost mode: add to pending messages
@@ -88,20 +84,6 @@ export function runBashCommand(command: string) {
       const stdout = 'stdout' in value ? value.stdout || '' : ''
       const stderr = 'stderr' in value ? value.stderr || '' : ''
       const exitCode = 'exitCode' in value ? (value.exitCode ?? 0) : 0
-
-      // Track terminal command completion
-      const durationMs = Date.now() - startTime
-      trackEvent(AnalyticsEvent.TERMINAL_COMMAND_COMPLETED, {
-        command: command.split(' ')[0], // Just the command name, not args
-        exitCode,
-        success: exitCode === 0,
-        ghost,
-        durationMs,
-        hasStdout: stdout.length > 0,
-        hasStderr: stderr.length > 0,
-        stdoutLength: stdout.length,
-        stderrLength: stderr.length,
-      })
 
       if (ghost) {
         updatePendingBashMessage(id, {
@@ -152,21 +134,6 @@ export function runBashCommand(command: string) {
     .catch((error) => {
       const errorMessage =
         error instanceof Error ? error.message : String(error)
-
-      // Track terminal command completion with error
-      const durationMs = Date.now() - startTime
-      trackEvent(AnalyticsEvent.TERMINAL_COMMAND_COMPLETED, {
-        command: command.split(' ')[0], // Just the command name, not args
-        exitCode: 1,
-        success: false,
-        ghost,
-        durationMs,
-        hasStdout: false,
-        hasStderr: true,
-        stdoutLength: 0,
-        stderrLength: errorMessage.length,
-        isException: true,
-      })
 
       if (ghost) {
         updatePendingBashMessage(id, {
@@ -273,7 +240,6 @@ export async function routeUserPrompt(
   const inputMode = useChatStore.getState().inputMode
   const setInputMode = useChatStore.getState().setInputMode
   const pendingAttachments = useChatStore.getState().pendingAttachments
-  const pendingImages = pendingAttachments.filter((a) => a.kind === 'image')
 
   const trimmed = inputValue.trim()
   // Allow empty messages if there are pending attachments (images or text).
@@ -285,25 +251,6 @@ export async function routeUserPrompt(
   noteUserTurnForAdClickReturn()
   // COD-757: `attn.sinceSend` and the engagement records' send flags.
   noteAdUserSend()
-
-  // DAU signal: one un-sampled event per user-submitted prompt. The CLI's
-  // distinct id resolves to the canonical codebuff user id (anonymous id is
-  // aliased to the real user id on login), matching the web and chat surfaces
-  // so combined DAU is a single unique-users query.
-  const freebuffSession = useFreebuffSessionStore.getState().session
-  trackEvent(AnalyticsEvent.MESSAGE_SENT, {
-    surface: 'cli',
-    accessTier:
-      freebuffSession && 'accessTier' in freebuffSession
-        ? freebuffSession.accessTier
-        : 'unknown',
-    mode: agentMode,
-    inputMode,
-    inputLength: trimmed.length,
-    isSlashCommand: isSlashCommand(trimmed),
-    isBashCommand: trimmed.startsWith('!'),
-    hasImages: pendingImages.length > 0,
-  })
 
   // Handle bash mode commands
   if (inputMode === 'bash') {
@@ -364,17 +311,6 @@ export async function routeUserPrompt(
   if (parsedCommand) {
     const commandDef = findCommand(parsedCommand.command)
     if (commandDef) {
-      const argsLength = parsedCommand.args.length
-      const analyticsPayload = {
-        command: commandDef.name,
-        hasArgs: argsLength > 0,
-        argsLength,
-        agentMode,
-        ...(parsedCommand.implicitCommand ? { implicitCommand: true } : {}),
-      }
-
-      trackEvent(AnalyticsEvent.SLASH_COMMAND_USED, analyticsPayload)
-
       // The command handler (via defineCommand/defineCommandWithArgs factories)
       // is responsible for validating and handling args
       return await commandDef.handler(params, parsedCommand.args)
@@ -440,14 +376,6 @@ export async function routeUserPrompt(
 
   // Unknown slash command - show error
   if (isSlashCommand(trimmed)) {
-    // Track invalid/unknown command (only log command name, not full input for privacy)
-    const attemptedCmd = trimmed.slice(1).split(/\s+/)[0]?.toLowerCase() || ''
-    trackEvent(AnalyticsEvent.INVALID_COMMAND, {
-      attemptedCommand: attemptedCmd,
-      inputLength: trimmed.length,
-      agentMode,
-    })
-
     setMessages((prev) => [
       ...prev,
       getUserMessage(trimmed),

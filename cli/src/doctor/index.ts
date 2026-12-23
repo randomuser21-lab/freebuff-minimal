@@ -6,9 +6,9 @@ export function isDoctorInvocation(argv: string[]) {
 }
 
 /**
- * Runs before the app initialises anything (sign-in, analytics, the renderer), so it still works
- * when those are what is broken. Prints a redacted report; returns the exit code (1 when a check
- * found a problem).
+ * Runs before the app initialises anything (sign-in, the renderer), so it still works when those
+ * are what is broken. Prints a redacted report; returns the exit code (1 when a check found a
+ * problem).
  */
 export async function runDoctorCommand(input: {
   argv: string[]

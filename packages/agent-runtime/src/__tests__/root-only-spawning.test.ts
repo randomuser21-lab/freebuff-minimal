@@ -8,7 +8,6 @@
  * `handleSteps` ran. Each refused route is also run without the option, where
  * it must still nest: SDK and CLI callers depend on that.
  */
-import * as analytics from '@codebuff/common/analytics'
 import { TEST_USER_ID } from '@codebuff/common/old-constants'
 import { TEST_AGENT_RUNTIME_IMPL } from '@codebuff/common/testing/impl/agent-runtime'
 import {
@@ -26,7 +25,6 @@ import {
   expect,
   it,
   mock,
-  spyOn,
 } from 'bun:test'
 
 import { createToolCallChunk, mockFileContext } from './test-utils'
@@ -89,7 +87,6 @@ describe('rootOnlySpawning', () => {
     leafRuns = 0
     agentRuntimeImpl = { ...TEST_AGENT_RUNTIME_IMPL, sendAction: () => {} }
     dbSpies = setupDbSpies(createMockDbOperations())
-    spyOn(analytics, 'trackEvent').mockImplementation(() => {})
     clearAgentGeneratorCache(agentRuntimeImpl)
     baseParams = {
       ...agentRuntimeImpl,

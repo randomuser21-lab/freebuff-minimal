@@ -511,7 +511,7 @@ const handleStreamError = (state: EventHandlerState, event: PrintModeError) => {
 // nested-update counter before throwing, so dropping one render notification is
 // harmless: the next update renders the latest state. A missed repaint is
 // always better than killing the run, so a failing UI update is logged (with
-// its stack, to Axiom) and the run continues.
+// its stack) and the run continues.
 
 const MAX_UI_HANDLER_FAILURE_LOGS_PER_RUN = 3
 const uiHandlerFailures = new WeakMap<EventHandlerState, number>()

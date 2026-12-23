@@ -3,14 +3,10 @@ import { createTestRenderer } from '@opentui/core/testing'
 import { createRoot, flushSync } from '@opentui/react'
 import React from 'react'
 
-import { AnalyticsEvent } from '@codebuff/common/constants/analytics-events'
-
 import { fetchDockArm, useDockPanel, type DockPanelState } from '../use-dock-panel'
 
 import type { CliDockArm } from '@codebuff/common/util/ad-experiment'
 import type { AdResponse } from '../use-gravity-ad'
-
-type TrackedEvent = [AnalyticsEvent, Record<string, unknown>]
 
 const makeAd = (impUrl: string): AdResponse => ({
   adText: 'App data and vector search, together.',
@@ -35,12 +31,10 @@ async function mountHook(options: {
   canExpand?: boolean
 }): Promise<{
   api: () => DockPanelState
-  events: TrackedEvent[]
   setAd: (ad: AdResponse | null) => Promise<void>
   act: (fn: (api: DockPanelState) => void) => Promise<void>
   unmount: () => void
 }> {
-  const events: TrackedEvent[] = []
   let latest: DockPanelState | null = null
   let setAdExternal: ((ad: AdResponse | null) => void) | null = null
   let clock = 1_000
@@ -61,7 +55,6 @@ async function mountHook(options: {
       canExpand: options.canExpand ?? true,
       fetchArm: async () => options.arm ?? 'expandable',
       now: () => (clock += 500),
-      track: (event, properties) => events.push([event, properties]),
     })
     return <box />
   }
@@ -83,7 +76,6 @@ async function mountHook(options: {
 
   return {
     api: () => latest!,
-    events,
     setAd: async (ad) => {
       flushSync(() => setAdExternal!(ad))
       await settle()
@@ -110,125 +102,45 @@ describe('useDockPanel', () => {
 
   test('the control arm can never open, whatever is pressed', async () => {
     const h = await mountHook({ arm: 'control' })
-    await h.act((api) => api.toggle('key'))
+    await h.act((api) => api.toggle())
     expect(h.api().expandable).toBe(false)
     expect(h.api().expanded).toBe(false)
     h.unmount()
   })
 
-  test('fires one dock_expanded per impUrl per session, never an impression', async () => {
+  test('toggles and collapses the panel', async () => {
     const h = await mountHook({})
-    await h.act((api) => api.toggle('click'))
-    await h.act((api) => api.collapse('esc'))
-    await h.act((api) => api.toggle('key'))
-
-    const expanded = h.events.filter(
-      ([event]) => event === AnalyticsEvent.ADS_DOCK_EXPANDED,
-    )
-    expect(expanded).toHaveLength(1)
-    expect(expanded[0]![1].method).toBe('click')
-    expect(expanded[0]![1].imp_url).toBe('imp-1')
-
-    // Nothing here may ever look like a view or a click.
-    expect(
-      h.events.some(
-        ([event]) =>
-          event === AnalyticsEvent.ADS_IMPRESSION_RECORDED ||
-          event === AnalyticsEvent.ADS_CLICKED,
-      ),
-    ).toBe(false)
+    await h.act((api) => api.toggle())
+    expect(h.api().expanded).toBe(true)
+    await h.act((api) => api.collapse())
+    expect(h.api().expanded).toBe(false)
     h.unmount()
   })
 
-  test('a new impUrl re-arms the expansion event', async () => {
+  test('a rotation under an open panel collapses it', async () => {
     const h = await mountHook({})
-    await h.act((api) => api.toggle('click'))
-    await h.setAd(makeAd('imp-2'))
-    await h.act((api) => api.toggle('click'))
-
-    expect(
-      h.events.filter(([e]) => e === AnalyticsEvent.ADS_DOCK_EXPANDED),
-    ).toHaveLength(2)
-    h.unmount()
-  })
-
-  test('reports the right method and a dwell for every collapse route', async () => {
-    const methods = ['esc', 'close', 'outside', 'send'] as const
-    for (const method of methods) {
-      const h = await mountHook({})
-      await h.act((api) => api.toggle('click'))
-      await h.act((api) => api.collapse(method))
-      const collapsed = h.events.filter(
-        ([e]) => e === AnalyticsEvent.ADS_DOCK_COLLAPSED,
-      )
-      expect(collapsed).toHaveLength(1)
-      expect(collapsed[0]![1].method).toBe(method)
-      expect(collapsed[0]![1].dwell_ms as number).toBeGreaterThan(0)
-      h.unmount()
-    }
-  })
-
-  test('the chord toggling shut reports method key', async () => {
-    const h = await mountHook({})
-    await h.act((api) => api.toggle('key'))
-    await h.act((api) => api.toggle('key'))
-    const collapsed = h.events.filter(
-      ([e]) => e === AnalyticsEvent.ADS_DOCK_COLLAPSED,
-    )
-    expect(collapsed).toHaveLength(1)
-    expect(collapsed[0]![1].method).toBe('key')
-    h.unmount()
-  })
-
-  test('a rotation under an open panel collapses it as rotate', async () => {
-    const h = await mountHook({})
-    await h.act((api) => api.toggle('click'))
+    await h.act((api) => api.toggle())
     expect(h.api().expanded).toBe(true)
 
     await h.setAd(makeAd('imp-next'))
     expect(h.api().expanded).toBe(false)
-    const collapsed = h.events.filter(
-      ([e]) => e === AnalyticsEvent.ADS_DOCK_COLLAPSED,
-    )
-    expect(collapsed).toHaveLength(1)
-    expect(collapsed[0]![1].method).toBe('rotate')
     h.unmount()
   })
 
-  test('the ad going away collapses it as gone', async () => {
+  test('the ad going away collapses it', async () => {
     const h = await mountHook({})
-    await h.act((api) => api.toggle('click'))
+    await h.act((api) => api.toggle())
     await h.setAd(null)
-    const collapsed = h.events.filter(
-      ([e]) => e === AnalyticsEvent.ADS_DOCK_COLLAPSED,
-    )
-    expect(collapsed).toHaveLength(1)
-    expect(collapsed[0]![1].method).toBe('gone')
+    expect(h.api().expanded).toBe(false)
     h.unmount()
   })
 
-  test('collapsing an already-closed panel reports nothing', async () => {
+  test('a click yields its origin and dwell', async () => {
     const h = await mountHook({})
-    await h.act((api) => api.collapse('esc'))
-    await h.act((api) => api.collapse('send'))
-    expect(
-      h.events.filter(([e]) => e === AnalyticsEvent.ADS_DOCK_COLLAPSED),
-    ).toHaveLength(0)
-    h.unmount()
-  })
-
-  test('a click yields its origin and dwell, and emits NO event of its own', async () => {
-    // The whole point of `clickContext`: these fields ride the click
-    // acknowledgement so the canonical server-side `ads.clicked` carries them.
-    // A second client-side click event here would double-count every dock
-    // click, and would carry the metadata only when the ack happened to work.
-    const h = await mountHook({})
-    await h.act((api) => api.toggle('click'))
+    await h.act((api) => api.toggle())
 
     const panel = h.api().clickContext('panel')
     expect(panel.from).toBe('panel')
-    // The injected clock advances 500 ms per read, so this dwell is over the
-    // 300 ms threshold and must NOT be flagged.
     expect(panel.dwellMs).toBeGreaterThan(300)
     expect(panel.accidental).toBe(false)
 
@@ -236,53 +148,13 @@ describe('useDockPanel', () => {
     expect(dock.from).toBe('dock')
     expect(dock.dwellMs).toBe(0)
     expect(dock.accidental).toBe(false)
-
-    expect(
-      h.events.filter(([e]) => e === AnalyticsEvent.ADS_CLICKED),
-    ).toHaveLength(0)
     h.unmount()
   })
 
   test('refuses to open when the panel would not fit', async () => {
-    // Otherwise the hook parks in an open state that renders nothing: the
-    // dock looks broken, the chord hint disappears, and Escape is needed to
-    // clear something the user never saw.
     const h = await mountHook({ canExpand: false })
-    await h.act((api) => api.toggle('click'))
+    await h.act((api) => api.toggle())
     expect(h.api().expanded).toBe(false)
-    expect(
-      h.events.filter(([e]) => e === AnalyticsEvent.ADS_DOCK_EXPANDED),
-    ).toHaveLength(0)
-    h.unmount()
-  })
-
-  test('rotation collapse reports the OUTGOING ad, not the incoming one', async () => {
-    const h = await mountHook({})
-    await h.act((api) => api.toggle('click'))
-    await h.setAd(makeAd('imp-next'))
-
-    const collapsed = h.events.filter(
-      ([e]) => e === AnalyticsEvent.ADS_DOCK_COLLAPSED,
-    )
-    expect(collapsed).toHaveLength(1)
-    // The dwell belongs to imp-1; attributing it to imp-next would credit the
-    // incoming ad with attention it never received.
-    expect(collapsed[0]![1].imp_url).toBe('imp-1')
-    h.unmount()
-  })
-
-  test('the ad going away still reports the ad that was open', async () => {
-    const h = await mountHook({})
-    await h.act((api) => api.toggle('click'))
-    await h.setAd(null)
-
-    const collapsed = h.events.filter(
-      ([e]) => e === AnalyticsEvent.ADS_DOCK_COLLAPSED,
-    )
-    expect(collapsed).toHaveLength(1)
-    // Was `undefined` before the snapshot: `adRef` had already been cleared.
-    expect(collapsed[0]![1].imp_url).toBe('imp-1')
-    expect(collapsed[0]![1].placement_id).toBe('Single-Ad-Unit-1')
     h.unmount()
   })
 })

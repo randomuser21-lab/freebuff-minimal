@@ -66,7 +66,6 @@ async function toolCallsFor(name: string, args: string) {
     userInputId: 'input-1',
     sendAction: async () => undefined,
     logger,
-    trackEvent: async () => undefined,
     signal: new AbortController().signal,
   } as unknown as Parameters<typeof promptAiSdkStream>[0])
 

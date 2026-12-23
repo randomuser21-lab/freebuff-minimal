@@ -20,7 +20,6 @@ import type { Message } from '@codebuff/common/types/messages/codebuff-message'
 export const EMPTY_FINAL_REPLY_TAG = 'EMPTY_FINAL_REPLY'
 export const EMPTY_FINAL_REPLY_MESSAGE =
   'Your last response had no text for the user. Give your final answer now: what you found or did, and anything still open. Call a tool only if the work is unfinished.'
-export const EMPTY_FINAL_REPLY_EVENT = 'agent.empty_final_reply_nudge'
 
 /** Called when a step is about to end the turn. `history` already holds this
  *  step's messages. */

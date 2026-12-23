@@ -232,7 +232,6 @@ describe('compactHistoryNow', () => {
 
     expect(logs).toHaveLength(1)
     const [event] = logs
-    expect(event.axiomEvent).toBe('context_compaction_completed')
     expect(event.agent_run_id).toBe('run-1')
     expect(event.trigger_reason).toBe('cache_expiry')
     // Field names the context-pruner already emits, so the two can be queried
@@ -252,9 +251,7 @@ describe('compactHistoryNow', () => {
     ]) {
       expect(event).toHaveProperty(key)
     }
-    expect(Object.keys(event).filter((k) => /[A-Z]/.test(k))).toEqual([
-      'axiomEvent',
-    ])
+    expect(Object.keys(event).filter((k) => /[A-Z]/.test(k))).toEqual([])
   })
 
   it('reports a pass with no trigger as manual', () => {

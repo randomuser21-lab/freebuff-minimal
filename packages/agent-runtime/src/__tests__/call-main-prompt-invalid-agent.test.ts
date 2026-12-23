@@ -1,8 +1,7 @@
-import * as analytics from '@codebuff/common/analytics'
 import { TEST_USER_ID } from '@codebuff/common/old-constants'
 import { createTestAgentRuntimeParams } from '@codebuff/common/testing/fixtures/agent-runtime'
 import { getInitialSessionState } from '@codebuff/common/types/session-state'
-import { afterEach, describe, expect, it, mock, spyOn } from 'bun:test'
+import { afterEach, describe, expect, it, mock } from 'bun:test'
 
 import { callMainPrompt } from '../main-prompt'
 import { createToolCallChunk } from './test-utils'
@@ -64,7 +63,6 @@ describe('callMainPrompt with an invalid local agent template', () => {
   })
 
   it('stops after prompt-error: no model call, no tools, no further chunks', async () => {
-    spyOn(analytics, 'trackEvent').mockImplementation(() => {})
 
     const promptAiSdkStream = mock(async function* () {
       yield createToolCallChunk('write_file', {

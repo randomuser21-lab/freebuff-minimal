@@ -5,10 +5,6 @@
  */
 import { TEST_AGENT_RUNTIME_IMPL } from '@codebuff/common/testing/impl/agent-runtime'
 import { getInitialSessionState } from '@codebuff/common/types/session-state'
-import {
-  getAxiomOnlyLogEvent,
-  TOOL_CALL_WRITE_EVENT,
-} from '@codebuff/common/util/axiom-only-log'
 import { describe, expect, it } from 'bun:test'
 
 import { mockFileContext } from './test-utils'
@@ -111,11 +107,9 @@ async function run(chunks: StreamChunk[]) {
   return {
     ran,
     toolEvents,
-    // As shipped: only the allowlisted fields survive.
-    writes: logged.flatMap((data) => {
-      const event = getAxiomOnlyLogEvent(data)
-      return event?.event === TOOL_CALL_WRITE_EVENT ? [event.data] : []
-    }),
+    writes: logged.filter(
+      (data) => typeof data.tool_name === 'string' && typeof data.arg_chars === 'number',
+    ),
   }
 }
 

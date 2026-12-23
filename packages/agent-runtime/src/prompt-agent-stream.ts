@@ -1,5 +1,4 @@
 import type { AgentTemplate } from './templates/types'
-import type { TrackEventFn } from '@codebuff/common/types/contracts/analytics'
 import type { SendActionFn } from '@codebuff/common/types/contracts/client'
 import type {
   CacheDebugUsageData,
@@ -45,7 +44,6 @@ export const getAgentStreamFromTemplate = (params: {
   onCostCalculated?: (credits: number) => Promise<void>
   promptAiSdkStream: PromptAiSdkStreamFn
   sendAction: SendActionFn
-  trackEvent: TrackEventFn
 }): ReturnType<PromptAiSdkStreamFn> => {
   const {
     agentId,
@@ -73,7 +71,6 @@ export const getAgentStreamFromTemplate = (params: {
     sendAction,
     onCostCalculated,
     promptAiSdkStream,
-    trackEvent,
   } = params
 
   if (!template) {
@@ -117,7 +114,6 @@ export const getAgentStreamFromTemplate = (params: {
 
     onCostCalculated,
     sendAction,
-    trackEvent,
   }
 
   if (!aiSdkStreamParams.providerOptions) {

@@ -1,7 +1,6 @@
 import { existsSync, mkdirSync, writeFileSync } from 'fs'
 import path from 'path'
 
-import { AnalyticsEvent } from '@codebuff/common/constants/analytics-events'
 import { KNOWLEDGE_FILE_NAMES } from '@codebuff/common/constants/knowledge'
 
 // @ts-expect-error - Bun text import attribute not supported by TypeScript
@@ -11,7 +10,6 @@ import toolsSource from '../../../common/src/templates/initial-agents-dir/types/
 // @ts-expect-error - Bun text import attribute not supported by TypeScript
 import utilTypesSource from '../../../common/src/templates/initial-agents-dir/types/util-types' with { type: 'text' }
 import { getProjectRoot } from '../project-files'
-import { trackEvent } from '../utils/analytics'
 import { getSystemMessage } from '../utils/message-history'
 
 import type { PostUserMessageFn } from '../types/contracts/send-message'
@@ -65,12 +63,6 @@ export function handleInitializationFlowLocally(): {
     writeFileSync(knowledgePath, INITIAL_KNOWLEDGE_FILE)
     messages.push(`✅ Created \`${KNOWLEDGE_FILE_NAMES[0]}\``)
 
-    // Track knowledge file creation
-    trackEvent(AnalyticsEvent.KNOWLEDGE_FILE_UPDATED, {
-      action: 'created',
-      fileName: KNOWLEDGE_FILE_NAMES[0],
-      fileSizeBytes: Buffer.byteLength(INITIAL_KNOWLEDGE_FILE, 'utf8'),
-    })
   }
 
   const agentsDir = path.join(projectRoot, '.agents')

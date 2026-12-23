@@ -2,8 +2,6 @@ import { resetTerminalTitle } from './terminal-title'
 import { stopActiveRun } from './active-run'
 import { getCliEnv } from './env'
 import { exitCliCleanly, registerExitCleanup } from './exit-cleanly'
-import { recordFatalCrashSync } from './fatal-crash-report'
-import { holdsLiveFreebuffSlot } from './freebuff-session-api'
 import { isProcessAlive } from './freebuff-session-relaunch'
 import { flushLiveChatState } from './run-state-storage'
 import { reportFatalErrorSync, writeTerminalControlSync } from './terminal-io'
@@ -151,15 +149,6 @@ function cleanup(): boolean {
 
 /** Restore the terminal, report a fatal error synchronously, and exit. */
 export function exitCliWithFatalError(label: string, error: unknown): never {
-  // Before teardown, while the store still says whether an hour is live. The
-  // next launch ships this as `cli.fatal_crash` (see fatal-crash-report.ts).
-  let heldFreebuffSession = false
-  try {
-    heldFreebuffSession = holdsLiveFreebuffSlot(
-      useFreebuffSessionStore.getState().session,
-    )
-  } catch {}
-  recordFatalCrashSync(label, error, { heldFreebuffSession })
   const resetCompletedSynchronously = cleanup() || resetTerminalState()
   if (resetCompletedSynchronously) {
     stopTerminalWatchdog()

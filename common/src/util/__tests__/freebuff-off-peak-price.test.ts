@@ -150,8 +150,8 @@ test("appends the server's reason after the hours", () => {
 })
 
 test('a runtime that cannot format a date loses the pill, never the pane', () => {
-  // The production crash, 2026-10-15/16: Axiom `desktop.renderer_error`,
-  // `boundary: "thread"`, message `Missing 月 in Asia/Shanghai date parts` —
+  // The production crash, 2026-10-15/16 (desktop renderer errors,
+  // `boundary: "thread"`, message `Missing 月 in Asia/Shanghai date parts`) —
   // `getZonedParts` (util/zoned-time.ts) throwing out of `formatResumeAt`
   // below, from inside Desktop's model-picker row map. 11 crashes in 24 h on
   // one account, each one replacing the transcript AND the composer with

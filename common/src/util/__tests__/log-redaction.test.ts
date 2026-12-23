@@ -2,7 +2,6 @@ import { APICallError } from 'ai'
 import { describe, expect, test } from 'bun:test'
 
 import { getErrorObject } from '../error'
-import { serializeLogData } from '../log-data'
 import {
   redactConvexKeysForLog,
   redactHeadersForLog,
@@ -154,38 +153,6 @@ describe('getErrorObject on an AI SDK APICallError', () => {
   })
 })
 
-describe('serializeLogData on an AI SDK APICallError', () => {
-  test('logs the request shape and redacted headers, not the prompt or keys', () => {
-    const serialized = serializeLogData({ error: providerError() })!
-    expect(serialized).not.toContain(PROMPT)
-    expect(serialized).not.toContain('sk-header')
-    expect(serialized).not.toContain('session=abc')
-    expect(serialized).not.toContain('sk-query')
-    const { error } = JSON.parse(serialized)
-    expect(error.requestBodyValues).toMatchObject({
-      model: 'byok-model',
-      messageCount: 2,
-    })
-    expect(error.responseHeaders['content-type']).toBe('application/json')
-    expect(error.message).toBe('Bad Request')
-  })
-
-  // The Axiom / Convex-ingest path used to redact fewer fields than
-  // getErrorObject's raw dump (AB827V0 finding 342, 186 residual).
-  test('redacts request headers and a URL-valued path, like getErrorObject', () => {
-    const error = Object.assign(new Error('fetch failed'), {
-      requestHeaders: { authorization: 'Bearer sk-request-header' },
-      path: 'https://freebuff.com/api/auth/cli/status?fingerprintHash=fp-secret',
-    })
-    const serialized = serializeLogData({ error })!
-    expect(serialized).not.toContain('sk-request-header')
-    expect(serialized).not.toContain('fp-secret')
-    expect(JSON.parse(serialized).error.path).toBe(
-      'https://freebuff.com/api/auth/cli/status',
-    )
-  })
-})
-
 describe('redactQueryErrorForLog', () => {
   // freebuff-web's 2026-10-19 `LinkAccountError` line: drizzle's message
   // carried the Google access token and ID token being inserted.
@@ -219,7 +186,6 @@ describe('redactQueryErrorForLog', () => {
       JSON.stringify({ ...redacted }),
       redacted.message,
       redacted.stack,
-      serializeLogData({ error: queryError() }),
       JSON.stringify(getErrorObject(queryError(), { includeRawError: true })),
     ]) {
       expect(out).not.toContain('ya29.access-secret')

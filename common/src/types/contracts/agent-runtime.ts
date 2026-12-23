@@ -1,4 +1,3 @@
-import type { TrackEventFn } from './analytics'
 import type {
   HandleStepsLogChunkFn,
   RequestFilesFn,
@@ -50,9 +49,6 @@ export type AgentRuntimeDeps = {
 
   // Mutable State
   databaseAgentCache: DatabaseAgentCache
-
-  // Analytics
-  trackEvent: TrackEventFn
 
   // Other
   logger: Logger

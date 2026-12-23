@@ -143,8 +143,8 @@ function shouldLogSaveIssue(key: string): boolean {
 
 /**
  * Logging must never break persistence: these paths run inside checkpoint
- * drains and exit flushes, where a throwing logger (e.g. analytics transport
- * not initialized) would otherwise lose the save or reject the drain.
+ * drains and exit flushes, where a throwing logger would otherwise lose the
+ * save or reject the drain.
  */
 function bestEffortLog(
   level: 'warn' | 'error',

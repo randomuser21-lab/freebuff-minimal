@@ -199,8 +199,8 @@ function getTlsCertificateError(error: Error, depth = 0): Error | null {
   return getTlsCertificateError(error.cause, depth + 1)
 }
 
-// These messages reach PostHog and Axiom, so they name the URL without its
-// query (the login poll's carries `fingerprintHash`), and a runtime message
+// These messages are logged, so they name the URL without its query (the
+// login poll's carries `fingerprintHash`), and a runtime message
 // that quotes the full URL (Bun's fetch errors do) gets the same redaction.
 function formatNetworkErrorMessage(error: Error, method: string, url: string) {
   const requestUrl = new URL(url)

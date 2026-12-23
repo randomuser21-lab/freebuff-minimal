@@ -3,7 +3,7 @@
  *
  * Every placement is OFF unless a local override turns it on. There is no
  * server flag yet: these units draw hardcoded sponsors from `sponsors.ts` and
- * nothing serves or bills them; they send analytics-only events (`telemetry.ts`).
+ * nothing serves or bills them.
  * Each surface reads its own override and
  * hands the raw value to `parseDisplayAdOverride`:
  *
@@ -40,8 +40,7 @@ export type DisplayAdSurface = 'desktop' | 'web' | 'cli'
  * Each slot's placement id per surface, following `web-desktop-placements.ts`
  * (Desktop ids, the Cloud/web mirror as `<id>:web`) and the CLI's `CLI-*`
  * ids. Every rendered unit carries its id (`data-placement-id` on
- * Desktop/web, a prop in the CLI), and every analytics event in `telemetry.ts`
- * is tagged with it.
+ * Desktop/web, a prop in the CLI).
  *
  * Registered in `PLACEMENT_SLOTS` (format `branded`) and, for the Desktop
  * three, `WEB_DESKTOP_SOURCE_PLACEMENTS`, so the billed endpoints and

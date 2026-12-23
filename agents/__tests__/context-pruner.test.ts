@@ -275,7 +275,7 @@ describe('context-pruner handleSteps', () => {
     )
   })
 
-  test('does not emit pruning telemetry when pruning is unnecessary', () => {
+  test('does not log pruning details when pruning is unnecessary', () => {
     const infoLogs: Array<{ data: unknown; message?: string }> = []
 
     runHandleSteps(
@@ -289,7 +289,7 @@ describe('context-pruner handleSteps', () => {
     expect(infoLogs).toEqual([])
   })
 
-  test('still prunes when telemetry logging throws', () => {
+  test('still prunes when info logging throws', () => {
     const results = runHandleSteps(
       [createMessage('user', 'Keep this request')],
       250_000,
@@ -627,7 +627,6 @@ describe('context-pruner handleSteps', () => {
     expect(infoLogs[0]).toEqual({
       message: 'Context pruning completed',
       data: expect.objectContaining({
-        axiomEvent: 'context_pruning.completed',
         trigger_reason: 'context_limit',
         context_token_count: 250000,
         max_context_length: 200000,
@@ -683,7 +682,7 @@ describe('context-pruner handleSteps', () => {
     expect(continuationText).toContain('Do not restart completed work')
   })
 
-  test('telemetry reports a mid-turn live prompt that exceeds the user budget', () => {
+  test('info log reports a mid-turn live prompt that exceeds the user budget', () => {
     const liveUserPrompt: Message = {
       role: 'user',
       content: [{ type: 'text', text: 'OVERSIZED LIVE REQUEST' }],

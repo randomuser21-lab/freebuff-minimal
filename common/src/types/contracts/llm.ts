@@ -1,4 +1,3 @@
-import type { TrackEventFn } from './analytics'
 import type { SendActionFn } from './client'
 import type {
   OpenRouterProviderRoutingOptions,
@@ -135,7 +134,6 @@ export type PromptAiSdkStreamFn = (
     extraCodebuffMetadata?: Record<string, string>
     sendAction: SendActionFn
     logger: Logger
-    trackEvent: TrackEventFn
     signal: AbortSignal
   } & ParamsExcluding<typeof streamText, 'model' | 'messages'>,
 ) => AsyncGenerator<StreamChunk, PromptResult<string | null>>
@@ -167,7 +165,6 @@ export type PromptAiSdkFn = (
     costMode?: string
     sendAction: SendActionFn
     logger: Logger
-    trackEvent: TrackEventFn
     n?: number
     signal: AbortSignal
   } & ParamsExcluding<typeof generateText, 'model' | 'messages'>,
@@ -203,7 +200,6 @@ export type PromptAiSdkStructuredInput<T> = {
   maxRetries?: number
   sendAction: SendActionFn
   logger: Logger
-  trackEvent: TrackEventFn
   signal: AbortSignal
 }
 export type PromptAiSdkStructuredOutput<T> = Promise<PromptResult<T>>

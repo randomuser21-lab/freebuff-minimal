@@ -1,6 +1,5 @@
 import path from 'path'
 
-import { AnalyticsEvent } from '@codebuff/common/constants/analytics-events'
 import { describe, expect, test } from 'bun:test'
 
 import {
@@ -206,67 +205,34 @@ describe('admitWindowsWatchdog', () => {
     ): (() => WindowsWatchdogInspection) =>
     () => ({ active: 0, orphaned: 0, legacyStale: 0, swept: 0, ...overrides })
 
-  test('a clean machine arms and reports nothing', () => {
-    const reports: unknown[] = []
-    expect(
-      admitWindowsWatchdog(inspection({ active: 2 }), (...args) => {
-        reports.push(args)
-      }),
-    ).toBe(true)
-    expect(reports).toEqual([])
+  test('a clean machine arms', () => {
+    expect(admitWindowsWatchdog(inspection({ active: 2 }))).toBe(true)
   })
 
-  test('leaked watchdogs are reported as outliving their parent', () => {
-    const reports: unknown[] = []
+  test('leaked watchdogs within the cap still arm', () => {
     expect(
       admitWindowsWatchdog(
         inspection({ orphaned: 2, legacyStale: 1, active: 1 }),
-        (...args) => {
-          reports.push(args)
-        },
       ),
     ).toBe(true)
-    expect(reports).toEqual([
-      [
-        AnalyticsEvent.CLI_HELPER_OUTLIVED_PARENT,
-        { kind: 'terminal_watchdog', count: 2, legacyStale: 1, active: 1 },
-      ],
-    ])
   })
 
   test('a machine at the cap gets no new watchdog', () => {
-    const reports: Array<[string, Record<string, unknown>]> = []
     expect(
       admitWindowsWatchdog(
         inspection({
           active: MAX_CONCURRENT_WINDOWS_WATCHDOGS - 1,
           orphaned: 1,
         }),
-        (event, data) => {
-          reports.push([event, data])
-        },
       ),
     ).toBe(false)
-    expect(reports.map(([event]) => event)).toEqual([
-      AnalyticsEvent.CLI_HELPER_OUTLIVED_PARENT,
-      AnalyticsEvent.CLI_HELPER_PROCESS_FLOOD,
-    ])
-    expect(reports[1]![1]).toMatchObject({
-      kind: 'terminal_watchdog',
-      scope: 'machine',
-      live: MAX_CONCURRENT_WINDOWS_WATCHDOGS,
-      skipped: true,
-    })
   })
 
   test('an inspection that throws never blocks arming', () => {
     expect(
-      admitWindowsWatchdog(
-        () => {
-          throw new Error('boom')
-        },
-        () => {},
-      ),
+      admitWindowsWatchdog(() => {
+        throw new Error('boom')
+      }),
     ).toBe(true)
   })
 })

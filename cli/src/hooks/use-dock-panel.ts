@@ -1,16 +1,13 @@
 /**
  * The sponsor dock's expandable detail panel (COD-457).
  *
- * Owns three things the dock renderer deliberately does not: the sticky
- * experiment arm fetched once per CLI session, the open/closed state with its
- * seven collapse methods, and the telemetry — which is telemetry and ONLY
- * telemetry. Expanding fires no impression and no click, and nothing here may
- * ever be settled against.
+ * Owns the things the dock renderer deliberately does not: the sticky
+ * experiment arm fetched once per CLI session, the open/closed state, and the
+ * click metadata. Expanding fires no impression and no click, and nothing here
+ * may ever be settled against.
  */
 import { WEBSITE_URL } from '@codebuff/sdk'
-import { AnalyticsEvent } from '@codebuff/common/constants/analytics-events'
 import {
-  claimDockExpansion,
   dockDwellMs,
   DOCK_ACCIDENTAL_CLICK_MS,
 } from '@codebuff/common/ads/ad-event-hygiene'
@@ -19,13 +16,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { setAdExpiryPolicy } from '../ads/ad-expiry-clock'
 import { getAuthToken } from '../utils/auth'
 import { logger } from '../utils/logger'
-import { trackEvent } from '../utils/analytics'
 
-import type {
-  DockClickOrigin,
-  DockCollapseMethod,
-  DockExpandMethod,
-} from '@codebuff/common/ads/ad-event-hygiene'
+import type { DockClickOrigin } from '@codebuff/common/ads/ad-event-hygiene'
 import type { CliDockArm } from '@codebuff/common/util/ad-experiment'
 import type { AdResponse } from './use-gravity-ad'
 
@@ -204,8 +196,8 @@ export type DockPanelState = {
   expanded: boolean
   /** True only when the arm is expandable — what the keyboard resolver reads. */
   expandable: boolean
-  toggle: (method: DockExpandMethod) => void
-  collapse: (method: DockCollapseMethod) => void
+  toggle: () => void
+  collapse: () => void
   /**
    * The dock metadata for a CTA click, to be sent WITH the click
    * acknowledgement. Emits no event of its own — see the note on the return.
@@ -233,21 +225,6 @@ export type DockClickContext = {
   accidental: boolean
 }
 
-/** The telemetry seam. Injected in tests rather than mocked, per docs/testing.md. */
-export type DockTracker = (
-  event: AnalyticsEvent,
-  properties: Record<string, unknown>,
-) => void
-
-export const defaultDockTracker: DockTracker = (event, properties) => {
-  try {
-    trackEvent(event, properties)
-  } catch (err) {
-    // Telemetry must never interfere with rendering an ad.
-    logger.debug({ err, event }, '[ads] Failed to track dock event')
-  }
-}
-
 export function useDockPanel(options: {
   ad: AdResponse | null | undefined
   enabled?: boolean
@@ -262,30 +239,13 @@ export function useDockPanel(options: {
   canExpand?: boolean
   fetchArm?: () => Promise<CliDockArm>
   now?: () => number
-  track?: DockTracker
 }): DockPanelState {
   const enabled = options.enabled ?? true
   const now = options.now ?? Date.now
-  const trackRef = useRef<DockTracker>(options.track ?? defaultDockTracker)
-  trackRef.current = options.track ?? defaultDockTracker
-  const track: DockTracker = useCallback(
-    (event, properties) => trackRef.current(event, properties),
-    [],
-  )
   const [arm, setArm] = useState<CliDockArm>('control')
   const [expanded, setExpanded] = useState(false)
 
   const openedAtRef = useRef(0)
-  /**
-   * The ad the panel was opened ON, snapshotted beside `openedAtRef`.
-   *
-   * `adRef` has already advanced to the INCOMING ad by the time the rotation
-   * effect collapses, so reporting from it attributed the outgoing ad's dwell
-   * to the new ad's `imp_url` — and to `undefined` when the ad simply went
-   * away. Collapse telemetry reads this instead.
-   */
-  const openedAdRef = useRef<AdResponse | null>(null)
-  const expansionsFiredRef = useRef(new Set<string>())
   const adRef = useRef<AdResponse | null | undefined>(options.ad)
   adRef.current = options.ad
   const canExpandRef = useRef(options.canExpand ?? true)
@@ -312,61 +272,21 @@ export function useDockPanel(options: {
     }
   }, [enabled])
 
-  const collapse = useCallback(
-    (method: DockCollapseMethod) => {
-      setExpanded((wasOpen) => {
-        if (!wasOpen) return false
-        const ad = openedAdRef.current
-        track(AnalyticsEvent.ADS_DOCK_COLLAPSED, {
-          imp_url: ad?.impUrl,
-          provider: ad?.provider,
-          placement_id: ad?.placementId,
-          method,
-          dwell_ms: dockDwellMs(openedAtRef.current, now()),
-        })
-        return false
-      })
-    },
-    [now, track],
-  )
+  const collapse = useCallback(() => {
+    setExpanded(false)
+  }, [])
 
-  const toggle = useCallback(
-    (method: DockExpandMethod) => {
-      setExpanded((wasOpen) => {
-        if (wasOpen) {
-          const opened = openedAdRef.current
-          track(AnalyticsEvent.ADS_DOCK_COLLAPSED, {
-            imp_url: opened?.impUrl,
-            provider: opened?.provider,
-            placement_id: opened?.placementId,
-            // The chord toggling shut is its own collapse method; a click on
-            // the dock body while open is the "outside the panel" case.
-            method: method === 'key' ? 'key' : 'outside',
-            dwell_ms: dockDwellMs(openedAtRef.current, now()),
-          })
-          return false
-        }
-        const ad = adRef.current
-        if (!ad) return false
-        // Refuse rather than open something that cannot be drawn.
-        if (!canExpandRef.current) return false
-        openedAtRef.current = now()
-        openedAdRef.current = ad
-        // Deduped per impUrl per app session: opening the same ad ten times is
-        // one expansion, and an expansion is never an impression.
-        if (claimDockExpansion(expansionsFiredRef.current, ad.impUrl)) {
-          track(AnalyticsEvent.ADS_DOCK_EXPANDED, {
-            imp_url: ad.impUrl,
-            provider: ad.provider,
-            placement_id: ad.placementId,
-            method,
-          })
-        }
-        return true
-      })
-    },
-    [now, track],
-  )
+  const toggle = useCallback(() => {
+    setExpanded((wasOpen) => {
+      if (wasOpen) return false
+      const ad = adRef.current
+      if (!ad) return false
+      // Refuse rather than open something that cannot be drawn.
+      if (!canExpandRef.current) return false
+      openedAtRef.current = now()
+      return true
+    })
+  }, [now])
 
   // Collapse on rotation and on the ad going away. The user opened THIS ad's
   // details, not the next one's. Keyed on `impUrl`, which is what the ads hook
@@ -378,7 +298,7 @@ export function useDockPanel(options: {
     const hadAd = lastImpUrlRef.current !== undefined
     lastImpUrlRef.current = impUrl
     if (!hadAd) return
-    collapse(impUrl === undefined ? 'gone' : 'rotate')
+    collapse()
   }, [options.ad?.impUrl, collapse])
 
   const clickContext = useCallback(

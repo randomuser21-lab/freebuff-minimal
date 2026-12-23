@@ -7,8 +7,7 @@
  * narrows it gives up the tagline, then the hint; the chip and × always draw.
  *
  * MOCK (the local `cliStatusline` flag): `sponsorFor('cliStatusline')` from
- * common's fixture; the impression (on insertion), the row click and × go to
- * analytics only (`ads/display-ads-telemetry.ts`).
+ * common's fixture; the row click opens locally and × hides it for the session.
  *
  * SERVED (flag off, `CLI-Statusline` in the policy's `displayPlacementIds`):
  * one served ad (`ads/served-display-ads.ts`) in the same row, billed
@@ -26,10 +25,6 @@ import {
 } from '../ads/display-ads'
 import { useNetworkAdOnScreen } from '../ads/ad-screen'
 import { useDisplayAdsStore } from '../ads/display-ads-store'
-import {
-  trackCliDisplayAd,
-  useCliDisplayAdImpression,
-} from '../ads/display-ads-telemetry'
 import {
   recordServedDisplayClick,
   useServedDisplayAd,
@@ -72,7 +67,6 @@ export function DisplayAdStatusline({
   // Inactive (flag on, or hidden) the served hook holds and asks nothing.
   const served = useServedDisplayAd(placementId, !enabled && !hidden, getServed)
   const shownMock = enabled && !hidden && Boolean(mock)
-  useCliDisplayAdImpression('cliStatusline', mock?.id, shownMock)
   useServedDisplayImpression(served)
   const sponsor: DisplaySponsor | null = shownMock ? mock : served
   // A row once drawn keeps its one row, blank, while it gives way to an
@@ -102,30 +96,9 @@ export function DisplayAdStatusline({
       }
       onOpen={() => {
         if (served) recordServedDisplayClick(served)
-        else if (mock)
-          trackCliDisplayAd(
-            {
-              slot: 'cliStatusline',
-              sponsorId: mock.id,
-              kind: 'click',
-              action: 'row',
-            },
-            enabled,
-          )
         void open(sponsor.url)
       }}
       onHide={() => {
-        if (mock)
-          trackCliDisplayAd(
-            {
-              slot: 'cliStatusline',
-              sponsorId: mock.id,
-              kind: 'dismiss',
-              action: 'hide_button',
-              scope: 'session',
-            },
-            enabled,
-          )
         setHidden(true)
       }}
     />

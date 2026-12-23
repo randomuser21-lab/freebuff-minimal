@@ -4,7 +4,6 @@ import { FreebuffChatHeader } from './components/freebuff-chat-header'
 import { FreebuffChatControls } from './components/freebuff-chat-controls'
 import { useFreebuffChatStore } from './state/freebuff-chat-store'
 import { freebuffAdmissionNotice } from './hooks/use-freebuff-chat-admission'
-import { AnalyticsEvent } from '@codebuff/common/constants/analytics-events'
 import { setFreeModeCapacityDeferralListener } from '@codebuff/sdk'
 import { getAuthToken } from './utils/auth'
 import { isSponsoredProposalBlock } from './types/chat'
@@ -66,11 +65,7 @@ import { QueuePanel } from './components/queue-panel'
 import { MessageWithAgents } from './components/message-with-agents'
 import { PendingBashMessage } from './components/pending-bash-message'
 import { StatusBar } from './components/status-bar'
-import {
-  SuggestedPrompts,
-  DEFAULT_SUGGESTED_PROMPTS,
-  type SuggestedPromptSelection,
-} from './components/suggested-prompts'
+import { SuggestedPrompts } from './components/suggested-prompts'
 import { TodoPanel } from './components/todo-panel'
 import { TopBanner } from './components/top-banner'
 import { useChatRuntime } from './contexts/chat-runtime-context'
@@ -104,7 +99,6 @@ import { useQueuePanelStore } from './state/queue-panel-store'
 import { useMessageBlockStore } from './state/message-block-store'
 import { reportActivity } from './utils/activity-tracker'
 import { getChatEpoch, stopActiveRun } from './utils/active-run'
-import { trackEvent } from './utils/analytics'
 import { showClipboardMessage } from './utils/clipboard'
 import { readClipboardImage } from './utils/clipboard-image'
 import { returnToFreebuffLanding } from './hooks/use-freebuff-session'
@@ -760,24 +754,6 @@ export const Chat = ({
     }
   }, [mentionContext.active])
 
-  // Track when slash menu is activated
-  const prevSlashActiveRef = useRef(false)
-  useEffect(() => {
-    if (slashContext.active && !prevSlashActiveRef.current) {
-      trackEvent(AnalyticsEvent.SLASH_MENU_ACTIVATED, {
-        queryLength: slashContext.query.length,
-        matchCount: slashMatches.length,
-        inputLength: inputValue.length,
-      })
-    }
-    prevSlashActiveRef.current = slashContext.active
-  }, [
-    slashContext.active,
-    slashContext.query,
-    slashMatches.length,
-    inputValue.length,
-  ])
-
   // Reset suggestion menu indexes when context changes
   useEffect(() => {
     if (!slashContext.active) {
@@ -996,20 +972,12 @@ export const Chat = ({
   }, [showSuggestedPrompts, messages.length])
 
   // Submit a suggested onboarding prompt as if the user had typed and sent it
-  const handleSelectSuggestedPrompt = useEvent(
-    (prompt: string, selection: SuggestedPromptSelection) => {
-      trackEvent(AnalyticsEvent.SUGGESTED_PROMPT_CLICKED, {
-        label: selection.label,
-        index: selection.index,
-        promptLength: prompt.length,
-        agentMode,
-      })
-      onSubmitPrompt(prompt, agentMode).catch((error) => {
-        logger.error({ error }, '[suggested-prompt] Failed to submit prompt')
-        showClipboardMessage('Failed to send prompt', { durationMs: 3000 })
-      })
-    },
-  )
+  const handleSelectSuggestedPrompt = useEvent((prompt: string) => {
+    onSubmitPrompt(prompt, agentMode).catch((error) => {
+      logger.error({ error }, '[suggested-prompt] Failed to submit prompt')
+      showClipboardMessage('Failed to send prompt', { durationMs: 3000 })
+    })
+  })
 
   // Handle followup suggestion clicks
   useEffect(() => {
@@ -1025,13 +993,6 @@ export const Chat = ({
         { promptLength: prompt.length, index, toolCallId, agentMode },
         '[followup-click] Followup clicked',
       )
-
-      // Track analytics event
-      trackEvent(AnalyticsEvent.FOLLOWUP_CLICKED, {
-        promptLength: prompt.length,
-        index,
-        agentMode,
-      })
 
       // Mark this followup as clicked (persisted per toolCallId)
       useChatStore.getState().markFollowupClicked(toolCallId, index)
@@ -1281,7 +1242,7 @@ export const Chat = ({
     // A submit proves the terminal has focus.
     noteAdUserInput()
     // A new send collapses the panel: the user has moved on from the ad.
-    dockPanel.collapse('send')
+    dockPanel.collapse()
     // Update terminal title with truncated user input
     if (draft.trim()) {
       setTerminalTitle(draft)
@@ -1567,8 +1528,8 @@ export const Chat = ({
       onScrollUp: scrollUp,
       onScrollDown: scrollDown,
       onToggleAll: handleToggleAll,
-      onToggleDockPanel: () => dockPanel.toggle('key'),
-      onCloseDockPanel: () => dockPanel.collapse('esc'),
+      onToggleDockPanel: () => dockPanel.toggle(),
+      onCloseDockPanel: () => dockPanel.collapse(),
       onToggleSponsoredDock: () => {
         if (!dockProposal) return
         handleSponsoredProposalMenu(dockProposal.target, !dockProposal.menuOpen)
@@ -1760,21 +1721,6 @@ export const Chat = ({
     !isWaitingForResponse &&
     askUserState === null
 
-  // Fire a one-time impression so we can measure onboarding-prompt usage
-  // (click-through = SUGGESTED_PROMPT_CLICKED / SUGGESTED_PROMPT_SHOWN).
-  const suggestedPromptsShownRef = useRef(false)
-  useEffect(() => {
-    if (showOnboardingPrompts && !suggestedPromptsShownRef.current) {
-      suggestedPromptsShownRef.current = true
-      trackEvent(AnalyticsEvent.SUGGESTED_PROMPT_SHOWN, {
-        count: isCompactHeight
-          ? Math.min(2, DEFAULT_SUGGESTED_PROMPTS.length)
-          : DEFAULT_SUGGESTED_PROMPTS.length,
-        isCompactHeight,
-      })
-    }
-  }, [showOnboardingPrompts, isCompactHeight])
-
   const inputLayoutMetrics = useMemo(() => {
     // In bash mode, layout is based on the actual input (no ! prefix needed)
     const text = inputValue ?? ''
@@ -1830,7 +1776,7 @@ export const Chat = ({
     // A resize can leave an already-open panel without enough rows. Close its
     // state too, so an invisible panel cannot keep the chord or Escape active.
     if (dockTakeoverActive || (dockPanel.expanded && !dockPanelFits))
-      dockPanel.collapse('outside')
+      dockPanel.collapse()
   }, [dockTakeoverActive, dockPanelFits, dockPanel])
 
   // THE PROFILE SURVEY BOX (COD-779): only while a turn is
@@ -1997,8 +1943,8 @@ export const Chat = ({
             expanded={dockPanel.expanded && !dockTakeoverActive}
             chordHint={DOCK_CHORD_HINT}
             panelRows={dockPanelRowBudget(terminalHeight, reservedDockHeight)}
-            onToggle={() => dockPanel.toggle('click')}
-            onClose={() => dockPanel.collapse('close')}
+            onToggle={() => dockPanel.toggle()}
+            onClose={() => dockPanel.collapse()}
             // One click, one event: the dock's metadata rides the click
             // acknowledgement so the canonical server-side `ads.clicked`
             // carries it, rather than a second client-side event beside it.

@@ -23,7 +23,7 @@
  *
  * Nothing here bills. The billed calls are the ones every served unit makes
  * (impression ack after the surface's viewability rule, click report with
- * `impUrl`); `display_ads.*` analytics (`telemetry.ts`) stay mock-only.
+ * `impUrl`).
  */
 import { isValidBrandHex } from '../inline-ad-layout'
 import { DISPLAY_AD_PLACEMENT_IDS } from './placements'

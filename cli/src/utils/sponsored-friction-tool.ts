@@ -15,7 +15,7 @@ import type { CustomToolDefinition } from '@codebuff/sdk'
  * `report_friction` for a CLI sponsored run, the same tool Desktop
  * registers (`freebuff-desktop/src/server/harness/sponsored-friction-tool.ts`):
  * a blocker or friction the agent hit. It answers at once and `onReport`
- * posts in the background, so the run never waits on telemetry. One tool per
+ * posts in the background, so the run never waits on reporting. One tool per
  * run, so its own count is the run's cap.
  *
  * The ONLY custom tool a sponsored run is handed. The SDK dispatches a

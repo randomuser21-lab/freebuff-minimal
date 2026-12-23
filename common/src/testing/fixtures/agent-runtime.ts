@@ -77,8 +77,6 @@ export const testClientEnv = {
   NEXT_PUBLIC_CB_ENVIRONMENT: 'test' as const,
   NEXT_PUBLIC_CODEBUFF_APP_URL: 'https://test.codebuff.com',
   NEXT_PUBLIC_SUPPORT_EMAIL: 'support@codebuff.test',
-  NEXT_PUBLIC_POSTHOG_API_KEY: 'test-posthog-key',
-  NEXT_PUBLIC_POSTHOG_HOST_URL: 'https://test.posthog.com',
   NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: 'pk_test_123',
   NEXT_PUBLIC_STRIPE_CUSTOMER_PORTAL: 'https://test.stripe.com/portal',
   NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION_ID: undefined,
@@ -98,7 +96,6 @@ export const testCiEnv = {
 export const TEST_AGENT_RUNTIME_IMPL = Object.freeze({
   clientEnv: testClientEnv,
   ciEnv: testCiEnv,
-  trackEvent: () => {},
   logger: testLogger,
   fetch: testFetch,
   getUserInfoFromApiKey: async <T extends string>({
@@ -190,7 +187,6 @@ export interface TestAgentRuntimeParams {
   finishAgentRun: ReturnType<typeof mock>
   addAgentStep: ReturnType<typeof mock>
   logger: typeof testLogger
-  trackEvent: ReturnType<typeof mock>
   clientEnv: typeof testClientEnv
   ciEnv: typeof testCiEnv
   apiKey: string
@@ -256,7 +252,6 @@ export function createTestAgentRuntimeParams(
     finishAgentRun: overrides.finishAgentRun ?? mock(async () => {}),
     addAgentStep: overrides.addAgentStep ?? mock(async () => 'test-step-id'),
     logger: overrides.logger ?? testLogger,
-    trackEvent: overrides.trackEvent ?? mock(() => {}),
     clientEnv: overrides.clientEnv ?? testClientEnv,
     ciEnv: overrides.ciEnv ?? testCiEnv,
     apiKey: overrides.apiKey ?? 'test-api-key',

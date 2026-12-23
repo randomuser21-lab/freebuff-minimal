@@ -81,7 +81,6 @@ describe('stream prompt repair', () => {
       userInputId: 'input-repaired',
       sendAction: async () => undefined,
       logger,
-      trackEvent: async () => undefined,
       signal: new AbortController().signal,
     } as unknown as Parameters<typeof promptAiSdkStream>[0])
 
@@ -173,7 +172,6 @@ describe('stream prompt repair', () => {
       userInputId: 'input-media',
       sendAction: async () => undefined,
       logger,
-      trackEvent: async () => undefined,
       signal: new AbortController().signal,
     } as unknown as Parameters<typeof promptAiSdkStream>[0])
 

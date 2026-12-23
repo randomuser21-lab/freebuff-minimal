@@ -17,10 +17,7 @@ import { setCurrentChatId } from '../project-files'
 import { createStreamController } from './stream-state'
 import { useChatStore } from '../state/chat-store'
 import { getFreebuffInstanceId } from './use-freebuff-session'
-import {
-  getSelectedFreebuffReasoningEffort,
-  getSelectedFreebuffModel,
-} from '../state/freebuff-model-store'
+import { getSelectedFreebuffReasoningEffort } from '../state/freebuff-model-store'
 import { getCodebuffClient } from '../utils/codebuff-client'
 import { AGENT_MODE_TO_COST_MODE } from '../utils/constants'
 import {
@@ -28,8 +25,6 @@ import {
   WAKE_TURN_FAILED_MESSAGE,
 } from '../utils/error-handling'
 import { createEventHandlerState } from '../utils/create-event-handler-state'
-import { captureCliFunnel, cliFunnelKey } from '../utils/cli-product-funnel'
-import { createCliRunFunnel } from '../utils/cli-run-funnel'
 import { createRunConfig } from '../utils/create-run-config'
 import { getAgentIdForMode } from '../utils/freebuff-agent-selection'
 import {
@@ -355,44 +350,7 @@ export const useSendMessage = ({
       // context switch during attachment processing, validation, or client
       // creation had no controller to stop.
       const runOwnerId = randomUUID()
-      const funnelDetails = {
-        run_id: runOwnerId,
-        thread_id: cliFunnelKey(useChatStore.getState().chatSessionId),
-        model: getSelectedFreebuffModel(),
-        harness: 'codebuff' as const,
-        has_attachments:
-          (attachments?.length ??
-            useChatStore.getState().pendingAttachments.length) > 0,
-        character_count: Math.min(content.length, 10_000_000),
-      }
-      /** The pre-send agent validation's duration, reported on `send:accepted`. */
-      let validateMs: number | undefined
-      const runFunnel = createCliRunFunnel({
-        capture: (stage, state, details) => {
-          // Sponsored work and its generated followups never count as
-          // conversion, and neither does an event turn the user did not send.
-          if (!sponsored && !wake) {
-            const accepted = stage === 'send' && state === 'accepted'
-            if (accepted)
-              captureCliFunnel('model_selection', 'applied', funnelDetails)
-            captureCliFunnel(stage, state, {
-              ...funnelDetails,
-              ...details,
-              ...(accepted && validateMs !== undefined
-                ? { validate_ms: validateMs }
-                : {}),
-            })
-          }
-        },
-      })
       const abortController = new AbortController()
-      abortController.signal.addEventListener(
-        'abort',
-        () => runFunnel.cancel(),
-        {
-          once: true,
-        },
-      )
       const runChatDir = resolveCurrentChatDir()
       const runChatIsCurrent = () => resolveCurrentChatDir() === runChatDir
       const runChatEpoch = getChatEpoch()
@@ -578,12 +536,7 @@ export const useSendMessage = ({
       // local one this check exists to validate.
       if (!sponsored)
         try {
-          const validateStartedAt = performance.now()
           const validationResult = await onBeforeMessageSend()
-          validateMs = Math.min(
-            10 * 60 * 1000,
-            Math.max(0, Math.round(performance.now() - validateStartedAt)),
-          )
 
           if (releaseIfStopped()) return
 
@@ -599,7 +552,7 @@ export const useSendMessage = ({
                   ]
                 : validationResult.errors
 
-            // Error-level telemetry retains details; warnings are summarized.
+            // Log validation failures for debugging.
             logger.error(
               { errors: errorsToAttach },
               '[send-message] Validation failed',
@@ -847,11 +800,9 @@ export const useSendMessage = ({
               agentDefinitions,
               eventHandlerState,
               observeEvent: (event) => {
-                runFunnel.event(event)
                 runReads.event(event)
                 runKills.event(event)
               },
-              observeChunk: (chunk) => runFunnel.chunk(chunk),
               signal: abortController.signal,
               costMode: AGENT_MODE_TO_COST_MODE[agentMode],
               extraCodebuffMetadata:
@@ -944,7 +895,6 @@ export const useSendMessage = ({
               },
             })
 
-        funnelDetails.model = getSelectedFreebuffModel()
         let runConfig = buildRunConfig()
 
         // Log a summary only: the full run config contains the entire
@@ -980,10 +930,8 @@ export const useSendMessage = ({
                 // row goes out under its new handle.
                 agentDefinitions = loadAgentDefinitions()
                 resolvedAgent = getAgentIdForMode()
-                funnelDetails.model = getSelectedFreebuffModel()
                 runConfig = buildRunConfig()
               }
-              runFunnel.accept()
               return client.run(runConfig as Parameters<typeof client.run>[0])
             },
             canRetry: () =>
@@ -996,9 +944,6 @@ export const useSendMessage = ({
         runReads.settle(
           !abortController.signal.aborted &&
             Boolean(runState.output && runState.output.type !== 'error'),
-        )
-        runFunnel.finish(
-          Boolean(runState.output && runState.output.type !== 'error'),
         )
         // THE CHECKS DECIDE WHEN A SPONSORED SKILL IS DONE (Desktop parity,
         // `docs/ads/agentic/step-checks.md`): a driven run's steps are
@@ -1146,7 +1091,6 @@ export const useSendMessage = ({
           )
         }
       } catch (error) {
-        runFunnel.finish(false)
         if (sponsored) {
           sponsoredErrorText =
             error instanceof Error ? error.message : String(error)

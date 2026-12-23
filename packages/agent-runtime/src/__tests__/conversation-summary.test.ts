@@ -374,9 +374,6 @@ describe('generateConversationSummary', () => {
     expect(JSON.stringify(sent.at(-1))).toContain('structured summary')
     expect(metadata).toEqual({
       compaction_summary: '1',
-      compaction_summary_id: summary.id!,
-      compaction_request_id: summary.id!,
-      compaction_request_group: 'summary',
     })
     expect(summary.id).toBeTruthy()
   })

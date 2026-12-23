@@ -19,7 +19,6 @@ import { useSheenAnimation } from '../hooks/use-sheen-animation'
 import { useTheme } from '../hooks/use-theme'
 import { formatUrl, calculateResponsiveLayout } from '../login/utils'
 import { useLoginStore } from '../state/login-store'
-import { captureCliFunnel } from '../utils/cli-product-funnel'
 import { copyTextToClipboard, isRemoteSession } from '../utils/clipboard'
 import { getFingerprintId } from '../utils/fingerprint'
 import { logger } from '../utils/logger'
@@ -37,7 +36,6 @@ export const LoginModal = ({
   hasInvalidCredentials = false,
 }: LoginModalProps) => {
   const renderer = useRenderer()
-  useEffect(() => captureCliFunnel('login', 'shown'), [])
   // The sign-in's loopback server lives only as long as this modal.
   useEffect(() => stopLoginLoopback, [])
   const theme = useTheme()

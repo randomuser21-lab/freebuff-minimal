@@ -133,7 +133,6 @@ describe('compaction follow-up window', () => {
     })
     expect(logged).toEqual([
       expect.objectContaining({
-        axiomEvent: 'context_compaction.followup',
         trigger_reason: 'cache_expiry',
         ended_by: 'compaction',
         next_trigger_reason: 'context_limit',

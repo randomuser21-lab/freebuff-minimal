@@ -6,23 +6,12 @@ import {
   TASK_CHECK_TOOL_NAME,
 } from '@codebuff/common/constants/agent-turn-kpis'
 import {
-  clearCompactionRequestMetadata,
-  SUMMARY_COMPACTION_VERSION,
-} from '@codebuff/common/constants/compaction-telemetry'
-import {
   supportsAssistantPrefill,
   supportsCacheControl,
 } from '@codebuff/common/old-constants'
 import { PROJECT_PROFILE_TOOL_NAME } from '@codebuff/common/constants/project-profile'
 import { TOOLS_WHICH_WONT_FORCE_NEXT_STEP } from '@codebuff/common/tools/constants'
 import { parseAgentId } from '@codebuff/common/util/agent-id-parsing'
-import {
-  CONTEXT_COMPACTION_COMPLETED_EVENT,
-  COMPACTION_ATTEMPT_EVENT,
-  COMPACTION_FIRST_OUTPUT_EVENT,
-  FILE_EDIT_LOOP_EVENT,
-  TODO_PROGRESS_REMINDER_EVENT,
-} from '@codebuff/common/util/axiom-only-log'
 import { buildArray } from '@codebuff/common/util/array'
 import {
   AbortError,
@@ -102,7 +91,6 @@ import {
   SUGGEST_PROMPTS_BEFORE_ANSWER_TAG,
 } from './util/suggest-prompts-before-answer'
 import {
-  EMPTY_FINAL_REPLY_EVENT,
   EMPTY_FINAL_REPLY_MESSAGE,
   EMPTY_FINAL_REPLY_TAG,
   endsOnEmptyFinalReply,
@@ -183,7 +171,6 @@ import {
 } from './util/turn-progress'
 
 import type { AgentTemplate } from '@codebuff/common/types/agent-template'
-import type { TrackEventFn } from '@codebuff/common/types/contracts/analytics'
 import type {
   AddAgentStepFn,
   FinishAgentRunFn,
@@ -292,7 +279,6 @@ export const runAgentStep = async (
     system: string
     n?: number
 
-    trackEvent: TrackEventFn
     promptAiSdk: PromptAiSdkFn
     traceWriter?: TraceWriter
     onAgentUsageReceived?: (usage: AgentUsageData) => void
@@ -793,9 +779,9 @@ export const runAgentStep = async (
   // the file in between; the identical-edit guard needs byte-identical
   // arguments and an unbroken run of edit-only steps, so most of them score
   // below its threshold. Over 2026-10-09..14 the only per-rejection signal
-  // Axiom had (write_file's "same as the old content", one `logger.info`)
+  // logged (write_file's "same as the old content", one `logger.info`)
   // showed ~35% of same-file loops on guard-capable clients producing no guard
-  // row. This event makes the real rate a division: `consecutive` is the loose
+  // row. This log makes the real rate a division: `consecutive` is the loose
   // count, `strictConsecutive` and `guardEligible` are what the identical-edit
   // guard saw at the same moment. The same loose count drives the varied-edit
   // guard below.
@@ -814,7 +800,6 @@ export const runAgentStep = async (
   ) {
     logger.info(
       {
-        axiomEvent: FILE_EDIT_LOOP_EVENT,
         metric:
           nearMiss.consecutive === FILE_EDIT_LOOP_STOP_THRESHOLD
             ? 'file_edit_loop_same_file_stop_depth'
@@ -1041,7 +1026,6 @@ export const runAgentStep = async (
   ) {
     logger.info(
       {
-        axiomEvent: EMPTY_FINAL_REPLY_EVENT,
         model: agentTemplate.model,
         agentId: agentTemplate.id,
         runId: agentState.runId,
@@ -1064,7 +1048,6 @@ export const runAgentStep = async (
     if (reminder) {
       logger.info(
         {
-          axiomEvent: TODO_PROGRESS_REMINDER_EVENT,
           done: reminder.done,
           total: reminder.total,
           callsSinceUpdate: reminder.callsSinceUpdate,
@@ -1582,43 +1565,7 @@ export async function loopAgentSteps(
     currentAgentState.lastActivityAt,
   )
 
-  const compactionVersion = agentTemplate.compactContext
-    ? SUMMARY_COMPACTION_VERSION
-    : 'not-enabled'
-  const inheritedMetadata = clearCompactionRequestMetadata(
-    params.extraCodebuffMetadata,
-  )
-  const runMetadata = {
-    ...inheritedMetadata,
-    ...(!initialAgentState.parentId &&
-    initialAgentState.contextTokenBaseline?.model === agentTemplate.model
-      ? {
-          compaction_root_start_context_tokens: String(
-            initialAgentState.contextTokenBaseline.tokens,
-          ),
-        }
-      : {}),
-    compaction_version: compactionVersion,
-    compaction_root_model: initialAgentState.parentId
-      ? (inheritedMetadata.compaction_root_model ?? 'unknown')
-      : agentTemplate.model,
-    compaction_root_version: initialAgentState.parentId
-      ? (inheritedMetadata.compaction_root_version ?? 'unknown')
-      : compactionVersion,
-    compaction_root_run_id: initialAgentState.parentId
-      ? (inheritedMetadata.compaction_root_run_id ?? runId)
-      : runId,
-  }
-  // Programmatic spawns also need the root cohort, even before an LLM step.
-  params = { ...params, extraCodebuffMetadata: runMetadata }
-  const telemetry = {
-    compaction_version: compactionVersion,
-    compaction_root_version: runMetadata.compaction_root_version,
-    compaction_root_run_id: runMetadata.compaction_root_run_id,
-    trace_session_id: params.extraCodebuffMetadata?.trace_session_id ?? runId,
-    // Lets Axiom count resumed turns and confirm none compacts as idle.
-    ...(params.promptIsContinuation ? { continuation_prompt: 'true' } : {}),
-  }
+  const inheritedMetadata = params.extraCodebuffMetadata ?? {}
 
   const compactionPolicy =
     typeof agentTemplate.compactContext === 'object'
@@ -1685,9 +1632,6 @@ export async function loopAgentSteps(
       logger,
       runId,
       model: agentTemplate.model,
-      telemetry: options.trigger
-        ? { ...telemetry, trigger_reason: options.trigger }
-        : telemetry,
       stream: (request) =>
         getAgentStreamFromTemplate({
           ...params,
@@ -1708,10 +1652,8 @@ export async function loopAgentSteps(
           maxOutputTokens: request.maxOutputTokens,
           signal: request.signal,
           extraCodebuffMetadata: {
-            ...runMetadata,
-            llm_step_number: String(llmStepNumber + 1),
+            ...inheritedMetadata,
             ...request.extraCodebuffMetadata,
-            ...(options.trigger ? { compaction_trigger: options.trigger } : {}),
           },
           onFinishReason: request.onFinishReason,
           onUsageReceived: request.onUsageReceived,
@@ -1843,7 +1785,7 @@ export async function loopAgentSteps(
               maxOutputTokens: request.maxOutputTokens,
               signal: request.signal,
               extraCodebuffMetadata: {
-                ...runMetadata,
+                ...inheritedMetadata,
                 ...request.extraCodebuffMetadata,
               },
               onFinishReason: request.onFinishReason,
@@ -2044,11 +1986,6 @@ export async function loopAgentSteps(
         currentAgentState.compactionSummary = next.summary
         summaries.replace(next.summary)
       }
-      currentAgentState.pendingCompactionTelemetry = {
-        id: compactionId,
-        summaryId,
-        trigger,
-      }
       outcome = 'applied'
       currentAgentState.contextTokenBaseline = undefined
       // Not reported, and decides nothing: the next response's count does.
@@ -2061,8 +1998,6 @@ export async function loopAgentSteps(
       try {
         logger.info(
           {
-            axiomEvent: CONTEXT_COMPACTION_COMPLETED_EVENT,
-            ...telemetry,
             compaction_id: compactionId,
             summary_id: summaryId,
             agent_run_id: runId,
@@ -2096,8 +2031,6 @@ export async function loopAgentSteps(
       try {
         logger.info(
           {
-            axiomEvent: COMPACTION_ATTEMPT_EVENT,
-            ...telemetry,
             agent_run_id: runId,
             model: agentTemplate.model,
             compaction_id: compactionId,
@@ -2398,10 +2331,6 @@ export async function loopAgentSteps(
       const childrenBefore = currentAgentState.childRunIds.length
       stepUsageTokens = undefined
       llmStepNumber++
-      const appliedCompaction = currentAgentState.pendingCompactionTelemetry
-      // Consume at dispatch, not on success: retries belong to this logical
-      // first request too. A manual /compact carries it to the next turn.
-      delete currentAgentState.pendingCompactionTelemetry
       const {
         agentState: newAgentState,
         shouldEndTurn: llmShouldEndTurn,
@@ -2423,23 +2352,7 @@ export async function loopAgentSteps(
         },
         agentState: currentAgentState,
         agentTemplate,
-        extraCodebuffMetadata: {
-          ...runMetadata,
-          compaction_request_id: crypto.randomUUID(),
-          compaction_request_group: appliedCompaction
-            ? 'first_after_compaction'
-            : 'other',
-          ...(appliedCompaction
-            ? {
-                compaction_id: appliedCompaction.id,
-                ...(appliedCompaction.summaryId
-                  ? { compaction_summary_id: appliedCompaction.summaryId }
-                  : {}),
-                compaction_trigger: appliedCompaction.trigger,
-              }
-            : {}),
-          llm_step_number: String(llmStepNumber),
-        },
+        extraCodebuffMetadata: inheritedMetadata,
         n,
         prompt: currentPrompt,
         runId,
@@ -2461,8 +2374,6 @@ export async function loopAgentSteps(
             try {
               logger.info(
                 {
-                  axiomEvent: COMPACTION_FIRST_OUTPUT_EVENT,
-                  ...telemetry,
                   agent_run_id: runId,
                   model: agentTemplate.model,
                   idle_return: idleAtStart,
@@ -2677,12 +2588,7 @@ export async function loopAgentSteps(
                 toolChoice: 'required',
                 includeCacheControl: supportsCacheControl(agentTemplate.model),
                 signal: reportSignal,
-                extraCodebuffMetadata: {
-                  ...runMetadata,
-                  compaction_request_id: crypto.randomUUID(),
-                  compaction_request_group: 'other',
-                  llm_step_number: String(llmStepNumber + 1),
-                },
+                extraCodebuffMetadata: inheritedMetadata,
                 onCostCalculated: async () => {},
               }),
             logger,
@@ -2723,7 +2629,6 @@ export async function loopAgentSteps(
             runId,
             model: agentTemplate.model,
             resolvedModel: params.resolvedModel,
-            telemetry,
             stream: (request) =>
               getAgentStreamFromTemplate({
                 ...params,
@@ -2742,7 +2647,7 @@ export async function loopAgentSteps(
                 maxOutputTokens: request.maxOutputTokens,
                 signal: request.signal,
                 extraCodebuffMetadata: {
-                  ...runMetadata,
+                  ...inheritedMetadata,
                   ...request.extraCodebuffMetadata,
                 },
                 onFinishReason: request.onFinishReason,

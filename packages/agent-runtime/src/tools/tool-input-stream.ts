@@ -1,5 +1,3 @@
-import { TOOL_CALL_WRITE_EVENT } from '@codebuff/common/util/axiom-only-log'
-
 import { countTokens } from '../util/token-counter'
 
 import type { Logger } from '@codebuff/common/types/contracts/logger'
@@ -80,7 +78,6 @@ export function createToolInputStream(params: {
             : JSON.stringify(call.input ?? {}))
         logger.info(
           {
-            axiomEvent: TOOL_CALL_WRITE_EVENT,
             model,
             agent_id: agentTemplateId,
             tool_name: call.toolName,

@@ -17,7 +17,6 @@ import {
 import { getInitialSessionState } from '@codebuff/common/types/session-state'
 import { promptSuccess } from '@codebuff/common/util/error'
 import { userMessage } from '@codebuff/common/util/messages'
-import * as analytics from '@codebuff/common/analytics'
 import {
   afterAll,
   afterEach,
@@ -26,7 +25,6 @@ import {
   expect,
   it,
   mock,
-  spyOn,
 } from 'bun:test'
 
 import basher from '../../../../agents/basher'
@@ -70,7 +68,6 @@ describe('basher summarization short-circuit (end-to-end)', () => {
       return promptSuccess('mock-message-id')
     })
 
-    spyOn(analytics, 'trackEvent').mockImplementation(() => {})
   })
 
   afterEach(() => {

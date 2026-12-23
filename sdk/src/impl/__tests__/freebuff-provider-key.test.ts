@@ -67,7 +67,6 @@ describe('Freebuff completions requests', () => {
             ],
             includeCacheControl: false,
             sendAction() {},
-            trackEvent() {},
             logger,
             signal: new AbortController().signal,
           }

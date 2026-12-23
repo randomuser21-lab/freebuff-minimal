@@ -89,8 +89,6 @@ export function extractSubagentContextParams(
     promptAiSdkStructured: params.promptAiSdkStructured,
     // AgentRuntimeDeps - Mutable State
     databaseAgentCache: params.databaseAgentCache,
-    // AgentRuntimeDeps - Analytics
-    trackEvent: params.trackEvent,
     // AgentRuntimeDeps - Other
     logger: params.logger,
     fetch: params.fetch,

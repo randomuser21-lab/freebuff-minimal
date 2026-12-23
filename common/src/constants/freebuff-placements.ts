@@ -268,7 +268,7 @@ export function isFirstPartyOnlyFormat(format: PlacementFormat): boolean {
  * Placements an advertiser can buy.
  *
  * EVERY ID HERE IS AN ID A SHIPPING CLIENT ACTUALLY SENDS. Verified against
- * Axiom `ads.fetch_completed` over 7 days, 2026-08-23. That is a stricter test
+ * recorded `ads.fetch_completed` traffic over 7 days, 2026-08-23. That is a stricter test
  * than "exists in the code", and it is the one that matters: an id nobody
  * requests is a campaign that never delivers.
  *

@@ -9,8 +9,8 @@
  * The header's own bottom margin spaces the block from the transcript.
  *
  * MOCK (the local `cliSplash` flag): `sponsorFor('cliSplash')` from common's
- * fixture, nothing fetched or billed; the impression (on insertion), the CTA
- * and "hide for today" go to analytics only (`ads/display-ads-telemetry.ts`).
+ * fixture, nothing fetched or billed; the CTA opens locally and "hide for
+ * today" stays local.
  *
  * SERVED (flag off, `CLI-Splash` in the policy's `displayPlacementIds`): one
  * served ad (`ads/served-display-ads.ts`) drawn through the same views, with
@@ -31,10 +31,6 @@ import {
   useDisplayAdsStore,
   useSplashHiddenToday,
 } from '../ads/display-ads-store'
-import {
-  trackCliDisplayAd,
-  useCliDisplayAdImpression,
-} from '../ads/display-ads-telemetry'
 import {
   recordServedDisplayClick,
   useServedDisplayAd,
@@ -86,7 +82,6 @@ export function DisplayAdSplash({
   const mock = enabled ? sponsorFor('cliSplash') : null
   const served = useServedDisplayAd(placementId, !enabled && !hidden, getServed)
   const shownMock = enabled && !hidden && Boolean(mock)
-  useCliDisplayAdImpression('cliSplash', mock?.id, shownMock)
   // Inactive (flag on, or hidden today) the served hook holds and asks nothing.
   useServedDisplayImpression(served)
   const sponsor: DisplaySponsor | null = shownMock ? mock : served
@@ -94,25 +89,9 @@ export function DisplayAdSplash({
   const colors = cliSponsorColors(sponsor.theme, theme)
   const onOpen = () => {
     if (served) recordServedDisplayClick(served)
-    else if (mock)
-      trackCliDisplayAd(
-        { slot: 'cliSplash', sponsorId: mock.id, kind: 'click', action: 'cta' },
-        enabled,
-      )
     void open(sponsor.url)
   }
   const onHide = () => {
-    if (mock)
-      trackCliDisplayAd(
-        {
-          slot: 'cliSplash',
-          sponsorId: mock.id,
-          kind: 'dismiss',
-          action: 'hide_button',
-          scope: 'day',
-        },
-        enabled,
-      )
     hide()
   }
   return variant === 'line' ? (

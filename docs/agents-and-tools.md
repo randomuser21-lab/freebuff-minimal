@@ -175,8 +175,8 @@ a file edit that was cut off mid-generation:
   cut-off `content` string is exactly how a file gets truncated on disk.
 - **A cut-off copy of an existing file.** `processFileBlock` refuses a
   `write_file` that is under 60% of an existing file of 30+ lines AND leaves
-  brackets open where the current file balances them. Both refusals log
-  `axiomEvent: file_write_guard` (`metric` says which).
+  brackets open where the current file balances them. Both refusals log a
+  warning (`metric` says which).
 
 The finish reason is deliberately not the signal: complete arguments in a
 length-cut step are a complete call, and the OpenRouter shape above hides the

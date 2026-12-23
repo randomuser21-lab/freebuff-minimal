@@ -6,7 +6,6 @@ import {
 } from './ad-event-hygiene'
 import {
   acknowledgeFirstPartyView,
-  FIRST_PARTY_VIEW_ACK_MAX_DURATION_MS,
   FIRST_PARTY_VIEW_ACK_TIMEOUT_MS,
   firstPartyViewAckSettled,
   getCompletedFirstPartyViewAckTokenCountForTests,
@@ -21,16 +20,12 @@ const request = (
 ) => ({
   token: 'opaque-token',
   url: '/api/ads/first-party/impression/opaque-token',
-  surface: 'waiting_room',
-  placementId: 'waiting-room-1',
-  clientFamily: 'cli' as const,
   ...overrides,
 })
 
 describe('acknowledgeFirstPartyView', () => {
   test('retries a 5xx with the same request and browser keepalive', async () => {
     const calls: RequestInit[] = []
-    const outcomes: string[] = []
     let count = 0
     await acknowledgeFirstPartyView(
       request({
@@ -43,7 +38,6 @@ describe('acknowledgeFirstPartyView', () => {
             ? new Response(null, { status: 503 })
             : new Response(null, { status: 204 })
         },
-        onAttempt: ({ outcome }) => outcomes.push(outcome),
       }),
     )
     expect(calls).toHaveLength(2)
@@ -52,26 +46,22 @@ describe('acknowledgeFirstPartyView', () => {
         (call) => call.keepalive === true && call.body === '{"immutable":true}',
       ),
     ).toBe(true)
-    expect(outcomes).toEqual(['server_error', 'accepted'])
   })
 
   test('does not retry 4xx responses, including rate limits', async () => {
     let calls = 0
-    const outcomes: string[] = []
     await acknowledgeFirstPartyView(
       request({
         fetch: async () => {
           calls++
           return new Response(null, { status: 429 })
         },
-        onAttempt: ({ outcome }) => outcomes.push(outcome),
       }),
     )
     expect(calls).toBe(1)
-    expect(outcomes).toEqual(['client_error'])
   })
 
-  test('recognizes an idempotent acknowledgement and coalesces remounts', async () => {
+  test('accepts a JSON acknowledgement and coalesces remounts', async () => {
     let calls = 0
     const fetch = async () => {
       calls++
@@ -87,7 +77,6 @@ describe('acknowledgeFirstPartyView', () => {
 
   test('retries network failures at exactly 250ms then 1s and caps at three attempts', async () => {
     const delays: number[] = []
-    const outcomes: string[] = []
     let calls = 0
     await acknowledgeFirstPartyView(
       request({
@@ -96,93 +85,30 @@ describe('acknowledgeFirstPartyView', () => {
           throw new Error('offline')
         },
         sleep: async (ms) => void delays.push(ms),
-        onAttempt: ({ outcome }) => outcomes.push(outcome),
       }),
     )
     expect(calls).toBe(3)
     expect(delays).toEqual([250, 1000])
-    expect(outcomes).toEqual([
-      'network_error',
-      'network_error',
-      'network_error',
-    ])
   })
 
-  test('reports cumulative duration across retries and stops once accepted', async () => {
-    const durations: number[] = []
-    let now = 100
+  test('uses the two-second timeout policy and stops after three timed-out attempts', async () => {
     let calls = 0
     await acknowledgeFirstPartyView(
       request({
-        now: () => now,
-        fetch: async () => {
-          calls++
-          now += 40
-          return calls === 1
-            ? new Response(null, { status: 502 })
-            : new Response(null, { status: 204 })
-        },
-        sleep: async (ms) => {
-          now += ms
-        },
-        onAttempt: ({ duration_ms }) => durations.push(duration_ms),
-      }),
-    )
-    expect(calls).toBe(2)
-    expect(durations).toEqual([40, 330])
-  })
-
-  test('clamps delayed client scheduling instead of dropping a valid terminal event', async () => {
-    const durations: number[] = []
-    let now = 0
-    await acknowledgeFirstPartyView(
-      request({
-        now: () => now,
-        fetch: async () => {
-          now = FIRST_PARTY_VIEW_ACK_MAX_DURATION_MS + 5_000
-          return new Response(null, { status: 204 })
-        },
-        onAttempt: ({ duration_ms }) => durations.push(duration_ms),
-      }),
-    )
-    expect(durations).toEqual([FIRST_PARTY_VIEW_ACK_MAX_DURATION_MS])
-  })
-
-  test('uses the two-second timeout policy and classifies aborted requests as timeout', async () => {
-    const outcomes: string[] = []
-    await acknowledgeFirstPartyView(
-      request({
         attemptTimeoutMs: 1,
-        fetch: async (_url, init) =>
-          new Promise<Response>((_resolve, reject) =>
+        fetch: async (_url, init) => {
+          calls++
+          return new Promise<Response>((_resolve, reject) =>
             init?.signal?.addEventListener('abort', () =>
               reject(new Error('aborted')),
             ),
-          ),
-        sleep: async () => {},
-        onAttempt: ({ outcome }) => outcomes.push(outcome),
-      }),
-    )
-    expect(outcomes).toEqual(['timeout', 'timeout', 'timeout'])
-    expect(FIRST_PARTY_VIEW_ACK_TIMEOUT_MS).toBe(2_000)
-  })
-
-  test('reads a browser acknowledgement outcome header and ignores telemetry exceptions', async () => {
-    const outcomes: string[] = []
-    await acknowledgeFirstPartyView(
-      request({
-        fetch: async () =>
-          new Response(null, {
-            status: 204,
-            headers: { 'X-Freebuff-Ack-Outcome': 'deduped' },
-          }),
-        onAttempt: ({ outcome }) => {
-          outcomes.push(outcome)
-          throw new Error('telemetry unavailable')
+          )
         },
+        sleep: async () => {},
       }),
     )
-    expect(outcomes).toEqual(['deduped'])
+    expect(calls).toBe(3)
+    expect(FIRST_PARTY_VIEW_ACK_TIMEOUT_MS).toBe(2_000)
   })
 
   test('bounds completed tokens while retaining recent-token remount coalescing', async () => {
@@ -216,10 +142,8 @@ describe('acknowledgeFirstPartyView', () => {
   // COD-365: one id per LOGICAL event, so the server can tell a retry that
   // lost a race from a fresh acknowledgement. Captured once with the rest of
   // the request, so every attempt carries the same value for free.
-  test('sends one X-Freebuff-Event-Id on every attempt and reports it', async () => {
+  test('sends one X-Freebuff-Event-Id on every attempt', async () => {
     const seen: string[] = []
-    const observations: { client_event_id?: string; sample_rate?: number }[] =
-      []
     let count = 0
     await acknowledgeFirstPartyView(
       request({
@@ -242,38 +166,11 @@ describe('acknowledgeFirstPartyView', () => {
             ? new Response(null, { status: 503 })
             : new Response(null, { status: 204 })
         },
-        onAttempt: (observation) => observations.push(observation),
       }),
     )
     expect(seen).toHaveLength(3)
     expect(new Set(seen).size).toBe(1)
     expect(seen[0]).toMatch(/^[0-9a-f-]{36}$/)
-    expect(observations.map((o) => o.client_event_id)).toEqual(seen)
-    expect(observations.every((o) => o.sample_rate === 1)).toBe(true)
-  })
-
-  test('tags every observation with clientApp when given (COD-2257)', async () => {
-    const observations: { client_app?: string }[] = []
-    await acknowledgeFirstPartyView(
-      request({
-        clientApp: 'desktop',
-        sleep: async () => {},
-        fetch: async () => new Response(null, { status: 204 }),
-        onAttempt: (observation) => observations.push(observation),
-      }),
-    )
-    expect(observations.map((o) => o.client_app)).toEqual(['desktop'])
-    const untagged: { client_app?: string }[] = []
-    await acknowledgeFirstPartyView(
-      request({
-        token: 'other-token',
-        sleep: async () => {},
-        fetch: async () => new Response(null, { status: 204 }),
-        onAttempt: (observation) => untagged.push(observation),
-      }),
-    )
-    expect(untagged).toHaveLength(1)
-    expect('client_app' in untagged[0]).toBe(false)
   })
 
   test('honours a caller-minted id and omits the delay header when unmeasured', async () => {
@@ -289,6 +186,20 @@ describe('acknowledgeFirstPartyView', () => {
     )
     expect(headers!.get(FREEBUFF_EVENT_ID_HEADER)).toBe('caller-minted-id')
     expect(headers!.has(FREEBUFF_RENDER_DELAY_HEADER)).toBe(false)
+  })
+
+  test('clamps the render delay header to one day', async () => {
+    let headers: Headers | undefined
+    await acknowledgeFirstPartyView(
+      request({
+        renderDelayMs: 9e9,
+        fetch: async (_url, init) => {
+          headers = new Headers(init?.headers)
+          return new Response(null, { status: 204 })
+        },
+      }),
+    )
+    expect(headers!.get(FREEBUFF_RENDER_DELAY_HEADER)).toBe('86400000')
   })
 })
 

@@ -104,7 +104,7 @@ export type SponsoredFrictionInput = z.infer<
 
 /**
  * The tool's answer to the model. The report is posted in the background and
- * the run must not wait on, or change course because of, our telemetry.
+ * the run must not wait on, or change course because of, our reporting.
  */
 export const SPONSORED_FRICTION_TOOL_RESULT = {
   status: 'recorded',

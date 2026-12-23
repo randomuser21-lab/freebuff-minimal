@@ -74,7 +74,6 @@ it('yields the arguments as they stream, then the finished call once', async () 
     userInputId: 'input-1',
     sendAction: async () => undefined,
     logger,
-    trackEvent: async () => undefined,
     signal: new AbortController().signal,
   } as unknown as Parameters<typeof promptAiSdkStream>[0])
 

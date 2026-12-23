@@ -26,9 +26,7 @@ import {
   COMPOSER_INTENT_PLACEMENTS,
 } from '@codebuff/common/ads/partner-triggers'
 import { getAdUserAgent } from '@codebuff/common/util/ad-user-agent'
-import { createFirstPartyViewAckTelemetry } from '@codebuff/common/util/axiom-only-log'
 import { sanitizeTerminalStrings } from '@codebuff/common/util/terminal-safe-text'
-import { AnalyticsEvent } from '@codebuff/common/constants/analytics-events'
 import { WEBSITE_URL } from '@codebuff/sdk'
 
 import { isAdExpired, noteAdDrawn } from './ad-expiry-clock'
@@ -52,7 +50,6 @@ import {
 import { clientEnvironmentHeaders } from '../utils/client-environment'
 import { getAuthToken } from '../utils/auth'
 import { logger } from '../utils/logger'
-import { enqueueClientLog } from '../utils/log-shipper'
 
 import type { AdResponse } from '../hooks/use-gravity-ad'
 
@@ -395,21 +392,7 @@ export function recordPartnerImpression(ad: AdResponse): void {
           os: getAdDeviceInfo().os,
         }),
       },
-      surface: 'cli_chat',
-      placementId: ad.placementId ?? 'unknown',
-      clientFamily: 'cli',
       ...(renderDelayMs !== undefined ? { renderDelayMs } : {}),
-    },
-    (observation) => {
-      const telemetry = createFirstPartyViewAckTelemetry(observation)
-      if (telemetry) {
-        enqueueClientLog({
-          level: 'info',
-          event: AnalyticsEvent.ADS_FIRST_PARTY_VIEW_ACK,
-          message: 'First-party view acknowledgement',
-          data: telemetry,
-        })
-      }
     },
   )
   if (!dispatched) {

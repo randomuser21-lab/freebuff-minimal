@@ -1,4 +1,3 @@
-import * as analytics from '@codebuff/common/analytics'
 import {
   MAX_AGENT_STEP_ROWS,
   MAX_AGENT_STEPS_DEFAULT,
@@ -20,7 +19,6 @@ import {
   expect,
   it,
   mock,
-  spyOn,
 } from 'bun:test'
 
 import { loopAgentSteps } from '../run-agent-step'
@@ -53,7 +51,6 @@ describe('the step budget of a turn', () => {
       ...runtime
     } = createTestAgentRuntimeParams()
     dbSpies = setupDbSpies(createMockDbOperations())
-    spyOn(analytics, 'trackEvent').mockImplementation(() => {})
     chunks = []
 
     template = {

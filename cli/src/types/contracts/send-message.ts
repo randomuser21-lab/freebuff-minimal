@@ -27,8 +27,8 @@ export type SponsoredSend = {
 /**
  * An event turn: a background command this chat started has ended. It is the
  * conversation's own turn, with its memory and steering, but the user did not
- * type it: no user bubble, no draft attachments or bash output taken, no
- * send analytics, and it never starts a Freebuff session.
+ * type it: no user bubble, no draft attachments or bash output taken, and it
+ * never starts a Freebuff session.
  */
 export type WakeSend = {
   /** The transcript row shown instead of the prompt. */

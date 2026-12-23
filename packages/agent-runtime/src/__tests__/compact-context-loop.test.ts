@@ -4,7 +4,6 @@
  * time and that the history the model sees is the one it should.
  */
 
-import * as analytics from '@codebuff/common/analytics'
 import { TEST_USER_ID } from '@codebuff/common/old-constants'
 import { createTestAgentRuntimeParams } from '@codebuff/common/testing/fixtures/agent-runtime'
 import { clearMockedModules } from '@codebuff/common/testing/mock-modules'
@@ -284,60 +283,23 @@ describe('compactContext in loopAgentSteps', () => {
       reportedInput: 1000,
     })
     const attempt = logged.find(
-      (row) => row.axiomEvent === 'context_compaction.attempt',
+      (row) => row.outcome !== undefined && row.compaction_id !== undefined,
     )
     expect(attempt).toMatchObject({
       outcome: 'applied',
       summary_id: 'ready-summary',
-      compaction_version: 'summary-v1',
       ready_summary: true,
       waited_for_pending: false,
     })
     expect(attempt.duration_ms).toBeGreaterThanOrEqual(0)
-    const request =
-      runtimeImpl.promptAiSdkStream.mock.calls[0][0].extraCodebuffMetadata
-    expect(request).toMatchObject({
-      compaction_request_group: 'first_after_compaction',
-      compaction_id: attempt.compaction_id,
-      compaction_summary_id: 'ready-summary',
-      compaction_root_version: 'summary-v1',
-      compaction_version: 'summary-v1',
-    })
-    expect(request.compaction_request_id).toBeTruthy()
     expect(
       logged.find(
-        (row) => row.axiomEvent === 'context_compaction.first_output',
+        (row) => row.idle_return !== undefined,
       ),
     ).toMatchObject({ idle_return: true, agent_run_id: attempt.agent_run_id })
     expect(
-      logged.find((row) => row.axiomEvent === 'context_compaction.followup'),
+      logged.find((row) => row.reread_paths !== undefined),
     ).toMatchObject({ compaction_id: attempt.compaction_id })
-  })
-
-  it('labels small runs too, without inheriting a parent request group', async () => {
-    await runLoop(baseTemplate, [userMessage('small')], {
-      reportedInput: 100,
-      state: { parentId: 'parent' },
-      runtimeOverrides: {
-        extraCodebuffMetadata: {
-          compaction_root_version: 'summary-v1',
-          compaction_root_run_id: 'root',
-          compaction_id: 'parent-swap',
-          compaction_summary: '1',
-          compaction_request_group: 'first_after_compaction',
-        },
-      },
-    })
-    const request =
-      runtimeImpl.promptAiSdkStream.mock.calls[0][0].extraCodebuffMetadata
-    expect(request).toMatchObject({
-      compaction_version: 'not-enabled',
-      compaction_root_version: 'summary-v1',
-      compaction_root_run_id: 'root',
-      compaction_request_group: 'other',
-    })
-    expect(request.compaction_id).toBeUndefined()
-    expect(request.compaction_summary).toBeUndefined()
   })
 
   /** Lets background summaries settle. */
@@ -352,7 +314,6 @@ describe('compactContext in loopAgentSteps', () => {
     order = []
     resetConversationSummariesForTest()
     dbSpies = setupDbSpies(createMockDbOperations())
-    spyOn(analytics, 'trackEvent').mockImplementation(() => {})
   })
 
   afterEach(() => {
@@ -401,7 +362,6 @@ describe('compactContext in loopAgentSteps', () => {
       ).toBe(SUMMARY_TEXT.trim())
       expect(logged).toContainEqual(
         expect.objectContaining({
-          axiomEvent: 'compaction_summary',
           outcome: 'completed',
           mode: 'background',
         }),
@@ -514,7 +474,6 @@ describe('compactContext in loopAgentSteps', () => {
         expect(joined(seenMessages[1])).not.toContain('MODEL SUMMARY')
         expect(logged).toContainEqual(
           expect.objectContaining({
-            axiomEvent: 'context_compaction.first_output',
             idle_return: false,
           }),
         )
@@ -560,7 +519,6 @@ describe('compactContext in loopAgentSteps', () => {
       )
       expect(logged).toContainEqual(
         expect.objectContaining({
-          axiomEvent: 'context_compaction_completed',
           trigger_reason: 'cache_expiry',
         }),
       )
@@ -636,14 +594,15 @@ describe('compactContext in loopAgentSteps', () => {
         expect(sent).toContain('DISTINCTIVE PRIOR ANSWER')
         expect(sent).toContain(RESUME)
         expect(sent).not.toContain('MODEL SUMMARY')
-        expect(logged).not.toContainEqual(
-          expect.objectContaining({ axiomEvent: 'context_compaction_completed' }),
-        )
-        // What the post-deploy query counts resumed turns by.
+        expect(
+          logged.some(
+            (row: any) =>
+              row.preserved_fresh_messages !== undefined ||
+              row.post_tokens !== undefined,
+          ),
+        ).toBe(false)
         expect(logged).toContainEqual(
           expect.objectContaining({
-            axiomEvent: 'context_compaction.first_output',
-            continuation_prompt: 'true',
             idle_return: false,
           }),
         )
@@ -900,11 +859,11 @@ describe('compactContext in loopAgentSteps', () => {
         })
         expect(seenMessages).toHaveLength(0)
         const summary = logged.find(
-          (row) => row.axiomEvent === 'compaction_summary',
+          (row) => row.mode !== undefined && row.summary_id !== undefined,
         )
         expect(summary).toMatchObject({ outcome: 'failed' })
         expect(
-          logged.find((row) => row.axiomEvent === 'context_compaction.attempt'),
+          logged.find((row) => row.outcome !== undefined && row.compaction_id !== undefined),
         ).toMatchObject({
           outcome: 'failed',
           summary_id: summary.summary_id,
@@ -951,7 +910,7 @@ describe('compactContext in loopAgentSteps', () => {
       compactContext: { maxContextLength: 4096 },
     } as AgentTemplate
     const attemptOf = (logged: any[]) =>
-      logged.find((row) => row.axiomEvent === 'context_compaction.attempt')
+      logged.find((row) => row.outcome !== undefined && row.compaction_id !== undefined)
 
     it('answers first, without a summary, when none is ready', async () => {
       const logged: any[] = []
@@ -1047,7 +1006,7 @@ describe('compactContext in loopAgentSteps', () => {
       })
       expect(
         logged.filter(
-          (row) => row.axiomEvent === 'context_compaction_completed',
+          (row) => row.preserved_fresh_messages !== undefined || row.post_tokens !== undefined,
         ),
       ).toEqual([
         expect.objectContaining({
@@ -1140,7 +1099,7 @@ describe('compactContext in loopAgentSteps', () => {
       expect(summaryRequests).toHaveLength(1)
       expect(order.at(-1)).toBe('summary')
       expect(
-        logged.filter((row) => row.axiomEvent === 'compaction_summary'),
+        logged.filter((row) => row.mode !== undefined && row.summary_id !== undefined),
       ).toEqual([
         expect.objectContaining({ mid_turn: false, context_token_count: 165_010 }),
       ])
@@ -1165,7 +1124,7 @@ describe('compactContext in loopAgentSteps', () => {
         'agent',
       ])
       expect(
-        logged.filter((row) => row.axiomEvent === 'compaction_summary'),
+        logged.filter((row) => row.mode !== undefined && row.summary_id !== undefined),
       ).toEqual([
         expect.objectContaining({ mid_turn: true, context_token_count: 295_010 }),
       ])
@@ -1198,7 +1157,7 @@ describe('compactContext in loopAgentSteps', () => {
       expect(sent).not.toContain('MODEL SUMMARY')
       expect(summaryRequests).toHaveLength(0)
       expect(
-        logged.find((row) => row.axiomEvent === 'context_compaction.attempt'),
+        logged.find((row) => row.outcome !== undefined && row.compaction_id !== undefined),
       ).toMatchObject({
         outcome: 'applied',
         trigger_reason: 'context_limit',
@@ -1225,7 +1184,7 @@ describe('compactContext in loopAgentSteps', () => {
       expect(order).toEqual(['agent', 'agent', 'summary', 'agent'])
       expect(joined(seenMessages[2])).toContain('MODEL SUMMARY')
       expect(
-        logged.find((row) => row.axiomEvent === 'context_compaction.attempt'),
+        logged.find((row) => row.outcome !== undefined && row.compaction_id !== undefined),
       ).toMatchObject({
         outcome: 'applied',
         trigger_reason: 'context_limit',
@@ -1261,7 +1220,7 @@ describe('compactContext in loopAgentSteps', () => {
       await settle()
       expect(summaryRequests).toHaveLength(1)
       expect(
-        logged.filter((row) => row.axiomEvent === 'compaction_summary'),
+        logged.filter((row) => row.mode !== undefined && row.summary_id !== undefined),
       ).toEqual([
         expect.objectContaining({ mid_turn: true, context_token_count: 27_010 }),
       ])
@@ -1301,7 +1260,7 @@ describe('compactContext in loopAgentSteps', () => {
       expect(finished).toEqual(['cancelled'])
       expect(order).toEqual(['agent', 'agent', 'summary', 'finish'])
       expect(
-        logged.filter((row) => row.axiomEvent === 'compaction_summary'),
+        logged.filter((row) => row.mode !== undefined && row.summary_id !== undefined),
       ).toEqual([
         expect.objectContaining({
           outcome: 'completed',
@@ -1360,20 +1319,10 @@ describe('compactContext in loopAgentSteps', () => {
           reportedInput: 9_000,
           state: {
             compactionSummary: compacted.agentState.compactionSummary,
-            pendingCompactionTelemetry: JSON.parse(
-              JSON.stringify(compacted.agentState.pendingCompactionTelemetry),
-            ),
           },
         },
       )
       expect(next.agentState.compactionSummary?.contextTokens).toBe(9_010)
-      expect(
-        runtimeImpl.promptAiSdkStream.mock.calls[0][0].extraCodebuffMetadata,
-      ).toMatchObject({
-        compaction_request_group: 'first_after_compaction',
-        compaction_id: compacted.agentState.pendingCompactionTelemetry!.id,
-      })
-      expect(next.agentState.pendingCompactionTelemetry).toBeUndefined()
     })
 
     it('makes a summary now when none exists', async () => {
@@ -1387,20 +1336,14 @@ describe('compactContext in loopAgentSteps', () => {
       )
     })
 
-    it('labels the summary it makes as manual, on the receipt and the log', async () => {
+    it('labels the summary it makes as manual in the log', async () => {
       const logged: Array<Record<string, unknown>> = []
       await runLoop(optedIn, idleHistory(0), { prompt: '/compact', logged })
       expect(
-        runtimeImpl.promptAiSdkStream.mock.calls[0][0].extraCodebuffMetadata,
-      ).toMatchObject({
-        compaction_request_group: 'summary',
-        compaction_trigger: 'manual',
-      })
+        logged.find((row) => row.mode !== undefined && row.summary_id !== undefined),
+      ).toMatchObject({ mode: 'foreground' })
       expect(
-        logged.find((row) => row.axiomEvent === 'compaction_summary'),
-      ).toMatchObject({ trigger_reason: 'manual', mode: 'foreground' })
-      expect(
-        logged.find((row) => row.axiomEvent === 'context_compaction.attempt'),
+        logged.find((row) => row.outcome !== undefined && row.compaction_id !== undefined),
       ).toMatchObject({ trigger_reason: 'manual', outcome: 'applied' })
     })
 
@@ -1425,7 +1368,7 @@ describe('compactContext in loopAgentSteps', () => {
         'conversation_summary',
       )
       expect(
-        logged.find((row) => row.axiomEvent === 'context_compaction.attempt'),
+        logged.find((row) => row.outcome !== undefined && row.compaction_id !== undefined),
       ).toMatchObject({ trigger_reason: 'manual', outcome: 'noop' })
     })
 
@@ -1474,10 +1417,10 @@ describe('compactContext in loopAgentSteps', () => {
           'MODEL SUMMARY',
         )
         expect(
-          logged.find((row) => row.axiomEvent === 'compaction_summary'),
-        ).toMatchObject({ trigger_reason: 'manual', outcome: 'failed' })
+          logged.find((row) => row.mode !== undefined && row.summary_id !== undefined),
+        ).toMatchObject({ outcome: 'failed' })
         expect(
-          logged.find((row) => row.axiomEvent === 'context_compaction.attempt'),
+          logged.find((row) => row.outcome !== undefined && row.compaction_id !== undefined),
         ).toMatchObject({ trigger_reason: 'manual', outcome: 'failed' })
       })
 

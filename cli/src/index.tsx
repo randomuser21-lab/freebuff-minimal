@@ -11,7 +11,6 @@ import fs from 'fs'
 import os from 'os'
 import path from 'path'
 
-import { AnalyticsEvent } from '@codebuff/common/constants/analytics-events'
 import { getProjectFileTree } from '@codebuff/common/project-file-tree'
 import { getDefaultAgentDirs, getWebsiteUrl } from '@codebuff/sdk'
 import {
@@ -33,8 +32,6 @@ import { loadPackageVersion, parseArgs } from './cli-args'
 import { runPlainLogin } from './login/plain-login'
 import { initializeApp } from './init/init-app'
 import { getProjectRoot, setProjectRoot } from './project-files'
-import { trackEvent } from './utils/analytics'
-import { captureCliFunnel } from './utils/cli-product-funnel'
 import { installAiSdkWarningLogger } from './utils/ai-sdk-warnings'
 import {
   getTrustStorePath,
@@ -67,11 +64,8 @@ import {
 import { initializeAgentRegistry } from './utils/local-agent-registry'
 import { trimOversizedChatLogs } from './utils/chat-history'
 import { logger } from './utils/logger'
-import { drainClientLogs } from './utils/log-shipper'
-import { takePreviousFatalCrash } from './utils/fatal-crash-report'
 import { shouldShowProjectPicker } from './utils/project-picker'
 import { saveRecentProject } from './utils/recent-projects'
-import { startEngagementTracking } from './utils/engagement'
 import {
   CLI_RENDERER_EXIT_SIGNALS,
   exitAfterTerminalGone,
@@ -79,7 +73,6 @@ import {
   installProcessCleanupHandlers,
 } from './utils/renderer-cleanup'
 import { isTerminalGoneError } from './utils/terminal-gone'
-import { startWindowsMachineProcessCensus } from './utils/helper-process-telemetry'
 import { startTerminalWatchdog } from './utils/terminal-watchdog'
 import { installTerminalProtocolController } from './utils/terminal-protocol-controller'
 import { initializeSkillRegistry } from './utils/skill-registry'
@@ -262,7 +255,7 @@ async function main(): Promise<void> {
     process.exit(exitCode)
   }
 
-  // `freebuff doctor`: before sign-in or analytics, so it still runs when those
+  // `freebuff doctor`: before sign-in or setup, so it still runs when those
   // are what is broken (doctor/index.ts).
   if (isDoctorInvocation(process.argv)) {
     process.exit(
@@ -291,8 +284,6 @@ async function main(): Promise<void> {
   // user, so the keychain answer is in the credentials cache by then. The
   // awaits listed below close the remaining pre-paint windows:
   //   - commands that exit instead of rendering (login),
-  //   - the analytics rows (token must be classified before they ship;
-  //     shipped rows leave the process, so post-settle rows must not flip),
   //   - the fallback before the renderer when we could not get far enough
   //     ahead of it (slow trusts/registry or non-TTY runs).
   // Fully-overlapped users keep the spare latency for a clearer startup; the
@@ -314,15 +305,6 @@ async function main(): Promise<void> {
   // Set the auth token for the API client
   setApiClientAuthToken(getAuthToken())
 
-  captureCliFunnel(
-    'launch',
-    'started',
-    {
-      entry_account_state: getAuthToken() ? 'stored_credentials' : 'signed_out',
-    },
-    'launch',
-  )
-
   // Handle login command before rendering the app. Login rewrites the
   // credentials, so it must not race the startup keychain read.
   if (isLoginCommand) {
@@ -336,48 +318,6 @@ async function main(): Promise<void> {
   const homeDir = os.homedir()
   const startCwd = process.cwd()
   const showProjectPicker = shouldShowProjectPicker(startCwd, homeDir)
-  if (!showProjectPicker)
-    captureCliFunnel(
-      'context',
-      'succeeded',
-      { project_kind: 'local' },
-      'initial',
-    )
-
-  // Requires analytics to be initialized, which is done in initializeApp.
-  // The token settles first: analytics rows ship without a retry, so the
-  // launch/crash rows must not record a sign-in state the keychain read
-  // would have overturned one tick later.
-  await storedAuthTokenPromise
-  trackEvent(AnalyticsEvent.APP_LAUNCHED, {
-    version: loadPackageVersion(),
-    platform: process.platform,
-    arch: process.arch,
-    hasInitialPrompt: false,
-    hasAgentOverride: false,
-    continueChat,
-    initialMode: 'LITE',
-    isFreeBuff: true,
-  })
-  // The previous launch died on a fatal error and could only leave a local
-  // report on its way out; ship it now (fatal-crash-report.ts).
-  const previousCrash = takePreviousFatalCrash()
-  if (previousCrash) {
-    try {
-      trackEvent(AnalyticsEvent.CLI_FATAL_CRASH, previousCrash)
-      void drainClientLogs()
-    } catch {
-      // Crash telemetry must never block a launch.
-    }
-  }
-  // Start shipping the launch row now, well before the Windows watchdog is
-  // armed. If endpoint security terminates this process during that spawn, the
-  // next --continue launch still has a prior row for the health dashboard's
-  // rapid-resume and interruption joins.
-  if (process.platform === 'win32') {
-    void drainClientLogs()
-  }
-
   // Initialize agent registry (loads user agents via SDK).
   // Repository-scoped .agents directories (cwd and its parent) execute code
   // on import and spawn mcp.json servers, so they pass the trust gate first;
@@ -458,16 +398,6 @@ async function main(): Promise<void> {
       async (newProjectPath: string) => {
         // Change process working directory
         process.chdir(newProjectPath)
-        captureCliFunnel('context', 'succeeded', { project_kind: 'folder' })
-
-        // Track directory change (avoid logging full paths for privacy)
-        const isGitRepo = fs.existsSync(path.join(newProjectPath, '.git'))
-        const pathDepth = newProjectPath.split(path.sep).filter(Boolean).length
-        trackEvent(AnalyticsEvent.CHANGE_DIRECTORY, {
-          isGitRepo,
-          pathDepth,
-          isHomeDir: newProjectPath === os.homedir(),
-        })
         // Update the project root in the module state
         setProjectRoot(newProjectPath)
         // Reset client to ensure tools use the updated project root
@@ -515,10 +445,6 @@ async function main(): Promise<void> {
   // process disappears. Started before the renderer begins enabling terminal
   // modes; the clean-shutdown path (renderer-cleanup) disarms it.
   startTerminalWatchdog()
-  // Windows only: count powershell/conhost/bash/cmd machine-wide every ten
-  // minutes and report a flood (cli.helper_process_flood) — the symptom users
-  // see in Task Manager, which nothing server-side can observe.
-  startWindowsMachineProcessCensus()
   // Background, one-time; the descriptor reads `unknown` until it resolves.
   void startClientEnvironmentProbe()
 
@@ -586,12 +512,6 @@ async function main(): Promise<void> {
   renderer.once('destroy', installSplitMouseReportGuard(renderer))
   process.removeListener('uncaughtException', earlyFatalHandler)
   process.removeListener('unhandledRejection', earlyFatalHandler)
-
-  // Start the engaged-time heartbeat only once the interactive TUI is actually
-  // live — reaching renderer creation means this is a real session (the
-  // login/smoke-test commands all exit earlier), matching the MESSAGE_SENT DAU
-  // signal. Stopped in exitCliCleanly().
-  startEngagementTracking()
 
   createRoot(renderer).render(
     <QueryClientProvider client={queryClient}>

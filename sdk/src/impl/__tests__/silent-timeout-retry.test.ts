@@ -7,8 +7,6 @@
  */
 import { afterEach, describe, expect, it } from 'bun:test'
 
-import { getAxiomOnlyLogEvent } from '@codebuff/common/util/axiom-only-log'
-
 import { promptAiSdkStream } from '../llm'
 
 import type { StreamChunk } from '@codebuff/common/types/contracts/llm'
@@ -54,12 +52,10 @@ const answerThenTimeout = (text: string) =>
     { headers: { 'Content-Type': 'text/event-stream' } },
   )
 
-/** What a host that forwards only allowlisted events (the hosted Cloud
- *  worker's cloudSdkLogger) would ship of the SDK's logs. */
-let shipped: Array<{ event: string; data: Record<string, unknown> }> = []
+let shipped: Array<Record<string, unknown>> = []
 const ship = (data: unknown) => {
-  const event = getAxiomOnlyLogEvent(data)
-  if (event) shipped.push(event as (typeof shipped)[number])
+  if (data && typeof data === 'object')
+    shipped.push(data as Record<string, unknown>)
 }
 const logger = {
   debug: ship,
@@ -73,9 +69,7 @@ const logger = {
   },
 }
 const silentTimeoutEvents = () =>
-  shipped
-    .filter((e) => String(e.data.metric).startsWith('stream_silent_timeout'))
-    .map((e) => e.data)
+  shipped.filter((e) => String(e.metric).startsWith('stream_silent_timeout'))
 
 describe('promptAiSdkStream after a silent request timeout', () => {
   const originalFetch = globalThis.fetch
@@ -105,7 +99,6 @@ describe('promptAiSdkStream after a silent request timeout', () => {
       userInputId: 'input-1',
       sendAction: async () => undefined,
       logger,
-      trackEvent: async () => undefined,
       signal,
     } as unknown as Parameters<typeof promptAiSdkStream>[0])
     return { stream, calls: () => calls }

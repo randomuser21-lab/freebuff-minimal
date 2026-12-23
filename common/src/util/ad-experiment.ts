@@ -436,7 +436,7 @@ export interface SponsorBreakSplitParse {
  * or half-applying. The failure mode this avoids is the expensive one: a
  * partially-applied split is a silent, unbalanced experiment that nobody
  * notices until the readout, where a whole-table fallback is visible the
- * moment anyone compares the knob to `sponsor_break_arm` in Axiom.
+ * moment anyone compares the knob to `sponsor_break_arm` in the ads readout.
  *
  * A table summing UNDER 10,000 is LEGAL and means the remainder stays in
  * `control` -- which is how a 10% ramp is expressed.

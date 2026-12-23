@@ -1,6 +1,5 @@
 import { endsAgentStepParam, toolNames } from '@codebuff/common/tools/constants'
 import { toolParams } from '@codebuff/common/tools/list'
-import { FILE_WRITE_GUARD_EVENT } from '@codebuff/common/util/axiom-only-log'
 import { generateCompactId } from '@codebuff/common/util/string'
 import { cloneDeepKeepingZod } from '../util/zod-safe-clone'
 
@@ -376,7 +375,6 @@ async function refuseTruncatedCall(params: {
   await params.onResponseChunk({ type: 'error', message: error })
   logger.warn(
     {
-      axiomEvent: FILE_WRITE_GUARD_EVENT,
       metric: 'truncated_tool_call_refused',
       toolName,
       model: agentTemplate.model,

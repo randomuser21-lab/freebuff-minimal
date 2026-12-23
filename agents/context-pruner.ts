@@ -84,9 +84,6 @@ const definition: AgentDefinition = {
     /** Fudge factor for token count threshold to trigger pruning earlier */
     const TOKEN_COUNT_FUDGE_FACTOR = 1_000
 
-    /** Axiom-only operational event understood by the logging adapters. */
-    const CONTEXT_PRUNING_COMPLETED_EVENT = 'context_pruning.completed'
-
     /** Prompt cache expiry time (Anthropic caches for 5 minutes by default) */
     const CACHE_EXPIRY_MS: number = params?.cacheExpiryMs ?? 5 * 60 * 1000
 
@@ -1026,11 +1023,10 @@ ${SUMMARY_DISCLAIMER}${lastUserImageParts.length > 0 ? `\n\n${CARRIED_IMAGES_NOT
         : 'context_limit'
       : 'cache_expiry'
 
-    // Telemetry is best-effort and must never block the actual pruning update.
+    // Logging is best-effort and must never block the actual pruning update.
     try {
       logger.info(
         {
-          axiomEvent: CONTEXT_PRUNING_COMPLETED_EVENT,
           agent_run_id: agentState.runId,
           parent_agent_run_id: agentState.parentId,
           trigger_reason: triggerReason,

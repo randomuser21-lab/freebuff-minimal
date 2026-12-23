@@ -79,7 +79,7 @@ function bashHeredoc(command: string, output: string): string | undefined {
 
 // The Microsoft Store's `python`/`python3` placeholder: it prints this and
 // exits 9009, which bash reports as 49 (the low byte). About 9% of Windows
-// users hit it on a given day (Axiom `desktop.terminal_command_timing`, 2026-12).
+// users hit it on a given day (desktop terminal-command timing data, 2026-12).
 const PYTHON_STORE_STUB = /Python was not found; run without arguments to install from the Microsoft Store/
 const RUNS_PYTHON = /(?:^|[\s;&|(])python3?(?:\.exe)?(?=\s|$)/m
 

@@ -6,8 +6,6 @@ const testDefaults: Record<string, string> = {
   NEXT_PUBLIC_CB_ENVIRONMENT: 'test',
   NEXT_PUBLIC_CODEBUFF_APP_URL: 'http://localhost:3000',
   NEXT_PUBLIC_SUPPORT_EMAIL: 'support@freebuff.com',
-  NEXT_PUBLIC_POSTHOG_API_KEY: 'test-posthog-key',
-  NEXT_PUBLIC_POSTHOG_HOST_URL: 'https://us.i.posthog.com',
   NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: 'pk_test_placeholder',
   NEXT_PUBLIC_STRIPE_CUSTOMER_PORTAL:
     'https://billing.stripe.com/p/login/test_placeholder',
@@ -87,9 +85,3 @@ if (process.env.CI !== 'true' && process.env.CI !== '1') {
 // Hint to downstream code that this is a test runtime
 process.env.NODE_ENV ||= 'test'
 process.env.BUN_ENV ||= 'test'
-
-// No test anywhere ships telemetry to the production Axiom dataset, even if the
-// caller's environment claims NEXT_PUBLIC_CB_ENVIRONMENT is prod. Desktop server
-// children are spawned with { ...process.env }, so they inherit this too.
-// An explicit override still wins (freebuff-desktop's log-shipper.test.ts opts in).
-process.env.FREEBUFF_SHIP_LOGS ??= 'false'
