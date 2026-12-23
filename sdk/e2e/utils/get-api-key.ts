@@ -30,21 +30,6 @@ export function skipIfNoApiKey(): boolean {
   return false
 }
 
-/**
- * Check if output indicates an authentication error.
- */
-export function isAuthError(output: {
-  type: string
-  message?: string
-}): boolean {
-  if (output.type !== 'error') return false
-  const msg = output.message?.toLowerCase() ?? ''
-  return (
-    msg.includes('authentication') ||
-    msg.includes('api key') ||
-    msg.includes('unauthorized')
-  )
-}
 
 /**
  * Check if output indicates a network error (e.g., backend unreachable, timeout, rate limit).
