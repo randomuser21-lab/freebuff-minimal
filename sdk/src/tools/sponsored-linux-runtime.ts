@@ -24,7 +24,7 @@ const BWRAP_PATHS = [
   '/run/current-system/sw/bin/bwrap',
 ]
 
-export type SponsoredLinuxPaths = {
+type SponsoredLinuxPaths = {
   exists: (pathname: string) => boolean
   realpath: (pathname: string) => string
   searchPath: string

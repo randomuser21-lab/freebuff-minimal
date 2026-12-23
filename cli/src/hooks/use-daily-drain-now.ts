@@ -7,7 +7,7 @@ import type { FreebuffFreebucksWindow } from '@codebuff/common/types/freebuff-se
 /** How often a running hour's figure re-renders: a 3-hour model moves the
  *  pool 3 minutes a minute, so this keeps the countdown within a minute.
  *  Desktop's `useDailyShown` ticks at the same rate. */
-export const DAILY_DRAIN_TICK_MS = 5_000
+const DAILY_DRAIN_TICK_MS = 5_000
 
 /**
  * The clock the daily figure is drawn at (`freebucksDailyShown`): now, or the

@@ -57,7 +57,7 @@ export type ThinkStreamSegment = {
   text: string
 }
 
-export interface ThinkTagStreamOptions {
+interface ThinkTagStreamOptions {
   /**
    * Treat the stream as already inside a think block, so a first orphan
    * `</think>` closes it and everything before it is reasoning.
@@ -90,7 +90,7 @@ export const IMPLICIT_OPEN_BUDGET_CHARS = 4000
  */
 export const MID_PROSE_THINK_BUDGET_CHARS = 1000
 
-export interface ThinkStreamFlushOptions {
+interface ThinkStreamFlushOptions {
   /**
    * The model ended the step itself: it finished with a reason other than the
    * output limit, and the stream was neither aborted nor interrupted.

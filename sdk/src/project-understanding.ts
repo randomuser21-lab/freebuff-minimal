@@ -15,12 +15,6 @@ import {
   buildProjectUnderstandingPrompt,
 } from '@codebuff/common/project-understanding/agent'
 import {
-  PROJECT_STATS_READ_LIMITS,
-  computeProjectStats,
-  countLines,
-  shouldCountLines,
-} from '@codebuff/common/project-understanding/stats'
-import {
   normalizeProjectUnderstanding,
   projectUnderstandingTemplateSchema,
 } from '@codebuff/common/project-understanding/template'
@@ -31,10 +25,7 @@ import { getWebsiteUrl } from './constants'
 
 import type { AgentDefinition } from '@codebuff/common/templates/initial-agents-dir/types/agent-definition'
 import type { Logger } from '@codebuff/common/types/contracts/logger'
-import type {
-  ProjectStats,
-  ProjectStatsFile,
-} from '@codebuff/common/project-understanding/stats'
+import type { ProjectStats } from '@codebuff/common/project-understanding/stats';
 import type {
   ProjectUnderstanding,
   ProjectUnderstandingTemplate,
@@ -233,44 +224,4 @@ export async function understandProject(params: {
     )
     return 'failed'
   }
-}
-
-/**
- * Count a project's files from a listing, reading the ones worth counting
- * lines in under PROJECT_STATS_READ_LIMITS. `readFile` returns `null` for a
- * file it could not read (or that is too large, when it can tell from size).
- */
-export async function countProjectFiles(params: {
-  paths: readonly string[]
-  fileCountIsLowerBound: boolean
-  readFile: (path: string) => Promise<string | null>
-  signal?: AbortSignal
-}): Promise<ProjectStats> {
-  const limits = PROJECT_STATS_READ_LIMITS
-  const files: ProjectStatsFile[] = []
-  let reads = 0
-  let bytes = 0
-  for (const path of params.paths) {
-    if (params.signal?.aborted) break
-    if (
-      !shouldCountLines(path) ||
-      reads >= limits.maxFiles ||
-      bytes >= limits.maxTotalBytes
-    ) {
-      files.push({ path })
-      continue
-    }
-    reads++
-    const content = await params.readFile(path).catch(() => null)
-    if (content === null || content.length > limits.maxFileBytes) {
-      files.push({ path })
-      continue
-    }
-    bytes += content.length
-    files.push({ path, lines: countLines(content) })
-  }
-  return computeProjectStats({
-    files,
-    fileCountIsLowerBound: params.fileCountIsLowerBound,
-  })
 }

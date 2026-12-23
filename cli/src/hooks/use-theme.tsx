@@ -15,7 +15,7 @@ type ThemeStore = {
   theme: ChatTheme
 }
 
-export let useThemeStore: UseBoundStore<StoreApi<ThemeStore>> = (() => {
+let useThemeStore: UseBoundStore<StoreApi<ThemeStore>> = (() => {
   throw new Error('useThemeStore not initialized')
 }) as any
 let themeStoreInitialized = false

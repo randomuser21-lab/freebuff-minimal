@@ -31,7 +31,7 @@ import type { Logger } from '@codebuff/common/types/contracts/logger'
 import type { Message } from '@codebuff/common/types/messages/codebuff-message'
 
 /** The task check's result: the answer, and the feedback it gave, if any. */
-export type TaskCheckResult = {
+type TaskCheckResult = {
   answer: TaskCheckAnswer
   feedback: string[]
 }
@@ -46,7 +46,7 @@ export function offersTaskCheckTool(params: {
 }
 
 /** The tool call's input as a result, or null when it does not parse. */
-export function readTaskCheckToolInput(input: unknown): TaskCheckResult | null {
+function readTaskCheckToolInput(input: unknown): TaskCheckResult | null {
   const parsed = toolParams[TASK_CHECK_TOOL_NAME].inputSchema.safeParse(input)
   if (!parsed.success) return null
   return {

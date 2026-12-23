@@ -88,7 +88,7 @@ export const FOLLOWUP_SUGGESTION_TOOL_NAMES: ReadonlySet<string> = new Set([
 ])
 export const MAX_FOLLOWUP_SUGGESTION_CALLS_PER_RESPONSE = 8
 export const FOLLOWUP_SUGGESTION_LIMIT_TAG = 'FOLLOWUP_SUGGESTION_LIMIT'
-export const FOLLOWUP_SUGGESTION_LIMIT_MESSAGE = `Your previous response was cut off because it called a follow-up suggestion tool more than ${MAX_FOLLOWUP_SUGGESTION_CALLS_PER_RESPONSE} times. The first ${MAX_FOLLOWUP_SUGGESTION_CALLS_PER_RESPONSE} suggestions were shown to the user. Do not suggest more follow-ups this turn.`
+const FOLLOWUP_SUGGESTION_LIMIT_MESSAGE = `Your previous response was cut off because it called a follow-up suggestion tool more than ${MAX_FOLLOWUP_SUGGESTION_CALLS_PER_RESPONSE} times. The first ${MAX_FOLLOWUP_SUGGESTION_CALLS_PER_RESPONSE} suggestions were shown to the user. Do not suggest more follow-ups this turn.`
 
 /**
  * Any tool, once a single response has made this many calls. Seen 10-22 on
@@ -101,8 +101,8 @@ export const FOLLOWUP_SUGGESTION_LIMIT_MESSAGE = `Your previous response was cut
  * response fans out to a few dozen calls at most.
  */
 export const MAX_TOOL_CALLS_PER_RESPONSE = 100
-/** Tools adjacent calls of which run at once, as none changes the workspace; the rest run in order. */
-export const CONCURRENT_READ_TOOLS: ReadonlySet<string> = new Set([
+/** Read-only tools adjacent calls of which run at once; the rest run in order. */
+const CONCURRENT_READ_TOOLS: ReadonlySet<string> = new Set([
   'read_files',
   'code_search',
   'glob',
@@ -111,7 +111,7 @@ export const CONCURRENT_READ_TOOLS: ReadonlySet<string> = new Set([
 ])
 export const MAX_CONCURRENT_READS = 8
 export const TOOL_CALL_LIMIT_TAG = 'TOOL_CALL_LIMIT'
-export const TOOL_CALL_LIMIT_MESSAGE = `Your previous response was cut off because it made more than ${MAX_TOOL_CALLS_PER_RESPONSE} tool calls. The first ${MAX_TOOL_CALLS_PER_RESPONSE} ran and their results are above. Do not repeat a call whose result you already have; if more work is needed, make fewer calls per response.`
+const TOOL_CALL_LIMIT_MESSAGE = `Your previous response was cut off because it made more than ${MAX_TOOL_CALLS_PER_RESPONSE} tool calls. The first ${MAX_TOOL_CALLS_PER_RESPONSE} ran and their results are above. Do not repeat a call whose result you already have; if more work is needed, make fewer calls per response.`
 
 const RECOVERY_BY_SOURCE: Record<
   StreamRecoverySource,
@@ -141,7 +141,7 @@ const SOURCE_BY_RECOVERY_TAG: ReadonlyMap<string, StreamRecoverySource> =
     ]),
   )
 
-export interface TrailingStreamRecoveryStreak {
+interface TrailingStreamRecoveryStreak {
   /** How many recovery notes (either kind) are stacked at the tail. */
   count: number
   /** The kind of the most recent one, or undefined if count is 0. A streak

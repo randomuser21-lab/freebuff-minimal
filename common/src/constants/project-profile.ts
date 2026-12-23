@@ -12,7 +12,7 @@ export const PROJECT_APP_KINDS = [
   'Other',
 ] as const
 
-export type ProjectAppKind = (typeof PROJECT_APP_KINDS)[number]
+type ProjectAppKind = (typeof PROJECT_APP_KINDS)[number]
 
 export const PROJECT_PROFILE_STATUSES = [
   'unchanged',

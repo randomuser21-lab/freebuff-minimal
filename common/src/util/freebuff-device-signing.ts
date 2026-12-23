@@ -27,7 +27,7 @@ import {
   freebuffDeviceSignaturePayload,
 } from '../types/freebuff-model-catalog'
 
-export type FreebuffDeviceClient = 'cli' | 'desktop'
+type FreebuffDeviceClient = 'cli' | 'desktop'
 
 /** What an install stores. The private key never leaves it. */
 export interface FreebuffDeviceKeyRecord {
@@ -49,7 +49,7 @@ export interface FreebuffDeviceKeyStore {
 }
 
 /** Who a request is made as: one registration per account and API host. */
-export interface FreebuffDeviceAccount {
+interface FreebuffDeviceAccount {
   token: string
   /** The account's user id when the client knows it; otherwise the account is
    *  identified by a digest of its token (a new login registers again). */
@@ -79,7 +79,7 @@ const REGISTER_UNSUPPORTED_RETRY_MS = 60 * 60_000
 
 // --- Encoding ----------------------------------------------------------------
 
-export function base64UrlEncode(bytes: Uint8Array): string {
+function base64UrlEncode(bytes: Uint8Array): string {
   let binary = ''
   for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]!)
   return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
@@ -106,7 +106,7 @@ function hex(bytes: Uint8Array): string {
 }
 
 /** Lowercase hex SHA-256 of the body bytes as sent ('' for none). */
-export async function freebuffBodySha256(
+async function freebuffBodySha256(
   body: string | Uint8Array | null | undefined,
   subtle: SubtleCrypto = globalThis.crypto.subtle,
 ): Promise<string> {
@@ -122,7 +122,7 @@ function defaultSubtle(): SubtleCrypto | null {
 }
 
 /** A new key pair, or null where this runtime has no WebCrypto Ed25519. */
-export async function generateFreebuffDeviceKey(
+async function generateFreebuffDeviceKey(
   subtle: SubtleCrypto | null = defaultSubtle(),
 ): Promise<FreebuffDeviceKeyRecord | null> {
   if (!subtle) return null
@@ -175,7 +175,7 @@ export function parseFreebuffDeviceKeyRecord(
   }
 }
 
-export async function importFreebuffDeviceSigningKey(
+async function importFreebuffDeviceSigningKey(
   record: FreebuffDeviceKeyRecord,
   subtle: SubtleCrypto | null = defaultSubtle(),
 ): Promise<CryptoKey | null> {
@@ -194,7 +194,7 @@ export async function importFreebuffDeviceSigningKey(
 }
 
 /** The three device headers for one request, signed with `privateKey`. */
-export async function signFreebuffDeviceRequest(params: {
+async function signFreebuffDeviceRequest(params: {
   privateKey: CryptoKey
   keyId: string
   request: FreebuffDeviceRequest

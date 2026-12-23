@@ -62,7 +62,7 @@ export const PROPOSAL_POLL_INTERVAL_MS = 60_000
 /** A run is mutating the user's repository, and the card is the only view of it. */
 export const PROPOSAL_RUN_POLL_INTERVAL_MS = 8_000
 /** The same idle threshold the display rail uses. */
-export const PROPOSAL_ACTIVITY_THRESHOLD_MS = 30_000
+const PROPOSAL_ACTIVITY_THRESHOLD_MS = 30_000
 
 /**
  * How often to ask, given what is on screen.

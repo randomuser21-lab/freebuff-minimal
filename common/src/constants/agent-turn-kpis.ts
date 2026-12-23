@@ -28,8 +28,8 @@ export function isAgentTurnAgent(fullAgentId: string): boolean {
 }
 
 /** Where a turn ran, as the KPI wall splits it. */
-export const AGENT_TURN_SURFACES = ['cli', 'desktop', 'web', 'mobile'] as const
-export type AgentTurnSurface = (typeof AGENT_TURN_SURFACES)[number]
+const AGENT_TURN_SURFACES = ['cli', 'desktop', 'web', 'mobile'] as const
+type AgentTurnSurface = (typeof AGENT_TURN_SURFACES)[number]
 
 export const TASK_CHECK_ANSWERS = ['yes', 'no', 'undecided'] as const
 export type TaskCheckAnswer = (typeof TASK_CHECK_ANSWERS)[number]
@@ -76,7 +76,7 @@ export const TASK_CHECK_TOOL_NAME = 'report_task_check'
 
 /** At most this many feedback items are kept, each cut to this length. */
 export const TASK_CHECK_MAX_FEEDBACK = 3
-export const TASK_CHECK_FEEDBACK_CHARS = 500
+const TASK_CHECK_FEEDBACK_CHARS = 500
 
 /**
  * Asked of the agent's own model after the turn, with the turn's full history

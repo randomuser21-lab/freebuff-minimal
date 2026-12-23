@@ -55,7 +55,7 @@ type ConstantScrollAccelOptions = {
 }
 
 /** Always scrolls at a constant speed per tick. */
-export class ConstantScrollAccel implements ScrollAcceleration {
+class ConstantScrollAccel implements ScrollAcceleration {
   private multiplier: number
   private buffer: number
 

@@ -12,7 +12,7 @@ const PIXELS_PER_CELL = 15
 // Maximum display width in cells to prevent images from being too large
 const MAX_DISPLAY_WIDTH = 60
 
-export interface DisplaySizeInput {
+interface DisplaySizeInput {
   /** Original image width in pixels */
   width?: number
   /** Original image height in pixels */
@@ -21,7 +21,7 @@ export interface DisplaySizeInput {
   availableWidth: number
 }
 
-export interface DisplaySize {
+interface DisplaySize {
   /** Display width in terminal cells */
   width: number
   /** Display height in terminal cells */

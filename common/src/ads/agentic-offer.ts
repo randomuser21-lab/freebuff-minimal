@@ -58,7 +58,7 @@ import {
 } from './sponsored-skill-fit'
 
 /** `offerPreviewVersion` on a request whose client draws the offer's preview. */
-export const AGENTIC_OFFER_PREVIEW_VERSION = 1
+const AGENTIC_OFFER_PREVIEW_VERSION = 1
 
 /** `agenticOfferRoute` on an `/api/ads` request, and `v` on this route's wire. */
 export const AGENTIC_OFFER_ROUTE_VERSION = 1
@@ -69,7 +69,7 @@ export const AGENTIC_OFFER_PATH = '/api/v1/ads/agentic/offer'
  * Message classification alone, no offer: the Cloud worker's request for a
  * hosted Desktop turn, which local Desktop's offer request used to classify.
  */
-export const MESSAGE_CLASSIFICATION_PATH = '/api/v1/ads/message-classification'
+const MESSAGE_CLASSIFICATION_PATH = '/api/v1/ads/message-classification'
 
 /**
  * The ad training log's record of one decision on this route (COD-738): the
@@ -79,7 +79,6 @@ export const MESSAGE_CLASSIFICATION_PATH = '/api/v1/ads/message-classification'
  * (`@codebuff/bigquery/agentic-offer-context`). Shared by the producer and the
  * reader so the two cannot drift.
  */
-export const AGENTIC_OFFER_TRAINING_LOG_PROVIDER = 'agentic_offer'
 
 /**
  * Was a mirror of `localCapabilitySchema` in
@@ -118,7 +117,7 @@ export const agenticOfferLocalCapabilitySchema = z
   .strict()
 
 /** Mirrors `desktopDeviceSchema` in `freebuff/web/src/app/api/ads/route.ts`. */
-export const agenticOfferDeviceSchema = z
+const agenticOfferDeviceSchema = z
   .object({
     os: z.enum(['linux']),
     timezone: z.string().max(100).optional(),
@@ -139,7 +138,7 @@ const repoFactPath = z
  * training log (Owen, 2026-10-14). Sent top-level, beside the strict
  * capabilities, so a server that predates it ignores it rather than 400ing.
  */
-export const sponsoredRepoFactsSchema: z.ZodType<SponsoredRepoFacts> = z
+const sponsoredRepoFactsSchema: z.ZodType<SponsoredRepoFacts> = z
   .object({
     v: z.literal(1),
     paths: z.array(repoFactPath).max(MAX_REPO_FACT_PATHS),
@@ -311,16 +310,16 @@ export type AgenticOfferRequest = z.infer<typeof agenticOfferRequestSchema>
  * {@link MESSAGE_CLASSIFICATION_PATH}'s body: the offer request's
  * conversation. Nothing in it labels the row; the route sets the surface.
  */
-export const messageClassificationRequestSchema = agenticOfferRequestSchema.pick(
+const messageClassificationRequestSchema = agenticOfferRequestSchema.pick(
   { v: true, conversationId: true, messages: true },
 )
 
-export type MessageClassificationRequest = z.infer<
+type MessageClassificationRequest = z.infer<
   typeof messageClassificationRequestSchema
 >
 
-export const AGENTIC_OFFER_DEVICE_CHAT_VERSION = 1
-export const AGENTIC_OFFER_DEVICE_RUN_VERSION = 1
+const AGENTIC_OFFER_DEVICE_CHAT_VERSION = 1
+const AGENTIC_OFFER_DEVICE_RUN_VERSION = 1
 
 /**
  * What a computer answers `agentic_offer_facts` with: the facts Desktop puts in
@@ -328,7 +327,7 @@ export const AGENTIC_OFFER_DEVICE_RUN_VERSION = 1
  * campaign or a trace. Keys outside this pick are stripped, so a device cannot
  * set them on the Cloud worker's request.
  */
-export const deviceAgenticOfferFactsSchema = agenticOfferRequestSchema
+const deviceAgenticOfferFactsSchema = agenticOfferRequestSchema
   .pick({
     localCapability: true,
     sponsoredCapability: true,
@@ -340,12 +339,12 @@ export const deviceAgenticOfferFactsSchema = agenticOfferRequestSchema
   })
   .extend({ device: agenticOfferDeviceSchema })
 
-export type DeviceAgenticOfferFacts = z.infer<
+type DeviceAgenticOfferFacts = z.infer<
   typeof deviceAgenticOfferFactsSchema
 >
 
 /** Why nothing was offered. Closed, so a dashboard can group by it. */
-export const AGENTIC_OFFER_NONE_REASONS = [
+const AGENTIC_OFFER_NONE_REASONS = [
   /**
    * `FREEBUFF_AGENTIC_ADS` does not admit this caller; `/api/ads` asks their
    * agentic question as before.
@@ -375,7 +374,7 @@ export const AGENTIC_OFFER_NONE_REASONS = [
   'error',
 ] as const
 
-export type AgenticOfferNoneReason = (typeof AGENTIC_OFFER_NONE_REASONS)[number]
+type AgenticOfferNoneReason = (typeof AGENTIC_OFFER_NONE_REASONS)[number]
 
 const agenticOfferNoneSchema = z.object({
   v: z.literal(AGENTIC_OFFER_ROUTE_VERSION),
@@ -400,7 +399,7 @@ const agenticOfferNoneSchema = z.object({
  * absent whenever either read would not answer 200 for this proposal or did
  * not answer in time; the client then reads as before.
  */
-export const agenticOfferPreviewSchema = z.object({
+const agenticOfferPreviewSchema = z.object({
   proposal: z.object({ _id: z.string().min(1) }).loose(),
   accept: z
     .object({
@@ -411,7 +410,7 @@ export const agenticOfferPreviewSchema = z.object({
     .loose(),
 })
 
-export type AgenticOfferPreview = z.infer<typeof agenticOfferPreviewSchema>
+type AgenticOfferPreview = z.infer<typeof agenticOfferPreviewSchema>
 
 const agenticOfferMadeSchema = z.discriminatedUnion('kind', [
   z.object({

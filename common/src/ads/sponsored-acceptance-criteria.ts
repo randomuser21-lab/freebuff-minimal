@@ -18,14 +18,14 @@ import { sha256Hex } from '../util/hash'
 
 export const ACCEPTANCE_CRITERIA_CONTRACT_VERSION = 1 as const
 
-export const ACCEPTANCE_CRITERIA_PHASES = ['code-ready', 'live-setup'] as const
-export type AcceptanceCriteriaPhase = (typeof ACCEPTANCE_CRITERIA_PHASES)[number]
+const ACCEPTANCE_CRITERIA_PHASES = ['code-ready', 'live-setup'] as const
+type AcceptanceCriteriaPhase = (typeof ACCEPTANCE_CRITERIA_PHASES)[number]
 
 /**
  * How a criterion may be observed. A configuration diff is never live
  * authentication; a partner event is never locally attested.
  */
-export const ACCEPTANCE_EVIDENCE_METHODS = [
+const ACCEPTANCE_EVIDENCE_METHODS = [
   /** Added paths/content in the committed diff. */
   'committed_diff',
   /** A file at the bound head revision, by digest — not executor logs. */
@@ -41,10 +41,10 @@ export const ACCEPTANCE_EVIDENCE_METHODS = [
   /** Authenticated, correctly attributed partner-reported evidence. */
   'partner_evidence',
 ] as const
-export type AcceptanceEvidenceMethod =
+type AcceptanceEvidenceMethod =
   (typeof ACCEPTANCE_EVIDENCE_METHODS)[number]
 
-export const ACCEPTANCE_CHECK_KINDS = [
+const ACCEPTANCE_CHECK_KINDS = [
   'path_added',
   'content_added',
   'legacy_outcome',
@@ -53,9 +53,9 @@ export const ACCEPTANCE_CHECK_KINDS = [
   'partner_event',
   'unsupported',
 ] as const
-export type AcceptanceCheckKind = (typeof ACCEPTANCE_CHECK_KINDS)[number]
+type AcceptanceCheckKind = (typeof ACCEPTANCE_CHECK_KINDS)[number]
 
-export type AcceptanceCriterionCheck =
+type AcceptanceCriterionCheck =
   | { kind: 'path_added'; pathPattern: string }
   | { kind: 'content_added'; pathPattern: string; pattern: string }
   | { kind: 'legacy_outcome'; outcome: 'api_key_issued' | 'mcp_installed' }
@@ -64,7 +64,7 @@ export type AcceptanceCriterionCheck =
   | { kind: 'partner_event'; eventType: string }
   | { kind: 'unsupported'; reason?: string }
 
-export type AcceptanceCriterion = {
+type AcceptanceCriterion = {
   /** Stable slug. Campaign edits may not reuse an id for a different check. */
   id: string
   title: string
@@ -81,20 +81,20 @@ export type AcceptanceCriteriaContract = {
   criteria: AcceptanceCriterion[]
 }
 
-export const MAX_ACCEPTANCE_CRITERIA = 16
-export const MAX_CRITERION_ID_CHARS = 64
-export const MAX_CRITERION_TITLE_CHARS = 120
-export const MAX_CRITERION_EXPECTED_CHARS = 400
-export const MAX_CRITERION_PATTERN_CHARS = 200
+const MAX_ACCEPTANCE_CRITERIA = 16
+const MAX_CRITERION_ID_CHARS = 64
+const MAX_CRITERION_TITLE_CHARS = 120
+const MAX_CRITERION_EXPECTED_CHARS = 400
+const MAX_CRITERION_PATTERN_CHARS = 200
 
 const CRITERION_ID = /^[a-z][a-z0-9_-]{0,63}$/
 
-export type AcceptanceCriteriaParseError = {
+type AcceptanceCriteriaParseError = {
   path: string
   message: string
 }
 
-export type AcceptanceCriteriaParseResult =
+type AcceptanceCriteriaParseResult =
   | { ok: true; contract: AcceptanceCriteriaContract }
   | { ok: false; errors: AcceptanceCriteriaParseError[] }
 
@@ -467,28 +467,19 @@ export function summarizeAcceptanceCriteria(
  * Advertiser-authored success checks. The platform maps these to evidence
  * methods; advertisers never write JSON, check kinds, or shell.
  */
-export type AdvertiserSuccessCheckDraft = {
+type AdvertiserSuccessCheckDraft = {
   id?: string
   title: string
   expected: string
   required?: boolean
 }
 
-export type MappedAdvertiserSuccessCheck = {
+type MappedAdvertiserSuccessCheck = {
   criterion: AcceptanceCriterion
   supported: boolean
   confirmation: string
   feedback?: string
 }
-
-export const SUGGESTED_ADVERTISER_SUCCESS_CHECKS: ReadonlyArray<{
-  title: string
-  expected: string
-}> = [
-  { title: 'SDK is installed', expected: '' },
-  { title: 'Application uses the SDK', expected: '' },
-  { title: 'A test connection succeeds', expected: '' },
-]
 
 const FILE_PATH_RE =
   /(?:^|[\s`'"(])((?:\.?[\w.-]+\/)+[\w.-]+|\.?[\w-]+\.(?:ts|tsx|js|jsx|mjs|cjs|json|md|toml|ya?ml|env(?:\.\w+)?))(?=$|[\s`'"),])/
@@ -503,7 +494,7 @@ const CONFIG_RE =
 const INSTALL_RE = /\b(install|installed|added|present|sdk|package|dependenc)\b/i
 const USES_RE = /\b(uses|import|require|from |calls?)\b/i
 
-export function criterionIdFromTitle(
+function criterionIdFromTitle(
   title: string,
   used: ReadonlySet<string> = new Set(),
 ): string {

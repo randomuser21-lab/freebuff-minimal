@@ -4,7 +4,7 @@ import { houseCampaignSourceId } from './house-campaign-clone'
 
 import type { HouseAdCreative } from './freebuff-house-ad'
 
-export type HouseProductTip = 'integrations' | 'themes' | 'sites' | 'templates'
+type HouseProductTip = 'integrations' | 'themes' | 'sites' | 'templates'
 
 // Stable campaign IDs bind the seed to the serving policy. Names and copy may
 // change without accidentally creating another campaign or losing targeting.
@@ -14,11 +14,6 @@ export const HOUSE_PRODUCT_CAMPAIGN_IDS: Record<HouseProductTip, string> = {
   sites: 'house-product-sites-v1',
   templates: 'house-product-templates-v1',
 }
-
-export const HOUSE_PRODUCT_FREQUENCY_CAP = {
-  maxImpressions: 1,
-  windowMinutes: 24 * 60,
-} as const
 
 function creative(
   title: string,

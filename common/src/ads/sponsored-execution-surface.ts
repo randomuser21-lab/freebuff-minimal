@@ -40,7 +40,7 @@ export function isSponsoredExecutionSurface(
  * stay refused (`CLOUD_SPONSORED_EXECUTION_REFUSAL`).
  */
 export const SPONSORED_CLOUD_EXECUTION_SURFACE = 'cloud_linux' as const
-export type SponsoredCloudExecutionSurface =
+type SponsoredCloudExecutionSurface =
   typeof SPONSORED_CLOUD_EXECUTION_SURFACE
 
 /** The client a browser-workspace run's Accept is recorded under. */

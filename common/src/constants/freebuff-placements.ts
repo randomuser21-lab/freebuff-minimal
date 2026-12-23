@@ -65,7 +65,6 @@ export const PLACEMENTS_CONSOLE_ENABLED = true
  * to choose between. The ceiling exists to keep human review and the delivery
  * rollup manageable, not to protect the picker.
  */
-export const MAX_PLACEMENT_CREATIVES_PER_CAMPAIGN = 25
 
 /**
  * Terminal widths the creative preview offers: the one risky breakpoint plus
@@ -133,7 +132,7 @@ export const PLACEMENT_FORMATS = [
   'branded',
   'bubble',
 ] as const
-export type PlacementFormat = (typeof PLACEMENT_FORMATS)[number]
+type PlacementFormat = (typeof PLACEMENT_FORMATS)[number]
 
 /**
  * The formats the operator `ad_placement` catalog (platform Convex) may
@@ -143,19 +142,7 @@ export type PlacementFormat = (typeof PLACEMENT_FORMATS)[number]
  * `format` unset and `resolveCatalogPlacementFormat` degrades that to the
  * static registry, which says `branded`.
  */
-export type CatalogPlacementFormat = Exclude<PlacementFormat, 'branded' | 'bubble'>
-export const CATALOG_PLACEMENT_FORMATS: readonly CatalogPlacementFormat[] =
-  PLACEMENT_FORMATS.filter(isCatalogPlacementFormat)
-
-export function isCatalogPlacementFormat(
-  format: string,
-): format is CatalogPlacementFormat {
-  return (
-    format !== 'branded' &&
-    format !== 'bubble' &&
-    (PLACEMENT_FORMATS as readonly string[]).includes(format)
-  )
-}
+type CatalogPlacementFormat = Exclude<PlacementFormat, 'branded' | 'bubble'>
 
 /**
  * The formats that are a sponsor break. RETIRED 2026-12-10: Showcase, the
@@ -180,7 +167,7 @@ export const SPONSOR_BREAK_FORMATS = [
  * moment it was added, so the console's break preview and its label map were
  * asked for a partner entry they have no business having.
  */
-export type SponsorBreakFormat = (typeof SPONSOR_BREAK_FORMATS)[number]
+type SponsorBreakFormat = (typeof SPONSOR_BREAK_FORMATS)[number]
 
 export function isSponsorBreakFormat(format: PlacementFormat): boolean {
   return (SPONSOR_BREAK_FORMATS as readonly PlacementFormat[]).includes(format)
@@ -218,7 +205,7 @@ export function isPartnerFormat(format: PlacementFormat): boolean {
  * shares the partner request's ROUTE -- the CPM leg alone, admitting
  * per-conversion campaigns -- without sharing its exclusivity or its knob.
  */
-export function isBillboardFormat(format: PlacementFormat): boolean {
+function isBillboardFormat(format: PlacementFormat): boolean {
   return format === 'billboard'
 }
 
@@ -237,7 +224,7 @@ export function isBillboardFormat(format: PlacementFormat): boolean {
  * DARK until its id is in `DISPLAY_AD_SERVING_LIVE`
  * (`common/src/ads/display-ads/serving.ts`).
  */
-export function isBrandedFormat(format: PlacementFormat): boolean {
+function isBrandedFormat(format: PlacementFormat): boolean {
   return format === 'branded'
 }
 
@@ -247,7 +234,7 @@ export function isBrandedFormat(format: PlacementFormat): boolean {
  * that fills it speaks in Buffy's voice: no network, backfill or house copy
  * may, only an advertiser's reviewed creative.
  */
-export function isBubbleFormat(format: PlacementFormat): boolean {
+function isBubbleFormat(format: PlacementFormat): boolean {
   return format === 'bubble'
 }
 
@@ -618,19 +605,11 @@ export const PARTNER_PLACEMENT_IDS: readonly string[] = PLACEMENT_SLOTS.filter(
  * neither is served (`RETIRED_DISPLAY_PLACEMENT_IDS`) and clients are told to
  * ask for none (`billboardPlacementIds` in `ad-policy.ts`).
  */
-export const BILLBOARD_PLACEMENT_IDS: readonly string[] =
-  PLACEMENT_SLOTS.filter((slot) => slot.format === 'billboard').map(
-    (slot) => slot.id,
-  )
 
 /** Every branded (display-ad) slot in the registry, live or dark. */
 export const BRANDED_PLACEMENT_IDS: readonly string[] = PLACEMENT_SLOTS.filter(
   (slot) => slot.format === 'branded',
 ).map((slot) => slot.id)
-
-export function isBrandedPlacement(placementId: string): boolean {
-  return isBrandedFormat(placementFormat(placementId))
-}
 
 /**
  * Whether a campaign may TARGET this placement id: registered, and not a dark
@@ -688,7 +667,7 @@ export const SPONSOR_BREAK_HERO_SPEC = {
   mediaTypes: ['image/png', 'image/jpeg', 'image/webp'] as const,
 } as const
 
-export type SponsorBreakHeroMediaType =
+type SponsorBreakHeroMediaType =
   (typeof SPONSOR_BREAK_HERO_SPEC.mediaTypes)[number]
 
 /**
@@ -704,10 +683,9 @@ export type SponsorBreakHeroMediaType =
  * `placementSlotLabel` below is what stops that meeting rendering `undefined`.
  */
 export const TRACKED_LINK_PLACEMENT_ID = 'tracked-link'
-export const TRACKED_LINK_SURFACE = 'tracked_link'
 
 /** Real, nonbillable outbound clicks from ordinary chat links; never auction inventory. */
-export const ORGANIC_LINK_PLACEMENT_ID = 'organic-link'
+const ORGANIC_LINK_PLACEMENT_ID = 'organic-link'
 
 /**
  * A human label for any `placement_id`, including grains no slot describes.
@@ -815,11 +793,11 @@ export const DIAGNOSTIC_METRICS = [
   'ecpm',
 ] as const
 
-export type PrimaryMetric = (typeof PRIMARY_METRICS)[number]
-export type DiagnosticMetric = (typeof DIAGNOSTIC_METRICS)[number]
+type PrimaryMetric = (typeof PRIMARY_METRICS)[number]
+type DiagnosticMetric = (typeof DIAGNOSTIC_METRICS)[number]
 /** Legacy conversion labels remain addressable while conversion reporting is
  * intentionally hidden from the CPC MVP UI. */
-export type PlacementMetric =
+type PlacementMetric =
   | PrimaryMetric
   | DiagnosticMetric
   | 'activations'
@@ -952,11 +930,11 @@ export function spendUsd(totals: PlacementTotals): number {
  * campaign types share a lifecycle even though they share nothing about
  * delivery.
  */
-export const PLACEMENT_DISPLAY_STATUSES = [
+const PLACEMENT_DISPLAY_STATUSES = [
   ...AD_CAMPAIGN_STATUSES,
   'not_funded',
 ] as const
-export type PlacementDisplayStatus = (typeof PLACEMENT_DISPLAY_STATUSES)[number]
+type PlacementDisplayStatus = (typeof PLACEMENT_DISPLAY_STATUSES)[number]
 
 export const PLACEMENT_STATUS_LABELS: Record<PlacementDisplayStatus, string> = {
   draft: 'Draft',
@@ -1021,7 +999,7 @@ export const NOT_SERVING_REASONS = [
   'daily_cap_spent',
   'total_budget_spent',
 ] as const
-export type NotServingReason = (typeof NOT_SERVING_REASONS)[number]
+type NotServingReason = (typeof NOT_SERVING_REASONS)[number]
 
 export const NOT_SERVING_COPY: Record<
   NotServingReason,
@@ -1079,7 +1057,7 @@ export const UNDERSPEND_REASONS = [
   'paused',
   'flight_ended',
 ] as const
-export type UnderspendReason = (typeof UNDERSPEND_REASONS)[number]
+type UnderspendReason = (typeof UNDERSPEND_REASONS)[number]
 
 export const UNDERSPEND_COPY: Record<UnderspendReason, string> = {
   no_inventory: 'no matching inventory',
@@ -1094,8 +1072,6 @@ export const UNDERSPEND_COPY: Record<UnderspendReason, string> = {
  * after a cap is reached are absorbed. Billing $52 against a $50 cap is
  * technically defensible and reads as a bait and switch every single time.
  */
-export const OVERSHOOT_POLICY_COPY =
-  'You are never billed above your daily cap or total budget.'
 
 // ---------------------------------------------------------------------------
 // Daily cap

@@ -101,7 +101,7 @@ export function buildFreebuffUsageSummary(params: {
 }
 
 /** One Pacific day's tokens as a store or a live read returns them. */
-export interface FreebuffTokenDayTotals {
+interface FreebuffTokenDayTotals {
   date: string
   inputTokens: number
   outputTokens: number
@@ -170,14 +170,14 @@ export function summarizeFreebuffLifetimeTokens(params: {
 }
 
 /** A cell's shade: 0 is a quiet day, 1-4 rise with the day's tokens. */
-export type FreebuffUsageLevel = 0 | 1 | 2 | 3 | 4
+type FreebuffUsageLevel = 0 | 1 | 2 | 3 | 4
 
 /**
  * Shades by the account's OWN quartiles over the days it used, like a
  * contribution graph: a light user's busiest day is as dark as a heavy
  * user's, because the map is about their own rhythm, not a leaderboard.
  */
-export function freebuffTokenLevel(
+function freebuffTokenLevel(
   tokens: number,
   quartiles: readonly [number, number, number] | null,
 ): FreebuffUsageLevel {
@@ -191,7 +191,7 @@ export function freebuffTokenLevel(
 
 /** The 25th, 50th and 75th percentiles of the positive values; null when
  *  there are none. Nearest-rank, so every threshold is a real day's total. */
-export function freebuffTokenQuartiles(
+function freebuffTokenQuartiles(
   values: Iterable<number>,
 ): [number, number, number] | null {
   const sorted = [...values].filter((value) => value > 0).sort((a, b) => a - b)
@@ -202,7 +202,7 @@ export function freebuffTokenQuartiles(
 
 /** One cell of the activity map: an active day, a quiet day, or padding.
  *  `tokens` is present when the summary carried token days. */
-export type FreebuffUsageCell =
+type FreebuffUsageCell =
   | {
       date: string
       active: boolean

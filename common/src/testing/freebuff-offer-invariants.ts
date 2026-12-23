@@ -39,9 +39,9 @@ import type { FreebuffAccessTier } from '../constants/freebuff-models'
 /** Which catalog the surface reads a row's name/tagline/badges out of. A
  *  surface that renders through the wrong one shows a fallback model's label on
  *  the row (both getters degrade to DeepSeek Flash rather than throwing). */
-export type FreebuffCatalogSource = 'supported' | 'web'
+type FreebuffCatalogSource = 'supported' | 'web'
 
-export interface FreebuffOfferSurface {
+interface FreebuffOfferSurface {
   /** Names the surface in failure messages, e.g. 'freebuff-desktop picker (full)'. */
   surface: string
   /** The tier whose rows `offered` describes — gates are tier-sensitive. */

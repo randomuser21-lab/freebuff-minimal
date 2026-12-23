@@ -83,7 +83,7 @@ export function deadlineSignal(
  * Narrower than `typeof setTimeout` so a test can pass a plain function
  * (the Node timer overloads include `__promisify__`).
  */
-export type TimeoutTimers = {
+type TimeoutTimers = {
   setTimeout(callback: () => void, ms: number): unknown
   clearTimeout(handle: unknown): void
 }

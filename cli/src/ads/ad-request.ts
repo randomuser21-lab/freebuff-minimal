@@ -42,7 +42,7 @@ type AdMessage = {
   tags?: AdMessageTag[]
 }
 
-export const AD_MESSAGE_TAGS = [
+const AD_MESSAGE_TAGS = [
   'USER_PROMPT',
   'STEP_PROMPT',
   'TOOL_CALL_ERROR',
@@ -142,7 +142,7 @@ function adMessagesForRequest(): AdMessage[] {
   return adMessages
 }
 
-export interface AdAuctionRequest {
+interface AdAuctionRequest {
   url: string
   init: RequestInit
 }

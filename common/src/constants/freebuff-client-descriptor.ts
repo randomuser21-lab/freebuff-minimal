@@ -20,7 +20,7 @@ export const FREEBUFF_CLIENT_DESCRIPTOR_VERSION = 'v1'
 
 /** `TERM_PROGRAM`, reduced to a fixed list. `none` = unset, `other` = a value
  *  not on the list. */
-export const TERMINAL_PROGRAM_BUCKETS = [
+const TERMINAL_PROGRAM_BUCKETS = [
   'none',
   'other',
   'vscode',
@@ -41,7 +41,7 @@ export type TerminalProgramBucket = (typeof TERMINAL_PROGRAM_BUCKETS)[number]
 /** The cloud IDE the CLI runs in, from its own environment (`cde`). The
  *  server reads anything but `none` as a datacenter exit for the account's
  *  home tier (hosting-home.ts); a claim that can only tighten. */
-export const CLOUD_IDE_BUCKETS = [
+const CLOUD_IDE_BUCKETS = [
   'none',
   'codespaces',
   'gitpod',
@@ -52,7 +52,7 @@ export type CloudIdeBucket = (typeof CLOUD_IDE_BUCKETS)[number]
 
 /** An ancestor process, reduced to its kind. `unknown` = the lookup failed or
  *  had not finished; `na` = not looked up on this platform. */
-export const PROCESS_KIND_BUCKETS = [
+const PROCESS_KIND_BUCKETS = [
   'shell',
   'terminal',
   'editor',
@@ -71,7 +71,7 @@ export type ProcessKindBucket = (typeof PROCESS_KIND_BUCKETS)[number]
  *  `/run/.containerenv` and `/proc/1/cgroup` on Linux. Context only, never a
  *  verdict: dev containers are normal. `unk` = not probed yet, `na` = not
  *  Linux. */
-export const CONTAINER_BUCKETS = [
+const CONTAINER_BUCKETS = [
   'none',
   'docker',
   'podman',
@@ -87,7 +87,7 @@ export type ContainerBucket = (typeof CONTAINER_BUCKETS)[number]
  *  (aws, gcp, azure, ...) is a server; a desktop hypervisor (vmware,
  *  parallels, vbox, hyperv) is often a developer's own VM. Context only.
  *  `unk` = not probed yet or unreadable, `na` = not Linux. */
-export const VIRTUALIZATION_BUCKETS = [
+const VIRTUALIZATION_BUCKETS = [
   'none',
   'aws',
   'gcp',

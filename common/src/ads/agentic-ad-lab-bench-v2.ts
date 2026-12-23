@@ -25,9 +25,8 @@ import {
  * pin; `bun scripts/agentic-ad-lab-bench-verify.ts --bench=v2` re-checks them,
  * and `--propose <owner/name>` prints a new entry.
  */
-export const LAB_BENCH_V2_VERSION = 'bench-v2'
 
-export type LabBenchV2Language =
+type LabBenchV2Language =
   | LabBenchFacets['language']
   | 'php'
   | 'java'
@@ -38,7 +37,7 @@ export type LabBenchV2Language =
   | 'csharp'
   | 'none'
 
-export type LabBenchV2PythonFramework =
+type LabBenchV2PythonFramework =
   | 'fastapi'
   | 'django'
   | 'flask'
@@ -79,7 +78,7 @@ export const LAB_BENCH_V2_BUCKETS = [
 ] as const
 export type LabBenchV2Bucket = (typeof LAB_BENCH_V2_BUCKETS)[number]
 
-export type LabBenchV2Tier = 'core' | 'extended'
+type LabBenchV2Tier = 'core' | 'extended'
 
 type V2Common = {
   /** Stable cell key: lowercased `owner/name`, or `fixture/<name>`. */
@@ -91,19 +90,19 @@ type V2Common = {
 }
 
 /** What every bench version's GitHub entry has: a name, a pin, a former name. */
-export type LabBenchPin = Pick<
+type LabBenchPin = Pick<
   LabBenchRepository,
   'fullName' | 'commit' | 'formerly'
 >
 
-export type LabBenchV2Repository = V2Common & LabBenchPin & { kind: 'github' }
+type LabBenchV2Repository = V2Common & LabBenchPin & { kind: 'github' }
 
 /**
  * A local fixture under `evals/sponsored/bench-fixtures/<name>/`. Desktop legs
  * and the static oracle use it; the Lab, which adds only public GitHub
  * repositories, never does.
  */
-export type LabBenchV2Fixture = V2Common & {
+type LabBenchV2Fixture = V2Common & {
   kind: 'fixture'
   name: string
   /** none: a plain folder; init: `git init`, no commit; commit: one commit of the files. */
@@ -1029,7 +1028,7 @@ export const labBenchV2Repositories = (
   )
 
 /** Whether a pinned entry's name is this one, now or before a rename. */
-export const labBenchPinNamed = (entry: LabBenchPin, fullName: string) =>
+const labBenchPinNamed = (entry: LabBenchPin, fullName: string) =>
   [entry.fullName, entry.formerly].some(
     (name) => name?.toLowerCase() === fullName.toLowerCase(),
   )
@@ -1039,7 +1038,7 @@ export const labBenchPinSpec = (entry: LabBenchPin) =>
   `${entry.fullName}@${entry.commit}`
 
 /** A pinned GitHub entry of any bench version by name (or former name). */
-export function labBenchAnyNamed(fullName: string): LabBenchPin | null {
+function labBenchAnyNamed(fullName: string): LabBenchPin | null {
   return (
     LAB_BENCH.find((entry) => labBenchPinNamed(entry, fullName)) ??
     labBenchV2Repositories().find((entry) =>

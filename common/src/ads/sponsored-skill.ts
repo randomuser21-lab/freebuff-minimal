@@ -37,29 +37,22 @@ import {
 } from './sponsored-conversion'
 import { parseSponsoredProcedureSteps } from './sponsored-procedure-steps'
 import { sha256Hex } from '../util/hash'
-import {
-  compileSponsoredSkillFit,
-  isMobileFitEcosystem,
-  parseSponsoredSkillFit,
-  sponsoredFitRoutes,
-  type SponsoredSkillFit,
-} from './sponsored-skill-fit-format'
+import { compileSponsoredSkillFit, isMobileFitEcosystem, parseSponsoredSkillFit, type SponsoredSkillFit } from './sponsored-skill-fit-format';
 
 /**
  * 1: fit is hand-written preflight globs and regexes. 2: adds the structured
  * `fit` block (`./sponsored-skill-fit-format.ts`), compiled into the
  * preflight. Shipped format-1 versions stay valid and immutable.
  */
-export const SPONSORED_SKILL_FORMATS = [1, 2] as const
-export type SponsoredSkillFormat = (typeof SPONSORED_SKILL_FORMATS)[number]
+const SPONSORED_SKILL_FORMATS = [1, 2] as const
+type SponsoredSkillFormat = (typeof SPONSORED_SKILL_FORMATS)[number]
 /**
  * The format new versions are authored in: the Lab skill maker pins it on a
  * draft (`pinMakerFields`), and the author skill and the skill-loop proposer
  * write it (docs/ads/agentic/sponsored-skills.md, "Fit").
  */
-export const SPONSORED_SKILL_FORMAT = 2 as const
 
-export const SPONSORED_SKILL_STEP_KINDS = ['agent', 'user', 'check'] as const
+const SPONSORED_SKILL_STEP_KINDS = ['agent', 'user', 'check'] as const
 /**
  * - `agent`: the agent does the work, then the step's checks run.
  * - `user`: only a person can do it (sign-up, login, API key, OAuth). The
@@ -68,27 +61,27 @@ export const SPONSORED_SKILL_STEP_KINDS = ['agent', 'user', 'check'] as const
  * - `check`: no new work. The checks run; a failure is handed to the agent to
  *   fix, exactly like a failed `agent` step.
  */
-export type SponsoredSkillStepKind = (typeof SPONSORED_SKILL_STEP_KINDS)[number]
+type SponsoredSkillStepKind = (typeof SPONSORED_SKILL_STEP_KINDS)[number]
 
 export const SPONSORED_SKILL_OS = ['linux'] as const
 export type SponsoredSkillOs = (typeof SPONSORED_SKILL_OS)[number]
 
-export const SPONSORED_SKILL_PACKAGE_MANAGERS = [
+const SPONSORED_SKILL_PACKAGE_MANAGERS = [
   'npm',
   'pnpm',
   'yarn',
   'bun',
 ] as const
-export type SponsoredSkillPackageManager =
+type SponsoredSkillPackageManager =
   (typeof SPONSORED_SKILL_PACKAGE_MANAGERS)[number]
 
-export const SPONSORED_SKILL_RUNTIMES = [
+const SPONSORED_SKILL_RUNTIMES = [
   'node',
   'bun',
   'deno',
   'python',
 ] as const
-export type SponsoredSkillRuntime = (typeof SPONSORED_SKILL_RUNTIMES)[number]
+type SponsoredSkillRuntime = (typeof SPONSORED_SKILL_RUNTIMES)[number]
 
 export const SPONSORED_SKILL_FRAMEWORKS = [
   'nextjs',
@@ -99,10 +92,10 @@ export const SPONSORED_SKILL_FRAMEWORKS = [
   'astro',
   'expo',
 ] as const
-export type SponsoredSkillFramework =
+type SponsoredSkillFramework =
   (typeof SPONSORED_SKILL_FRAMEWORKS)[number]
 
-export const SPONSORED_SKILL_SCRIPTS = [
+const SPONSORED_SKILL_SCRIPTS = [
   'typecheck',
   'lint',
   'build',
@@ -155,7 +148,7 @@ export type SponsoredSkillCheck = {
   | { kind: 'no_privileged_secrets'; paths: string[] }
   | { kind: 'changes_within'; paths: string[] }
 )
-export type SponsoredSkillCheckKind = SponsoredSkillCheck['kind']
+type SponsoredSkillCheckKind = SponsoredSkillCheck['kind']
 
 export type SponsoredSkillStep = {
   /** Stable slug, unique within the skill. */
@@ -193,8 +186,8 @@ export type SponsoredSkillPackage = {
   dev?: boolean
 }
 
-export const SPONSORED_PACKAGE_ECOSYSTEMS = ['npm', 'pypi'] as const
-export type SponsoredPackageEcosystem =
+const SPONSORED_PACKAGE_ECOSYSTEMS = ['npm', 'pypi'] as const
+type SponsoredPackageEcosystem =
   (typeof SPONSORED_PACKAGE_ECOSYSTEMS)[number]
 
 /** A PEP 508 project name, as written (any case, `-`, `_` or `.`). */
@@ -214,11 +207,6 @@ export function normalizePypiName(name: string): string {
 }
 
 /** How a declared package reads in the procedure and at consent. */
-export function sponsoredPackageSpec(pkg: SponsoredSkillPackage): string {
-  return pkg.ecosystem === 'pypi'
-    ? `${pkg.name}==${pkg.version} (pip)`
-    : `${pkg.name}@${pkg.version}`
-}
 
 /**
  * A CLI the skill calls by `name` (in `command_succeeds` and its instructions).
@@ -231,7 +219,7 @@ export function sponsoredPackageSpec(pkg: SponsoredSkillPackage): string {
  *   the field and treats the tool exactly as it did before, so adding one keeps
  *   the skill valid, and rendered the same, on every older client.
  */
-export type SponsoredSkillTool =
+type SponsoredSkillTool =
   | { name: string; source: 'npm'; package: string; version: string }
   | {
       name: string
@@ -242,21 +230,21 @@ export type SponsoredSkillTool =
     }
 
 /** An npm tool's pinned call, exactly as the procedure renders it. */
-export function sponsoredNpmToolCall(tool: {
+function sponsoredNpmToolCall(tool: {
   package: string
   version: string
 }): string {
   return `npx --yes ${tool.package}@${tool.version}`
 }
 
-export const SPONSORED_TOOL_RELEASE_OS = ['linux'] as const
-export const SPONSORED_TOOL_RELEASE_ARCH = ['x64', 'arm64'] as const
-export const SPONSORED_TOOL_RELEASE_ARCHIVES = [
+const SPONSORED_TOOL_RELEASE_OS = ['linux'] as const
+const SPONSORED_TOOL_RELEASE_ARCH = ['x64', 'arm64'] as const
+const SPONSORED_TOOL_RELEASE_ARCHIVES = [
   'tar.gz',
   'zip',
   'none',
 ] as const
-export const MAX_SPONSORED_TOOL_RELEASE_ASSETS = 4
+const MAX_SPONSORED_TOOL_RELEASE_ASSETS = 4
 
 /**
  * One vendor CLI build, pinned by its SHA-256. The installer downloads `url`,
@@ -264,7 +252,7 @@ export const MAX_SPONSORED_TOOL_RELEASE_ASSETS = 4
  * `binary` names inside the archive (the download itself when `archive` is
  * `none`) as the tool's `name`. Nothing in the archive runs while installing.
  */
-export type SponsoredSkillToolReleaseAsset = {
+type SponsoredSkillToolReleaseAsset = {
   os: (typeof SPONSORED_TOOL_RELEASE_OS)[number]
   /** Node's `process.arch` names: `x64`, `arm64`. */
   arch: (typeof SPONSORED_TOOL_RELEASE_ARCH)[number]
@@ -277,14 +265,14 @@ export type SponsoredSkillToolReleaseAsset = {
   binary: string
 }
 
-export type SponsoredSkillToolRelease = {
+type SponsoredSkillToolRelease = {
   /** The vendor's exact release version; part of the install's identity. */
   version: string
   /** At most one per os/arch. */
   assets: SponsoredSkillToolReleaseAsset[]
 }
 
-export type SponsoredSkillRequirements = {
+type SponsoredSkillRequirements = {
   os: SponsoredSkillOs[]
   runtimes: Array<{ name: SponsoredSkillRuntime; minVersion?: string }>
   packageManagers: SponsoredSkillPackageManager[]
@@ -354,22 +342,22 @@ export type SponsoredSkill = {
   conversion?: ConversionDefinition
 }
 
-export const MAX_SKILL_STEPS = 12
+const MAX_SKILL_STEPS = 12
 /** Same cap as `SPONSORED_DECLARED_PACKAGES_MAX`: a skill declaring more should be split. */
-export const MAX_SKILL_PACKAGES = 20
-export const MAX_SKILL_CHECKS_PER_STEP = 12
-export const MAX_SKILL_PREFLIGHT_CHECKS = 8
-export const MAX_SKILL_TITLE_CHARS = 100
-export const MAX_SKILL_INSTRUCTIONS_CHARS = 1_500
-export const MAX_SKILL_SUMMARY_CHARS = 280
-export const MAX_SKILL_GOAL_CHARS = 600
-export const MAX_SKILL_KNOWLEDGE_ITEMS = 12
-export const MAX_SKILL_KNOWLEDGE_CHARS = 400
+const MAX_SKILL_PACKAGES = 20
+const MAX_SKILL_CHECKS_PER_STEP = 12
+const MAX_SKILL_PREFLIGHT_CHECKS = 8
+const MAX_SKILL_TITLE_CHARS = 100
+const MAX_SKILL_INSTRUCTIONS_CHARS = 1_500
+const MAX_SKILL_SUMMARY_CHARS = 280
+const MAX_SKILL_GOAL_CHARS = 600
+const MAX_SKILL_KNOWLEDGE_ITEMS = 12
+const MAX_SKILL_KNOWLEDGE_CHARS = 400
 /** The rendered procedure the agent reads; the old free-text field was 8,000. */
-export const MAX_SKILL_RENDERED_CHARS = 12_000
+const MAX_SKILL_RENDERED_CHARS = 12_000
 export const DEFAULT_SKILL_MAX_ATTEMPTS = 3
-export const MAX_SKILL_ATTEMPTS = 5
-export const MAX_SKILL_TIMEOUT_SECONDS = 600
+const MAX_SKILL_ATTEMPTS = 5
+const MAX_SKILL_TIMEOUT_SECONDS = 600
 
 const SLUG = /^[a-z][a-z0-9-]{0,63}$/
 const EXACT_SEMVER = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/
@@ -379,7 +367,7 @@ const REGEX_FLAGS = /^[ims]*$/
 const ARGV_TOKEN = /^[^\s;&|`$<>(){}]+$/
 
 export type SponsoredSkillParseError = { path: string; message: string }
-export type SponsoredSkillParseResult =
+type SponsoredSkillParseResult =
   | { ok: true; skill: SponsoredSkill }
   | { ok: false; errors: SponsoredSkillParseError[] }
 
@@ -773,18 +761,6 @@ function parseToolRelease(
 }
 
 /** The release asset a harness on `os`/`arch` installs for `tool`, or null. */
-export function sponsoredToolReleaseAsset(
-  tool: SponsoredSkillTool,
-  os: string,
-  arch: string,
-): SponsoredSkillToolReleaseAsset | null {
-  if (tool.source !== 'path' || !tool.release) return null
-  return (
-    tool.release.assets.find(
-      (asset) => asset.os === os && asset.arch === arch,
-    ) ?? null
-  )
-}
 
 export function parseSponsoredSkill(value: unknown): SponsoredSkillParseResult {
   const errors: SponsoredSkillParseError[] = []
@@ -1429,13 +1405,6 @@ export function sponsoredSkillPreflightChecks(
 }
 
 /** The ecosystems a skill's fit block routes to; null for a format-1 skill. */
-export function sponsoredSkillFitEcosystems(
-  skill: Pick<SponsoredSkill, 'fit'>,
-): string[] | null {
-  return skill.fit
-    ? sponsoredFitRoutes(skill.fit).map((route) => route.ecosystem)
-    : null
-}
 
 /** Semver order (prerelease below its release), for picking the latest version. */
 export function compareSponsoredSkillVersions(a: string, b: string): number {
@@ -1475,7 +1444,7 @@ function canonical(value: unknown): unknown {
 }
 
 /** Canonical JSON: keys sorted at every depth, `undefined` dropped. Array order is meaning. */
-export function canonicalizeSponsoredSkill(skill: SponsoredSkill): string {
+function canonicalizeSponsoredSkill(skill: SponsoredSkill): string {
   return JSON.stringify(canonical(skill))
 }
 
@@ -1496,7 +1465,7 @@ export function sponsoredSkillSha256(
  * (`procedure_sha256`, `compute_procedure_sha256`); because this line carries
  * the skill's own hash, locking the text locks every check and package too.
  */
-export const SPONSORED_SKILL_DIRECTIVE = 'skill:'
+const SPONSORED_SKILL_DIRECTIVE = 'skill:'
 
 /** The skill a procedure text names, or null for a legacy free-text procedure. */
 export function sponsoredSkillDirective(
@@ -1552,7 +1521,7 @@ function indent(body: string, spaces: number): string {
  * tracker and the grader (`parseSponsoredProcedureSteps`) count the same
  * steps the step driver runs.
  */
-export const SPONSORED_DESKTOP_TOOLS_DECLARATION =
+const SPONSORED_DESKTOP_TOOLS_DECLARATION =
   'Desktop capabilities required (use a compatible Desktop build):'
 export function sponsoredProcedureNeedsDesktopTools(
   procedure: string | null | undefined,
@@ -1668,7 +1637,7 @@ export function renderSponsoredSkillProcedure(skill: SponsoredSkill): string {
   return lines.join('\n').trim()
 }
 
-export type SponsoredSkillConsentView = {
+type SponsoredSkillConsentView = {
   key: string
   sha256: `sha256:${string}`
   title: string
@@ -1684,30 +1653,6 @@ export type SponsoredSkillConsentView = {
  * exact installs; the full instructions are one click away and covered by the
  * same hash.
  */
-export function sponsoredSkillConsentView(
-  skill: SponsoredSkill,
-): SponsoredSkillConsentView {
-  return {
-    key: sponsoredSkillKey(skill),
-    sha256: sponsoredSkillSha256(skill),
-    title: skill.consent.title,
-    summary: skill.consent.summary,
-    steps: skill.steps.map((step, index) => ({
-      number: index + 1,
-      title: step.title,
-      byUser: step.kind === 'user',
-    })),
-    installs: [
-      ...skill.packages.map(sponsoredPackageSpec),
-      ...skill.tools.flatMap((tool) =>
-        tool.source === 'npm' ? [`${tool.package}@${tool.version}`] : [],
-      ),
-    ],
-    requiredClis: skill.tools.flatMap((tool) =>
-      tool.source === 'path' ? [tool.name] : [],
-    ),
-  }
-}
 
 /**
  * Why a browser-workspace (Freebuff Web) run of `skill` could only fail, or
@@ -1748,7 +1693,7 @@ export function sponsoredSkillWebRefusal(
  * first match Desktop would refuse (two bfcids, credentials, over 2,048
  * chars) is null too.
  */
-export function sponsoredProcedureTrackedLink(
+function sponsoredProcedureTrackedLink(
   procedure: string | null | undefined,
 ): string | null {
   if (!procedure) return null
@@ -1783,14 +1728,6 @@ export function sponsoredSkillTrackedLink(
  * loses every conversion's attribution (COD-882). A legacy free-text
  * procedure is the advertiser's own words and is only flagged at review.
  */
-export function sponsoredProcedureTrackedLinkError(
-  procedure: string | null | undefined,
-): string | null {
-  const directive = sponsoredSkillDirective(procedure)
-  if (!directive) return null
-  if (sponsoredProcedureTrackedLink(procedure)) return null
-  return `Sponsored skill ${directive.id}@${directive.version} ${SPONSORED_SKILL_TRACKED_LINK_ERROR}`
-}
 
 /** The authoring error for a skill with no tracked link, or null. */
 export const SPONSORED_SKILL_TRACKED_LINK_ERROR =

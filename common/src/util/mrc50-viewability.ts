@@ -20,19 +20,19 @@
  */
 
 /** Fraction of the ad's pixels that must be on screen. */
-export const MRC50_VISIBLE_RATIO = 0.5
+const MRC50_VISIBLE_RATIO = 0.5
 
 /** How long those pixels must stay on screen, uninterrupted. */
-export const MRC50_DURATION_MS = 1_000
+const MRC50_DURATION_MS = 1_000
 
 /**
  * Ratios we ask IntersectionObserver to notify us at. The 0.5 entry is the one
  * that matters; the others keep `update` honest as the unit scrolls in and out
  * so the continuity timer resets at the right moments.
  */
-export const MRC50_OBSERVER_THRESHOLDS = [0, 0.25, MRC50_VISIBLE_RATIO, 0.75, 1]
+const MRC50_OBSERVER_THRESHOLDS = [0, 0.25, MRC50_VISIBLE_RATIO, 0.75, 1]
 
-export type Mrc50Tracker = {
+type Mrc50Tracker = {
   /**
    * Report the current visible fraction (0–1) and whether the page is in the
    * foreground. Safe to call as often as the observer fires.

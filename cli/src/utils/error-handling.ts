@@ -258,7 +258,7 @@ export const getFreebuffGateErrorKind = (
  * (isRefundedStart in freebuff-desktop's session-errors.ts). A message that
  * names neither keeps the takeover reading, as before.
  */
-export type FreebuffSupersededReason =
+type FreebuffSupersededReason =
   | 'refunded_start'
   | 'session_closed'
   | 'taken_over'

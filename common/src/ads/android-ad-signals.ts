@@ -17,13 +17,13 @@
  */
 
 /** The app's report of the user's choice. Absent means `unknown`. */
-export const AD_SIGNALS_CONSENT_HEADER = 'x-freebuff-ad-signals'
-export const AD_SIGNALS_CONSENT_VALUES = [
+
+const AD_SIGNALS_CONSENT_VALUES = [
   'granted',
   'denied',
   'unknown',
 ] as const
-export type AdSignalsConsent = (typeof AD_SIGNALS_CONSENT_VALUES)[number]
+type AdSignalsConsent = (typeof AD_SIGNALS_CONSENT_VALUES)[number]
 
 /**
  * EEA (27) + the EFTA members of the EEA (IS, LI, NO) + UK + CH, ISO 3166-1
@@ -31,7 +31,7 @@ export type AdSignalsConsent = (typeof AD_SIGNALS_CONSENT_VALUES)[number]
  * (`IDENTITY_GATED_COUNTRIES`); kept here because `common` cannot import the
  * web app.
  */
-export const AD_SIGNALS_CONSENT_COUNTRIES: ReadonlySet<string> = new Set([
+const AD_SIGNALS_CONSENT_COUNTRIES: ReadonlySet<string> = new Set([
   'AT',
   'BE',
   'BG',

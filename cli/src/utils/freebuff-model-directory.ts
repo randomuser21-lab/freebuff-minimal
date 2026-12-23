@@ -158,7 +158,7 @@ export const compiledFreebuffModelDirectory: FreebuffModelDirectory = {
  * no client release. Availability is always `always`: a row the server does
  * not want joined is one it does not list, or lists `locked`.
  */
-export function freebuffCatalogRowModelOption(
+function freebuffCatalogRowModelOption(
   row: FreebuffCatalogRow,
 ): FreebuffModelOption {
   return {

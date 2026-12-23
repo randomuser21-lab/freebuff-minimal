@@ -162,7 +162,7 @@ export const autoCollapseBlocks = (blocks: ContentBlock[]): ContentBlock[] => {
 /**
  * Result of extracting content from a spawn_agents result value.
  */
-export interface SpawnAgentResultContent {
+interface SpawnAgentResultContent {
   content: string
   hasError: boolean
 }
@@ -329,7 +329,7 @@ export const findAgentTypeById = (
 /**
  * Options for creating an agent content block.
  */
-export interface CreateAgentBlockOptions {
+interface CreateAgentBlockOptions {
   agentId: string
   agentType: string
   prompt?: string
@@ -413,7 +413,7 @@ export const updateBlocksRecursively = (
 /**
  * Result from nestBlockUnderParent indicating whether the parent was found.
  */
-export interface NestBlockResult {
+interface NestBlockResult {
   blocks: ContentBlock[]
   parentFound: boolean
 }
@@ -593,7 +593,7 @@ export const moveSpawnAgentBlock = (
 /**
  * Options for transforming ask_user tool blocks to ask-user content blocks.
  */
-export interface TransformAskUserOptions {
+interface TransformAskUserOptions {
   toolCallId: string
   resultValue: unknown
 }
@@ -645,7 +645,7 @@ export const transformAskUserBlocks = (
 /**
  * Options for updating tool blocks with output.
  */
-export interface UpdateToolBlockOptions {
+interface UpdateToolBlockOptions {
   toolCallId: string
   toolOutput: unknown[]
 }

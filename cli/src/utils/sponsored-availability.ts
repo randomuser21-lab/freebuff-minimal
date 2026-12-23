@@ -23,7 +23,7 @@ import type { SponsoredLocalAvailability } from '@codebuff/common/ads/sponsored-
 
 let cached: SponsoredLocalAvailability | null = null
 
-export function sponsoredCliAvailability(): SponsoredLocalAvailability {
+function sponsoredCliAvailability(): SponsoredLocalAvailability {
   if (cached === null) {
     cached = sponsoredLocalAvailability(sponsoredContainment())
   }

@@ -107,7 +107,7 @@ export function getAdTurnStartedAt(): number | null {
 
 let transcriptScrolledUp: boolean | null = null
 
-export type TranscriptViewport = { top: number; bottom: number }
+type TranscriptViewport = { top: number; bottom: number }
 let transcriptViewport: (() => TranscriptViewport | null) | null = null
 
 /** The transcript scrollbox is away from the bottom, where the slot is drawn. */
@@ -151,7 +151,7 @@ export function getAdTranscriptViewport(): TranscriptViewport | null {
 
 // ------------------------------------------------------------- renderer
 
-export type AdRendererFacts = {
+type AdRendererFacts = {
   useMouse?: boolean
   width?: number
   height?: number
@@ -289,7 +289,7 @@ let failedRequests = 0
 let lastAdFetchMs: number | null = null
 
 /** An API or ad request this session failed (threw, or answered non-2xx). */
-export function noteAdFailedRequest(): void {
+function noteAdFailedRequest(): void {
   if (failedRequests < FAILED_REQUEST_CAP) failedRequests += 1
 }
 

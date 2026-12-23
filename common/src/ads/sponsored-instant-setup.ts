@@ -49,9 +49,9 @@ const DIRECTIVE_LINE = /^\s*instant-setup\s*:\s*(.*?)\s*$/i
 const KNOWN_KEYS: ReadonlySet<string> = new Set(['env', 'endpoint'])
 
 /** The JWT `typ` header of the assertion, so it can never pass as an id token. */
-export const INSTANT_SETUP_ASSERTION_TYPE = 'freebuff-instant-setup+jwt'
+
 /** The assertion's lifetime. Long enough for one POST, short enough to be useless later. */
-export const INSTANT_SETUP_ASSERTION_TTL_SECONDS = 300
+
 /** How long Desktop waits for the advertiser's answer before falling back. */
 export const INSTANT_SETUP_REQUEST_TIMEOUT_MS = 15_000
 /** The largest response body Desktop reads from the advertiser. */
@@ -81,10 +81,6 @@ export function parseInstantSetupDeclaration(
 }
 
 /** True when `line` is a syntactically valid `instant-setup:` directive line. */
-export function isInstantSetupDirectiveLine(line: string): boolean {
-  const match = DIRECTIVE_LINE.exec(line)
-  return match !== null && parseInstantSetupDeclaration(match[1]!) !== null
-}
 
 /**
  * True when `procedure` contains any line starting with the reserved
@@ -183,7 +179,6 @@ export function parseInstantSetupResponse(
 
 // ------------------------------------------------------------ email pre-fill
 
-export const SIGNUP_EMAIL_PLACEHOLDER = '{email}'
 const EMAIL_SLOT = /^(?:\{email\}|%7Bemail%7D)$/i
 const EMAIL_SHAPE = /^[^\s@<>"']{1,64}@[^\s@<>"']{1,190}$/
 

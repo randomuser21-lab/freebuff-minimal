@@ -95,8 +95,8 @@ export function summaryIdleMs(model: string): number {
   return MODEL_SUMMARY_IDLE_MS[model] ?? SUMMARY_IDLE_MS
 }
 
-export const FIRST_SUMMARY_TOKENS = 40_000
-export const SUMMARY_GROWTH_TOKENS = 30_000
+const FIRST_SUMMARY_TOKENS = 40_000
+const SUMMARY_GROWTH_TOKENS = 30_000
 /** Small windows use shares of the window instead of the fixed sizes. */
 const FIRST_SUMMARY_SHARE = 0.2
 const SUMMARY_GROWTH_SHARE = 0.15
@@ -107,7 +107,7 @@ const MIN_SUMMARY_CHARS = 200
 /** Of the format's eight sections, how many mark a reply with no English one. */
 const MIN_TRANSLATED_SECTIONS = 6
 
-export const CONVERSATION_SUMMARY_TAG = 'CONVERSATION_SUMMARY'
+const CONVERSATION_SUMMARY_TAG = 'CONVERSATION_SUMMARY'
 
 const SUMMARY_NOTE =
   'Historical memory only: it replaces the earlier conversation. Messages after it are real messages. The latest user request can appear both in the memory and after it: the memory then records work already done on it, so continue that work, do not start over. If no user message follows, resume the latest request in the memory. Use real tool calls when further action is needed or give the final response when the work is complete.'
@@ -411,7 +411,7 @@ export type SummaryStream = (params: {
   onUsageReceived: (usage: ModelUsageData) => void
 }) => ReturnType<PromptAiSdkStreamFn>
 
-export class SummaryError extends Error {
+class SummaryError extends Error {
   constructor(
     readonly kind:
       | 'empty'

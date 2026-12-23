@@ -294,7 +294,7 @@ const AuthedSurface = (props: AuthedSurfaceProps) => {
   )
 }
 
-export const AuthedSurfaceRoutes = ({
+const AuthedSurfaceRoutes = ({
   fileTree,
   inputRef,
   setIsAuthenticated,

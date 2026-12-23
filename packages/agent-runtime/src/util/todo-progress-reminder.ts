@@ -22,7 +22,7 @@ import type { Message } from '@codebuff/common/types/messages/codebuff-message'
 export const TODO_PROGRESS_REMINDER_TAG = 'TODO_PROGRESS_REMINDER'
 export const TODO_PROGRESS_REMINDER_AFTER = 5
 
-export type TodoProgressReminder = {
+type TodoProgressReminder = {
   done: number
   total: number
   callsSinceUpdate: number
@@ -85,7 +85,7 @@ export function decideTodoProgressReminder(
   return undefined
 }
 
-export function todoProgressReminderMessage(
+function todoProgressReminderMessage(
   done: number,
   total: number,
   callsSinceUpdate: number,

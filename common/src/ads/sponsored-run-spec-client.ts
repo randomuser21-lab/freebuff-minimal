@@ -40,9 +40,9 @@ import {
 import { sha256Hex } from '../util/hash'
 
 /** A template longer than this is not a prompt any server of ours built. */
-export const SPONSORED_RUN_SPEC_TEMPLATE_MAX_CHARS = 100_000
+const SPONSORED_RUN_SPEC_TEMPLATE_MAX_CHARS = 100_000
 
-export type SponsoredRunSpecCheck =
+type SponsoredRunSpecCheck =
   | { ok: true; spec: SponsoredRunSpec }
   | { ok: false; reason: string }
 

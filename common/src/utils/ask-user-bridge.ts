@@ -1,6 +1,6 @@
 import type { AskUserQuestion } from '../tools/params/tool/ask-user'
 
-export type AskUserRequest = {
+type AskUserRequest = {
   toolCallId: string
   questions: AskUserQuestion[]
   resolve: (response: any) => void

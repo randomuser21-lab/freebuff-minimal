@@ -1,6 +1,6 @@
 import z from 'zod/v4'
 
-export const CLIENT_ENV_PREFIX = 'NEXT_PUBLIC_'
+const CLIENT_ENV_PREFIX = 'NEXT_PUBLIC_'
 
 export const clientEnvSchema = z.object({
   NEXT_PUBLIC_CB_ENVIRONMENT: z.enum(['dev', 'test', 'prod']),
@@ -80,9 +80,9 @@ export const clientEnvSchema = z.object({
    *  and the code is sent as before. */
   NEXT_PUBLIC_PRELUDE_WEB_SDK_KEY: z.string().min(1).optional(),
 } satisfies Record<`${typeof CLIENT_ENV_PREFIX}${string}`, any>)
-export const clientEnvVars = clientEnvSchema.keyof().options
-export type ClientEnvVar = (typeof clientEnvVars)[number]
-export type ClientInput = {
+const clientEnvVars = clientEnvSchema.keyof().options
+type ClientEnvVar = (typeof clientEnvVars)[number]
+type ClientInput = {
   [K in (typeof clientEnvVars)[number]]: string | undefined
 }
 export type ClientEnv = z.infer<typeof clientEnvSchema>

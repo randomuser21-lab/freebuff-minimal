@@ -31,7 +31,7 @@ export const MIN_INLINE_WIDTH_WITH_DESTINATION = 48
  * as a different product, at any width.
  */
 export const MIN_INLINE_AD_WIDTH = 20
-export const MAX_DESC_LINES = 2
+
 export const INLINE_AD_DISCLOSURE = 'Ad'
 export const INLINE_AD_GAP = 2
 export const INLINE_AD_LINK_SUFFIX = ' ↗'
@@ -40,7 +40,7 @@ export const INLINE_AD_LINK_SUFFIX = ' ↗'
  * The fields of an ad that layout depends on. Structural rather than the CLI's
  * `AdResponse` so `common` does not depend on the CLI.
  */
-export interface InlineAdLayoutInput {
+interface InlineAdLayoutInput {
   adText: string
   title: string
   url: string
@@ -151,11 +151,11 @@ export function getInlineAdLayout(
  * ------------------------------------------------------------------------- */
 
 /** Interior columns eaten by the border (2) and the horizontal padding (2). */
-export const DOCK_CHROME_WIDTH = 4
+const DOCK_CHROME_WIDTH = 4
 /** ` ↗` plus one cell of padding on each side of the compact CTA. */
-export const DOCK_CTA_BOX_PADDING = 4
+const DOCK_CTA_BOX_PADDING = 4
 /** Columns between the copy block and the CTA box. */
-export const DOCK_CTA_GAP = 2
+const DOCK_CTA_GAP = 2
 /**
  * At or above this DOCK width the dock prints the keyboard chord hint.
  *
@@ -167,13 +167,13 @@ export const DOCK_CTA_GAP = 2
 export const DOCK_CHORD_HINT_MIN_WIDTH = 78
 /** The detail panel never gets wider than this, however wide the terminal is. */
 export const DOCK_PANEL_MAX_WIDTH = 58
-export const DOCK_PANEL_MAX_BODY_LINES = 4
-export const DOCK_PANEL_MAX_BULLETS = 3
+const DOCK_PANEL_MAX_BODY_LINES = 4
+const DOCK_PANEL_MAX_BULLETS = 3
 
 /** Advertiser-authored limits, enforced in the console and re-clamped here. */
-export const DOCK_EXPANDED_BODY_MAX_LENGTH = 240
-export const DOCK_BULLET_MAX_LENGTH = 40
-export const DOCK_DIAGRAM_MAX_LENGTH = 40
+const DOCK_EXPANDED_BODY_MAX_LENGTH = 240
+const DOCK_BULLET_MAX_LENGTH = 40
+const DOCK_DIAGRAM_MAX_LENGTH = 40
 
 /**
  * The optional expanded creative. Every field is nullable because only
@@ -287,7 +287,7 @@ function stringWidth(text: string): number {
   return width
 }
 
-export type DockAdLayout =
+type DockAdLayout =
   | {
       /**
        * Below {@link MIN_INLINE_WIDTH_WITH_DESTINATION} the dock renders the
@@ -393,9 +393,9 @@ export function getDockAdLayout(
 }
 
 /** Which optional block a degradation step gave up, in the order it gave it up. */
-export type DockPanelDropped = 'diagram' | 'bullets' | 'body'
+type DockPanelDropped = 'diagram' | 'bullets' | 'body'
 
-export interface DockPanelLayout {
+interface DockPanelLayout {
   /**
    * False when even the smallest panel would cover the composer. The caller
    * must then refuse to expand — a panel that hides the input box is worse
@@ -553,7 +553,7 @@ export const PARTNER_LINE_GAP = 2
  */
 export const MIN_PARTNER_WIDTH_WITH_DESTINATION = 44
 
-export interface PartnerLineLayout {
+interface PartnerLineLayout {
   title: string
   /** The advertiser's domain, or '' when the row is too narrow for it. */
   label: string

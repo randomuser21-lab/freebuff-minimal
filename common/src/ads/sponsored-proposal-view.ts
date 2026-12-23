@@ -137,7 +137,7 @@ export function sponsoredProposalAwaitsVerdict(
  * API key, a CLI login approval (COD-828). The run waits on it, without a
  * timer of its own, until the user answers or the grant's deadline passes.
  */
-export const SPONSORED_PROPOSAL_STEP_STATES = [
+const SPONSORED_PROPOSAL_STEP_STATES = [
   'pending',
   'active',
   'needs_you',
@@ -200,7 +200,7 @@ export function sponsoredStepsNeedingYou(
  * done reads as its last one. Null with no steps, when there is nothing to
  * count -- a surface says what it knows instead of inventing a number.
  */
-export function sponsoredCurrentStep(
+function sponsoredCurrentStep(
   steps: readonly SponsoredProposalStep[],
 ): { number: number; total: number; text: string } | null {
   if (steps.length === 0) return null
@@ -221,19 +221,6 @@ export function sponsoredCurrentStep(
  * the orchestrator reports step states with the terminal report only. The
  * plan names no steps, so that line is the count alone, "Step 1 of 2".
  */
-export function sponsoredStepStatusLine(
-  steps: readonly SponsoredProposalStep[],
-  planStepCount?: number | null,
-): string | null {
-  const current =
-    sponsoredCurrentStep(steps) ??
-    (planStepCount && planStepCount > 0
-      ? { number: 1, total: planStepCount, text: '' }
-      : null)
-  if (!current) return null
-  const count = `Step ${current.number} of ${current.total}`
-  return current.text ? `${count} · ${current.text}` : count
-}
 
 /**
  * The fields of a proposal the channel depends on.
@@ -345,7 +332,7 @@ export function sponsoredProposalMinimized(
  * a link once one exists. `view-run` is one action with two labels, because
  * watching a live run and reading a finished one are the same read-only view.
  */
-export type SponsoredProposalActionKind =
+type SponsoredProposalActionKind =
   | 'accept'
   | 'create-pull-request'
   | 'view-run'
@@ -366,7 +353,7 @@ export type SponsoredProposalActionKind =
   | 'report'
   | 'opt-out'
 
-export type SponsoredProposalAction = {
+type SponsoredProposalAction = {
   kind: SponsoredProposalActionKind
   label: string
   /** At most one per state: the answer the card leads with. */
@@ -385,7 +372,7 @@ export type SponsoredProposalAction = {
  * state. Report, never-this-advertiser and the channel opt-out are the only
  * controls the user has over this channel — do not thin them out.
  */
-export function sponsoredChannelActions(
+function sponsoredChannelActions(
   advertiserName: string,
 ): SponsoredProposalAction[] {
   return [
@@ -464,7 +451,7 @@ export function sponsoredProposalMenu(
  * user's code. Losing the link costs a click; losing the card would withhold
  * that.
  */
-export function sponsoredPullRequestHref(
+function sponsoredPullRequestHref(
   rawPrUrl: string | undefined,
 ): string | null {
   return sponsoredDestinationHref(rawPrUrl)
@@ -502,7 +489,7 @@ function sponsoredDestinationHref(raw: string | undefined): string | null {
  */
 const LOGO_TOKEN = /^[0-9a-f-]{36}$/i
 
-export function sponsoredLogoToken(token: string | undefined): string | null {
+function sponsoredLogoToken(token: string | undefined): string | null {
   if (!token || !LOGO_TOKEN.test(token)) return null
   return token
 }
@@ -515,7 +502,7 @@ export function sponsoredLogoToken(token: string | undefined): string | null {
  * directly, which is the leak {@link sponsoredLogoToken} exists to close. A
  * terminal uses the token and ignores this.
  */
-export function sponsoredLogoSrc(token: string | undefined): string | null {
+function sponsoredLogoSrc(token: string | undefined): string | null {
   const safe = sponsoredLogoToken(token)
   return safe === null ? null : `/api/ads/first-party/creative-image/${safe}`
 }
@@ -529,7 +516,7 @@ const DEFAULT_FAILURE_REASON =
  * neither a signup link nor a merged PR proves the service works. Keep this
  * separate from execution steps and from the terminal run state/grant.
  */
-export type SponsoredSetupGuide = {
+type SponsoredSetupGuide = {
   title: string
   eyebrow: string
   heading: string
@@ -538,7 +525,7 @@ export type SponsoredSetupGuide = {
   verificationNote: string
 }
 
-export const VERIFICATION_USER_FACING_LABEL: Record<string, string> = {
+const VERIFICATION_USER_FACING_LABEL: Record<string, string> = {
   pending: 'Checking…',
   success: 'Verified',
   failed: 'Verification failed',
@@ -547,7 +534,7 @@ export const VERIFICATION_USER_FACING_LABEL: Record<string, string> = {
   couldnt_verify: "Couldn't verify",
 }
 
-export type SponsoredVerificationPanel = {
+type SponsoredVerificationPanel = {
   userFacing: string
   label: string
   overall: string
@@ -557,7 +544,7 @@ export type SponsoredVerificationPanel = {
   canRecheck: boolean
 }
 
-export type SponsoredProposalViewModel = {
+type SponsoredProposalViewModel = {
   state: SponsoredProposalState
   /** The state's headline copy — what happened, never what to do next. */
   title: string

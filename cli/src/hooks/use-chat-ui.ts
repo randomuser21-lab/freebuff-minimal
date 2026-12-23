@@ -16,12 +16,12 @@ import type { ChatTheme } from '../types/theme-system'
 import type { MarkdownPalette } from '../utils/markdown-renderer'
 import type { ScrollBoxRenderable } from '@opentui/core'
 
-export interface UseChatUIOptions {
+interface UseChatUIOptions {
   messages: ChatMessage[]
   isUserCollapsing: () => boolean
 }
 
-export interface UseChatUIReturn {
+interface UseChatUIReturn {
   // Scroll management
   scrollRef: React.RefObject<ScrollBoxRenderable | null>
   scrollToLatest: () => void

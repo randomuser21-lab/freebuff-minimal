@@ -1,4 +1,4 @@
-export type RandomSource = () => number
+type RandomSource = () => number
 
 const FAILURE_BACKOFF_BASE_MS = 20_000
 const FAILURE_BACKOFF_MAX_MS = 300_000

@@ -36,7 +36,7 @@ export function isReasoningEffort(value: unknown): value is ReasoningEffort {
 /** Each rung's own name, on every surface. The middle rung reads Balanced,
  *  never Medium (product, 2026-11-26, Victor). Name a rung through
  *  `reasoningEffortLabel`, which knows the one ladder that renames them. */
-export const REASONING_EFFORT_LABELS: Record<ReasoningEffort, string> = {
+const REASONING_EFFORT_LABELS: Record<ReasoningEffort, string> = {
   minimal: 'Minimal',
   low: 'Low',
   medium: 'Balanced',

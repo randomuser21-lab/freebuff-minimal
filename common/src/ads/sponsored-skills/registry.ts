@@ -13,14 +13,14 @@ export const SPONSORED_SKILLS: ReadonlyMap<string, SponsoredSkill> = new Map(
 )
 
 /** Every shipped version of one skill, oldest first. */
-export function sponsoredSkillVersions(id: string): SponsoredSkill[] {
+function sponsoredSkillVersions(id: string): SponsoredSkill[] {
   return ALL.filter((skill) => skill.id === id).sort((a, b) =>
     compareSponsoredSkillVersions(a.version, b.version),
   )
 }
 
 /** The newest shipped version of a skill, or undefined for an unknown id. */
-export function latestSponsoredSkill(id: string): SponsoredSkill | undefined {
+function latestSponsoredSkill(id: string): SponsoredSkill | undefined {
   return sponsoredSkillVersions(id).at(-1)
 }
 

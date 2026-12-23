@@ -18,7 +18,7 @@ import { formatHoursWithUnit } from '../util/freebuff-hours'
  */
 
 /** Chosen option ids per question id. */
-export type ProfileSurveySelections = Record<string, string[]>
+type ProfileSurveySelections = Record<string, string[]>
 
 /**
  * Toggle one option. Single-choice replaces; an exclusive option (every
@@ -44,9 +44,6 @@ export function toggleProfileSurveyOption(
 }
 
 /** A tap on a single-choice question is the whole answer: post and advance. */
-export function profileSurveyPickAdvances(question: ProfileSurveyQuestion) {
-  return !question.multi
-}
 
 /** Ready to post: exactly what the server will accept. */
 export function isProfileSurveyAnswerReady(
@@ -72,14 +69,6 @@ export function profileSurveySelections(
 }
 
 /** Answered questions among `questions`, counting only valid selections. */
-export function profileSurveyAnsweredCount(
-  questions: readonly ProfileSurveyQuestion[],
-  selections: ProfileSurveySelections,
-): number {
-  return questions.filter((q) =>
-    isValidProfileSurveyAnswer(q, selections[q.id] ?? []),
-  ).length
-}
 
 /** The start index, clamped: `resumeAt` is the server's, but a stale or
  *  out-of-range value must never render an empty card. */
@@ -115,10 +104,6 @@ export function formatProfileSurveyAnswer(
 
 // ---- copy -------------------------------------------------------------
 
-export const PROFILE_SURVEY_PRIVACY_COPY =
-  'Used to pick the sponsors you see. Never sent to ad networks.'
-export const PROFILE_SURVEY_EDIT_LINK_COPY = 'Edit anytime'
-
 export function profileSurveyHeader(index: number, total: number): string {
   return `Quick question · ${index + 1} of ${total}`
 }
@@ -149,7 +134,7 @@ export function profileSurveyDismissCopy(input: {
   return `Got it. ${answers} saved.`
 }
 
-export type ProfileSurveyCompletionCopy =
+type ProfileSurveyCompletionCopy =
   | { kind: 'paid'; title: string; detail: string }
   | { kind: 'unpaid'; title: string; detail: string | null }
 
@@ -179,4 +164,3 @@ export function profileSurveyCompletionCopy(input: {
 }
 
 /** The account page section, on freebuff.com. */
-export const PROFILE_ANSWERS_ACCOUNT_PATH = '/?settings=account&focus=profile-answers'

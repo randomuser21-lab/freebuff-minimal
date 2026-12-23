@@ -27,11 +27,11 @@ type WriteFileError = {
   error: string
 }
 
-export type WriteFileResult = WriteFileSuccess | WriteFileError
+type WriteFileResult = WriteFileSuccess | WriteFileError
 
 /** Answering a no-op write plainly matters: a model re-sending the file's
  * current content read the bare "skipping" as an invitation to retry. */
-export const FILE_CONTENT_UNCHANGED_MESSAGE =
+const FILE_CONTENT_UNCHANGED_MESSAGE =
   'The new content was the same as the old content, skipping. The file already has exactly this content, so do not send this write again: continue with the next task, or end your turn.'
 
 /**

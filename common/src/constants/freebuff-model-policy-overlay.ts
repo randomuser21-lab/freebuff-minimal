@@ -18,9 +18,9 @@ import type { FreebuffModelOption } from './freebuff-models'
 import type { ReasoningEffort } from './reasoning-effort'
 
 /** How a tier sees a model: selectable, listed-but-paywalled, or absent. */
-export type FreebuffTierAccess = 'open' | 'locked' | 'hidden'
+type FreebuffTierAccess = 'open' | 'locked' | 'hidden'
 
-export interface FreebuffModelPolicyOverlay {
+interface FreebuffModelPolicyOverlay {
   /** A model option for an id only the catalog knows (catalog-only model). */
   model?(modelId: string): FreebuffModelOption | undefined
   /** Every enabled catalog model id (compiled and catalog-only), for callers

@@ -15,7 +15,7 @@ import type { ParamsExcluding } from '@codebuff/common/types/function-params'
 import type { AgentState } from '@codebuff/common/types/session-state'
 
 type FileProcessingTools = 'write_file' | 'str_replace' | 'create_plan'
-export type FileProcessing<
+type FileProcessing<
   T extends FileProcessingTools = FileProcessingTools,
 > = {
   tool: T

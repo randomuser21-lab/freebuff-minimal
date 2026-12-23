@@ -70,19 +70,19 @@ export type StreamChunkEvent =
       chunk: string
     }
 
-export type StreamingState = {
+type StreamingState = {
   streamRefs: StreamController
   setStreamingAgents: SetStreamingAgentsFn
   setStreamStatus: SetStreamStatusFn
 }
 
-export type MessageState = {
+type MessageState = {
   aiMessageId: string
   updater: MessageUpdater
   hasReceivedContentRef: MutableRefObject<boolean>
 }
 
-export type SubagentState = {
+type SubagentState = {
   addActiveSubagent: (id: string) => void
   removeActiveSubagent: (id: string) => void
 }

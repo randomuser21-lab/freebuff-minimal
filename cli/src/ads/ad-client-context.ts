@@ -100,7 +100,7 @@ export interface AdTermHost {
 }
 
 /** The terminal facts that cannot change while the process runs. */
-export type StaticTermFacts = {
+type StaticTermFacts = {
   terminal: Terminal
   links?: boolean
   multiplexer: Multiplexer
@@ -122,7 +122,7 @@ const set = (value: string | undefined): boolean =>
  * own markers are the fallback; over ssh only `TERM` and `LC_TERMINAL` usually
  * survive. `other` is a terminal nothing here identifies.
  */
-export function detectTerminal(env: AdTermEnv): Terminal {
+function detectTerminal(env: AdTermEnv): Terminal {
   const program = (env.TERM_PROGRAM ?? '').trim().toLowerCase()
   const term = (env.TERM ?? '').toLowerCase()
   const isCursor =
@@ -181,7 +181,7 @@ export function detectTerminal(env: AdTermEnv): Terminal {
   return 'other'
 }
 
-export function detectMultiplexer(env: AdTermEnv): Multiplexer {
+function detectMultiplexer(env: AdTermEnv): Multiplexer {
   if (set(env.TMUX)) return 'tmux'
   if (set(env.ZELLIJ) || set(env.ZELLIJ_SESSION_NAME)) return 'zellij'
   if (set(env.STY)) return 'screen'
@@ -192,7 +192,7 @@ export function detectMultiplexer(env: AdTermEnv): Multiplexer {
  * Where the CLI runs relative to the user's browser. Most specific first: a
  * Codespace is also a container and is usually reached over ssh.
  */
-export function detectRemote(env: AdTermEnv, host: AdTermHost): RemoteKind {
+function detectRemote(env: AdTermEnv, host: AdTermHost): RemoteKind {
   if ((env.CODESPACES ?? '').toLowerCase() === 'true') return 'codespaces'
   if (set(env.GITPOD_WORKSPACE_ID)) return 'gitpod'
   if (set(env.SSH_CONNECTION) || set(env.SSH_CLIENT) || set(env.SSH_TTY))
@@ -230,7 +230,7 @@ const OSC8_LINKS: Partial<Record<Terminal, boolean>> = {
  * which nothing in the environment reveals, so they read as "no links". Zellij
  * passes them through in recent versions only: unknown.
  */
-export function detectLinks(
+function detectLinks(
   terminal: Terminal,
   multiplexer: Multiplexer,
 ): boolean | undefined {
@@ -254,7 +254,7 @@ const TRUECOLOR_TERMINALS: ReadonlySet<Terminal> = new Set([
   'foot',
 ])
 
-export function detectColors(
+function detectColors(
   env: AdTermEnv,
   terminal: Terminal,
   multiplexer: Multiplexer,
@@ -274,7 +274,7 @@ export function detectColors(
 }
 
 /** The CLI's own image rule (`terminal-images.ts`); a multiplexer drops the escapes. */
-export function detectImages(
+function detectImages(
   env: AdTermEnv,
   terminal: Terminal,
   multiplexer: Multiplexer,
@@ -300,7 +300,7 @@ const PROXY_VARS = [
 ] as const
 
 /** Any proxy variable is set, in either case. Only presence is read. */
-export function detectProxy(env: AdTermEnv): boolean {
+function detectProxy(env: AdTermEnv): boolean {
   return PROXY_VARS.some((name) => set(env[name]))
 }
 
@@ -560,13 +560,13 @@ export function createLazyAsyncValue<T>(
 }
 
 /** Free disk is re-read at most this often. */
-export const AD_DISK_FREE_TTL_MS = 10 * 60_000
+const AD_DISK_FREE_TTL_MS = 10 * 60_000
 
 /** Turn counting stops here: the top bucket is `21+`. */
-export const AD_TURN_INDEX_READ_CAP = 21
+const AD_TURN_INDEX_READ_CAP = 21
 const AGENT_LABEL_MAX = 64
 
-export type AdContextSystem = {
+type AdContextSystem = {
   release: string
   arch: string
   totalmem: number
@@ -582,7 +582,7 @@ export type AdContextSystem = {
   diskFreeBytes?: number
 }
 
-export type AdContextApp = {
+type AdContextApp = {
   uptimeMs?: number
   installAgeMs?: number
   channel?: ReleaseChannel
@@ -591,12 +591,12 @@ export type AdContextApp = {
   runtime?: string
 }
 
-export type AdContextWork = AdWorkSnapshot & {
+type AdContextWork = AdWorkSnapshot & {
   /** Loaded skills; null while the registry has not loaded. */
   skills?: number | null
 }
 
-export type AdContextAgent = {
+type AdContextAgent = {
   mode?: string | null
   model?: string | null
   harness?: string | null
@@ -1043,7 +1043,7 @@ function liveWork(): AdContextWork {
 }
 
 /** The live sources this process reads. */
-export function liveCliAdContextSources(): CliAdContextSources {
+function liveCliAdContextSources(): CliAdContextSources {
   ensureAdTerminalFocusWatch()
   return {
     now: () => Date.now(),

@@ -13,28 +13,27 @@
  */
 
 /** Rollout switch for asking Gravity for frames. Checked in, not an env var. */
-export const GRAVITY_SIDEBAR_FRAMES = true
 
-export const GFB_PROTOCOL = 'gfb-1'
+const GFB_PROTOCOL = 'gfb-1'
 export const GFB_READY_TIMEOUT_MS = 4_000
-export const GFB_MIN_HEIGHT = 40
-export const GFB_MAX_HEIGHT = 1200
+const GFB_MIN_HEIGHT = 40
+const GFB_MAX_HEIGHT = 1200
 export const GFB_ACK = { __gravity: 1, protocol: GFB_PROTOCOL, type: 'ack' } as const
 /**
  * Tallest a sidebar card grows to fit its frame, matching the static card's
  * `max-height: min(390px, …)`. The card sizes to the frame up to this, rather
  * than clipping it to the static card's 4:3 box.
  */
-export const GFB_SIDEBAR_CARD_MAX_HEIGHT = 390
+
 /** Least gap between two honoured frame clicks. */
 export const GFB_CLICK_COOLDOWN_MS = 1_000
 
 const MAX_FRAME_URL_LENGTH = 2048
 
-export type GravitySidebarRender = { mode: 'iframe'; frameUrl: string }
+type GravitySidebarRender = { mode: 'iframe'; frameUrl: string }
 
 /** A frame URL we will load: https, port 443, no credentials, bounded length. */
-export function isSafeFrameUrl(value: unknown): value is string {
+function isSafeFrameUrl(value: unknown): value is string {
   if (typeof value !== 'string' || value.length > MAX_FRAME_URL_LENGTH)
     return false
   try {
@@ -65,30 +64,19 @@ export function gravitySidebarRender(
 }
 
 /** What Gravity offered for a sidebar fill, before any sanitizing. */
-export type GravityRenderMode = 'iframe' | 'spec' | 'native' | 'none'
-
-export function gravityRenderModeOf(value: unknown): GravityRenderMode {
-  if (typeof value !== 'object' || value === null) return 'none'
-  const { mode } = value as Record<string, unknown>
-  return mode === 'iframe' || mode === 'spec' || mode === 'native'
-    ? mode
-    : 'none'
-}
+type GravityRenderMode = 'iframe' | 'spec' | 'native' | 'none'
 
 /**
  * `ad_impression.provider_meta` for a Gravity sidebar fill: the render mode
  * Gravity offered, so the iframe share and its CTR are queryable. An offered
  * iframe may still have drawn as the static card (no `ready` in time).
  */
-export function gravitySidebarProviderMeta(mode: GravityRenderMode): string {
-  return JSON.stringify({ gravityRender: mode })
-}
 
 export function clampFrameHeight(height: number, max = GFB_MAX_HEIGHT): number {
   return Math.max(GFB_MIN_HEIGHT, Math.min(max, Math.round(height)))
 }
 
-export type GfbMessage =
+type GfbMessage =
   | { type: 'ready' | 'resize'; height?: number }
   | { type: 'click'; action: string | null }
 
@@ -129,7 +117,7 @@ type Timers = {
   clearTimeout(id: any): void
 }
 
-export type GravityFrameHandlers = {
+type GravityFrameHandlers = {
   /** First `ready`. The frame is showing; count the impression from here. */
   onReady?: () => void
   /** Clamped height from `ready` / `resize`. */

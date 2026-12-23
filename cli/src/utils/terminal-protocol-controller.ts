@@ -15,7 +15,7 @@ type FocusSubscriber = {
   onSupportDetected?: () => void
 }
 
-export interface TerminalProtocolControllerOptions {
+interface TerminalProtocolControllerOptions {
   writeControl?: (sequence: string) => boolean
   onError?: (error: unknown) => void
 }

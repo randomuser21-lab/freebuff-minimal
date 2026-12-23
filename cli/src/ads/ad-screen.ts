@@ -36,7 +36,7 @@ import { TRANSCRIPT_IMPRESSION_DWELL_MS } from './ad-engagement'
 
 import type { AdProvider, AdResponse } from '../hooks/use-gravity-ad'
 
-export type OnScreenAd = { impUrl: string; provider?: AdProvider }
+type OnScreenAd = { impUrl: string; provider?: AdProvider }
 
 /** How long the card must stay out of view before the dock may come back. */
 export const CARD_OUT_OF_VIEW_RELEASE_MS = TRANSCRIPT_IMPRESSION_DWELL_MS

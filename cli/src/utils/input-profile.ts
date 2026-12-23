@@ -18,7 +18,7 @@
  */
 import { FREEBUFF_CLIENT_DESCRIPTOR_VERSION } from '@codebuff/common/constants/freebuff-client-descriptor'
 
-export type InputProfile = {
+type InputProfile = {
   typedChars: number
   keypressEvents: number
   multiCharKeypressEvents: number

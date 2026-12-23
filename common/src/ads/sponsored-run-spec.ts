@@ -122,7 +122,7 @@ export function fillSponsoredRunSpecPrompt(
  * depends on the accepting surface and the advertiser link, which only the
  * funded Accept knows.
  */
-export type SponsoredAcceptRunSpec = {
+type SponsoredAcceptRunSpec = {
   runSpec?: SponsoredRunSpec
 }
 

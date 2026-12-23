@@ -31,28 +31,17 @@ import {
 } from './sponsored-skill'
 
 /** The server's skill read; the id and version follow as path segments. */
-export const SPONSORED_SKILL_DELIVERY_PATH = '/api/v1/ads/sponsored-skills'
 
 /** `GET /api/v1/ads/sponsored-skills/{id}/{version}` on 200. */
-export type SponsoredSkillDeliveryResponse = { skill: SponsoredSkill }
+type SponsoredSkillDeliveryResponse = { skill: SponsoredSkill }
 
 /** The optional field on both Accept responses (preview and funded). */
-export type SponsoredAcceptDeliveredSkill = {
+type SponsoredAcceptDeliveredSkill = {
   /** Present only when it renders to exactly the response's `procedure`. */
   skill?: SponsoredSkill
 }
 
 /** The path (and query) that re-fetches one skill version. */
-export function sponsoredSkillDeliveryPath(ref: {
-  id: string
-  version: string
-  sha256?: string
-}): string {
-  const path = `${SPONSORED_SKILL_DELIVERY_PATH}/${encodeURIComponent(ref.id)}/${encodeURIComponent(ref.version)}`
-  return ref.sha256
-    ? `${path}?sha256=${encodeURIComponent(ref.sha256)}`
-    : path
-}
 
 /**
  * A delivered skill, kept only when it is valid and renders to exactly the

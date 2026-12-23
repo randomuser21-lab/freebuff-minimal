@@ -3,7 +3,7 @@ export const FREEBUFF_GEMINI_THINKER_AGENT_ID = 'thinker-with-files-gemini'
 /** Agent id the freebuff WEB CHAT uses for its gemini-thinker child (see
  *  agents/thinker/thinker-gemini.ts, spawned from agents/base-chat.ts). Distinct
  *  from the CLI's FREEBUFF_GEMINI_THINKER_AGENT_ID. */
-export const FREEBUFF_CHAT_GEMINI_THINKER_AGENT_ID = 'thinker-gemini'
+const FREEBUFF_CHAT_GEMINI_THINKER_AGENT_ID = 'thinker-gemini'
 
 /** The ONLY agents permitted to call the premium Gemini Pro model. Gemini Pro is
  *  not a user-pickable model — its only legitimate callers are these two thinker

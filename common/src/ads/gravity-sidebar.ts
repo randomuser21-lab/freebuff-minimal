@@ -6,7 +6,7 @@ import {
 import { desktopPlacementSource } from './web-desktop-placements'
 
 /** Only these existing sidebar slots are opened to Gravity. */
-export function isGravitySidebarPlacement(id: string): boolean {
+function isGravitySidebarPlacement(id: string): boolean {
   return desktopPlacementSource(id) === BILLBOARD_SIDEBAR_PLACEMENT_ID
 }
 
@@ -78,19 +78,3 @@ export function gravitySidebarAssets(value: unknown) {
 }
 
 /** Native ACK and browser proxies only forward Gravity's own tracking hosts. */
-export function gravitySidebarTrackingUrl(value: unknown): boolean {
-  if (typeof value !== 'string') return false
-  try {
-    const url = new URL(value)
-    return (
-      url.protocol === 'https:' &&
-      !url.username &&
-      !url.password &&
-      (!url.port || url.port === '443') &&
-      (url.hostname === 'trygravity.ai' ||
-        url.hostname.endsWith('.trygravity.ai'))
-    )
-  } catch {
-    return false
-  }
-}

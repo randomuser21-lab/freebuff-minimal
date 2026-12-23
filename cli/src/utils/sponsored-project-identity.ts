@@ -91,7 +91,7 @@ function localExcludePath(root: string): string | null {
  * launch. `check-ignore` is asked only before writing, so a repository that
  * already ignores the folder some other way is not given a redundant line.
  */
-export function excludeFreebuffDirectory(root: string): void {
+function excludeFreebuffDirectory(root: string): void {
   const exclude = localExcludePath(root)
   if (!exclude) return
   try {

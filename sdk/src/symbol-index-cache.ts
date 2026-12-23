@@ -29,7 +29,7 @@ type StoredEntry = [
   calls: string[],
 ]
 
-export type SymbolIndexCache = {
+type SymbolIndexCache = {
   parseCache: ParseCache
   hits: () => number
   misses: () => number

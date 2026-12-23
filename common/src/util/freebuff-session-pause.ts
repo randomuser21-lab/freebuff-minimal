@@ -17,7 +17,7 @@ export function freebuffSessionPauseKeepsMs(
 }
 
 /** Why the server would not pause an hour. */
-export type FreebuffSessionPauseRefusal =
+type FreebuffSessionPauseRefusal =
   /** No live paid hour on this claim (ended, expired, or never bought). */
   | 'not_found'
   /** A turn is running or queued on it: stop or finish it first. */
@@ -27,7 +27,7 @@ export type FreebuffSessionPauseRefusal =
   /** Nothing has run on it yet: ending it refunds the hour in full. */
   | 'unused'
 
-export type FreebuffSessionPauseResponse =
+type FreebuffSessionPauseResponse =
   | {
       status: 'paused'
       /** The time the hour keeps, already less the cost. */

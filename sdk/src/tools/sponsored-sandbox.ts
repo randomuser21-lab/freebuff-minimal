@@ -164,7 +164,7 @@ export function sponsoredContainment(): SponsoredLocalContainment {
   })
 }
 
-export interface SponsoredLinkedWorktree {
+interface SponsoredLinkedWorktree {
   /**
    * The shared common dir — the USER'S REAL `<project>/.git`.
    *
@@ -849,13 +849,6 @@ export function sponsoredLinkedWorktreeGrants(
  * profile — the grant is an allowlist and these are simply absent from it —
  * which is the point: this is the invariant, not the mechanism.
  */
-export const SPONSORED_GIT_FORBIDDEN_WRITES: readonly string[] = [
-  'hooks',
-  'config',
-  'config.worktree',
-  'info',
-  'packed-refs',
-]
 
 // --------------------------------------------- secrets inside the workspace
 
@@ -896,7 +889,7 @@ function secretScanSkips(parent: string, name: string): boolean {
  * workspace's secrets readable, so past it the run is refused outright --
  * the same "refuse, never downgrade" as a missing `bwrap`.
  */
-export const SPONSORED_SECRET_SCAN_LIMIT = 200_000
+const SPONSORED_SECRET_SCAN_LIMIT = 200_000
 
 /**
  * The Linux half: every file under the workspace the read policy refuses, so

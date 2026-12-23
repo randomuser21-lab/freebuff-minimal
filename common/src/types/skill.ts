@@ -14,7 +14,7 @@ import {
  * `hermes:` block into every skill it serves). Requiring flat strings here
  * rejected the whole skill over a field nothing reads.
  */
-export const SkillMetadataSchema = z.record(z.string(), z.unknown())
+const SkillMetadataSchema = z.record(z.string(), z.unknown())
 
 /**
  * Zod schema for skill frontmatter (parsed from YAML).
@@ -39,12 +39,12 @@ export const SkillFrontmatterSchema = z.object({
   metadata: SkillMetadataSchema.optional(),
 })
 
-export type SkillFrontmatter = z.infer<typeof SkillFrontmatterSchema>
+type SkillFrontmatter = z.infer<typeof SkillFrontmatterSchema>
 
 /**
  * Full skill definition including content and source path.
  */
-export const SkillDefinitionSchema = z.object({
+const SkillDefinitionSchema = z.object({
   /** Skill name (must match directory name) */
   name: z.string(),
   /** Short description for agent discovery */

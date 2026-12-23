@@ -8,7 +8,7 @@ import {
 import type { SponsoredRunExecutionSurface } from './sponsored-execution-surface'
 
 /** Client evidence only: the execution host rechecks these facts before Accept. */
-export const sponsoredCapabilityReasonSchema = z.enum([
+const sponsoredCapabilityReasonSchema = z.enum([
   'no_git_repository',
   'enclosing_repository',
   'git_unavailable',
@@ -33,7 +33,7 @@ export const capabilityInspectionSchema = z.discriminatedUnion('status', [
     })
     .strict(),
 ])
-export const sponsoredLocalTargetSchema = z.discriminatedUnion('kind', [
+const sponsoredLocalTargetSchema = z.discriminatedUnion('kind', [
   z
     .object({
       kind: z.literal('repo'),

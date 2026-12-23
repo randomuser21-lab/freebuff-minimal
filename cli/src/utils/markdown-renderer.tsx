@@ -55,7 +55,7 @@ export interface MarkdownPalette {
   linkFg: string
 }
 
-export interface MarkdownRenderOptions {
+interface MarkdownRenderOptions {
   palette?: Partial<MarkdownPalette>
   codeBlockWidth?: number
 }

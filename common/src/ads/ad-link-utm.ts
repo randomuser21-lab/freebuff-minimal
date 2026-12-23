@@ -26,8 +26,8 @@
  * `utm_source=freebuff&utm_medium=paid&utm_campaign=<campaign name slug>`.
  */
 
-export const AD_LINK_UTM_SOURCE = 'freebuff'
-export const AD_LINK_UTM_MEDIUM = 'paid'
+const AD_LINK_UTM_SOURCE = 'freebuff'
+const AD_LINK_UTM_MEDIUM = 'paid'
 
 const UTM_CAMPAIGN_MAX_CHARS = 64
 
@@ -39,7 +39,7 @@ function hasUtmParams(url: URL): boolean {
 }
 
 /** Ordered `[key, value]` pairs appended to an untagged link. */
-export type AdLinkUtmTags = ReadonlyArray<readonly [string, string]>
+type AdLinkUtmTags = ReadonlyArray<readonly [string, string]>
 
 /** Our default `utm_campaign`: the campaign name as a slug, or its id when the name has no usable characters. */
 export function adLinkUtmCampaign(campaign: {

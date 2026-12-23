@@ -51,7 +51,7 @@ export type {
 // message-block-store for why the store enables the plugin itself.
 enableMapSet()
 
-export type ChatStoreState = {
+type ChatStoreState = {
   /** Unique ID for this chat session, regenerated on /new */
   chatSessionId: string
   messages: ChatMessage[]

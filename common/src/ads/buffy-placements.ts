@@ -15,7 +15,7 @@ export const BUFFY_PLACEMENT_SOURCES = {
   'Inline-After-Buffy-Android': 'Inline-After-Agent-Android',
 } as const
 
-export type BuffyPlacementId = keyof typeof BUFFY_PLACEMENT_SOURCES
+type BuffyPlacementId = keyof typeof BUFFY_PLACEMENT_SOURCES
 
 /**
  * The most of an ad's words Buffy's bubble shows whole, in every app (Desktop's
@@ -23,11 +23,10 @@ export type BuffyPlacementId = keyof typeof BUFFY_PLACEMENT_SOURCES
  * campaign on Buffy's ids alone writes a message up to this long; one that also
  * runs on Chat/Code keeps the shorter display description.
  */
-export const BUFFY_AD_TEXT_MAX_LENGTH = 200
 
 export const BUFFY_WEB_PLACEMENT_ID = 'Inline-After-Buffy-Web' satisfies BuffyPlacementId
 
-export function isBuffyPlacement(
+function isBuffyPlacement(
   id: string | null | undefined,
 ): id is BuffyPlacementId {
   return !!id && Object.hasOwn(BUFFY_PLACEMENT_SOURCES, id)

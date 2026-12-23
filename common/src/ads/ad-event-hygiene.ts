@@ -34,7 +34,7 @@ export const FREEBUFF_RENDER_DELAY_HEADER = 'X-Freebuff-Render-Delay-Ms'
  * ------------------------------------------------------------------------- */
 
 /** Where a CTA click was pressed. Rides the click event, never the ack body. */
-export const DOCK_CLICK_ORIGINS = ['dock', 'panel'] as const
+const DOCK_CLICK_ORIGINS = ['dock', 'panel'] as const
 export type DockClickOrigin = (typeof DOCK_CLICK_ORIGINS)[number]
 
 /**

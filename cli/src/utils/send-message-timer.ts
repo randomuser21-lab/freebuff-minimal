@@ -31,7 +31,7 @@ export interface SendMessageTimerController {
   isActive: () => boolean
 }
 
-export interface SendMessageTimerControllerOptions {
+interface SendMessageTimerControllerOptions {
   mainAgentTimer: ElapsedTimeTracker
   onTimerEvent: (event: SendMessageTimerEvent) => void
   agentId?: string

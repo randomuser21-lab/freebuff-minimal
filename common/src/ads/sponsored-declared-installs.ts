@@ -149,7 +149,7 @@ export function parseSponsoredDeclaredPackages(
   })
 }
 
-export type SponsoredInstallDecision =
+type SponsoredInstallDecision =
   /** Not an install at all: run the command as given. */
   | { kind: 'not-install' }
   /** Run `command` (the canonical spelling) instead of the model's. */
@@ -183,7 +183,7 @@ const SHELL_METACHARACTERS = /[;&|<>`$(){}\n\r'"\\*?]/
  * Each manager's own "run in this folder" flag. A subfolder install is
  * rewritten to it rather than kept as `cd <dir> && …`.
  */
-export const DIR_FLAGS: Readonly<Record<PackageManager, readonly string[]>> = {
+const DIR_FLAGS: Readonly<Record<PackageManager, readonly string[]>> = {
   npm: ['--prefix'],
   pnpm: ['--dir', '-C'],
   bun: ['--cwd'],
@@ -237,7 +237,7 @@ export function canonicalInstall(
  * packages exist, this build just does not know them. Distinct from
  * {@link SPONSORED_LOCAL_INSTALL_REFUSAL} so a trace says which it was.
  */
-export const SPONSORED_SKILL_UNRESOLVED_INSTALL_REFUSAL =
+const SPONSORED_SKILL_UNRESOLVED_INSTALL_REFUSAL =
   "Refusing this install: this Freebuff build could not load the skill's list of pinned packages, so it cannot install them. Declare the pinned version in the package manifest, write the code against it, and tell the user to update Freebuff and run the procedure's pinned install command themselves."
 
 const REFUSAL_PREFIX =
@@ -265,7 +265,7 @@ function declaredRefusal(
 }
 
 /** The refusal for a pip/uv install that did not ask for wheels only. */
-export function sponsoredWheelOnlyRefusal(canonical: string): string {
+function sponsoredWheelOnlyRefusal(canonical: string): string {
   return `Refusing this install: a sponsored run installs Python packages from wheels only, because building a source distribution runs the package's own setup code (the same reason npm install scripts are skipped). Run exactly: \`${canonical}\`. If the package has no wheel for this machine it cannot be installed here; report it as something the user must install.`
 }
 

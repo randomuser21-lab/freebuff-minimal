@@ -33,7 +33,7 @@ export interface ProfileSurveyClient {
 }
 
 export const PROFILE_SURVEY_PATH = '/api/profile-survey'
-export const PROFILE_SURVEY_ANSWERS_PATH = '/api/profile-survey/answers'
+const PROFILE_SURVEY_ANSWERS_PATH = '/api/profile-survey/answers'
 
 /** GET and POST JSON, rejecting on a non-2xx with the server's message. */
 export interface ProfileSurveyTransport {
@@ -115,7 +115,7 @@ export function createFetchProfileSurveyTransport(
 
 // ---- in-memory fake ------------------------------------------------------
 
-export type FakeProfileSurveyOptions = {
+type FakeProfileSurveyOptions = {
   /** Freebucks for completing (the arm's reward). Default 25. */
   rewardFreebucks?: number
   version?: number | null
@@ -126,7 +126,7 @@ export type FakeProfileSurveyOptions = {
   answers?: Array<Pick<ProfileSurveyAnswer, 'questionId' | 'optionIds'>>
 }
 
-export type ProfileSurveyEventRequest = Extract<
+type ProfileSurveyEventRequest = Extract<
   ProfileSurveyRequest,
   { action: 'event' }
 >

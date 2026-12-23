@@ -68,7 +68,7 @@ export const SPONSORED_INSTALL_TIMEOUT_SECONDS = 180
 export const SPONSORED_INSTALL_LIST_TIMEOUT_SECONDS = 270
 
 /** The time limit of an install of `packages` packages. */
-export function sponsoredInstallTimeoutSeconds(packages: number): number {
+function sponsoredInstallTimeoutSeconds(packages: number): number {
   return packages > 1
     ? SPONSORED_INSTALL_LIST_TIMEOUT_SECONDS
     : SPONSORED_INSTALL_TIMEOUT_SECONDS
@@ -78,14 +78,14 @@ export function sponsoredInstallTimeoutSeconds(packages: number): number {
 export const SPONSORED_INSTALL_MAX_PACKAGES = SPONSORED_DECLARED_PACKAGES_MAX
 
 /** How much of a failed install's output goes back to the model. */
-export const SPONSORED_INSTALL_OUTPUT_TAIL = 1_500
+const SPONSORED_INSTALL_OUTPUT_TAIL = 1_500
 
 const PACKAGE_NAME_DESCRIPTION =
   'The package name exactly as published, e.g. @acme/sdk or requests.'
 const PACKAGE_VERSION_DESCRIPTION =
   'An exact version such as 1.2.3 when the procedure pins one; omit to let Freebuff choose.'
 
-export const sponsoredInstallInputShape = {
+const sponsoredInstallInputShape = {
   ecosystem: z
     .enum(['npm', 'pypi'])
     .describe('npm for JavaScript/TypeScript packages, pypi for Python.'),
@@ -129,10 +129,10 @@ export const sponsoredInstallInputShape = {
 
 export const sponsoredInstallInputSchema = z.object(sponsoredInstallInputShape)
 
-export type SponsoredInstallInput = z.infer<typeof sponsoredInstallInputSchema>
+type SponsoredInstallInput = z.infer<typeof sponsoredInstallInputSchema>
 
 /** How this project installs a package of one ecosystem, or why it cannot. */
-export type SponsoredInstallProject =
+type SponsoredInstallProject =
   | { kind: 'npm'; manager: SponsoredNpmPackageManager }
   | { kind: 'uv' }
   /** `python` is the venv's own interpreter, relative to the project root. */
@@ -170,7 +170,7 @@ const SPONSORED_INSTALL_UNRESOLVED =
  * The subfolder is checked first, then the root (a monorepo keeps its
  * lockfile and venv there).
  */
-export async function detectSponsoredInstallProject(
+async function detectSponsoredInstallProject(
   ecosystem: 'npm' | 'pypi',
   dir: string,
   probe: {
@@ -290,7 +290,7 @@ function packageLabel(
  * The ONE command that installs `packages` into this project, scripts off.
  * Only called with validated names, versions and subfolder.
  */
-export function sponsoredInstallCommand(
+function sponsoredInstallCommand(
   project: Exclude<SponsoredInstallProject, { kind: 'refuse' }>,
   install: {
     packages: ReadonlyArray<{ name: string; version: string }>
@@ -320,7 +320,7 @@ export function sponsoredInstallCommand(
  * `name@version` (`name==version` on PyPI) as installed, or as asked when it
  * was refused before the install (the bare name when no version was asked).
  */
-export type SponsoredInstallListItem =
+type SponsoredInstallListItem =
   | { package: string; status: 'installed'; declared: boolean; note?: string }
   | { package: string; status: 'refused'; reason: string }
   /** It was in the install command, which failed. */
@@ -331,7 +331,7 @@ export type SponsoredInstallListItem =
  * when some were refused and the rest installed, `refused` when none reached
  * an install, `failed` when the install command failed.
  */
-export type SponsoredInstallListResult = {
+type SponsoredInstallListResult = {
   status: 'installed' | 'partial' | 'refused' | 'failed'
   packages: SponsoredInstallListItem[]
   /** The install command, when it ran. */
@@ -342,7 +342,7 @@ export type SponsoredInstallListResult = {
   note?: string
 }
 
-export type SponsoredInstallToolResult =
+type SponsoredInstallToolResult =
   | {
       status: 'installed'
       package: string

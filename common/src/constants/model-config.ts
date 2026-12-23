@@ -249,14 +249,3 @@ export function getModelFromShortName(
 
   return shortModelNames[modelName as keyof typeof shortModelNames]
 }
-
-export const providerDomains = {
-  google: 'google.com',
-  anthropic: 'anthropic.com',
-  openai: 'chatgpt.com',
-  deepseek: 'deepseek.com',
-  minimax: 'minimax.io',
-  mimo: 'xiaomi.com',
-  tencent: 'tencent.com',
-  xai: 'x.ai',
-} as const

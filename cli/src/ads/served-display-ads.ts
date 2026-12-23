@@ -229,7 +229,7 @@ export function servedSponsorAdResponse(sponsor: CliServedSponsor): AdResponse {
   }
 }
 
-export interface ServedDisplayAdBilling {
+interface ServedDisplayAdBilling {
   impression: (sponsor: CliServedSponsor) => void
   click: (sponsor: CliServedSponsor) => void
 }

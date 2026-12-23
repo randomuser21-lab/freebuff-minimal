@@ -534,11 +534,11 @@ export function dropUnansweredToolCalls(messages: Message[]): Message[] {
 }
 
 // type NoContent<T> = T & { content?: never }
-export type SystemContent =
+type SystemContent =
   | string
   | SystemMessage['content'][number]
   | SystemMessage['content']
-export function systemContent(
+function systemContent(
   content: SystemContent,
 ): SystemMessage['content'] {
   if (typeof content === 'string') {
@@ -570,11 +570,11 @@ export function systemMessage(
   }
 }
 
-export type UserContent =
+type UserContent =
   | string
   | UserMessage['content'][number]
   | UserMessage['content']
-export function userContent(content: UserContent): UserMessage['content'] {
+function userContent(content: UserContent): UserMessage['content'] {
   if (typeof content === 'string') {
     return [{ type: 'text', text: content }]
   }
@@ -606,7 +606,7 @@ export function userMessage(
   }
 }
 
-export type AssistantContent =
+type AssistantContent =
   | string
   | AssistantMessage['content'][number]
   | AssistantMessage['content']

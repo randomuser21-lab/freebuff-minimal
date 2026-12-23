@@ -323,7 +323,7 @@ const AgentBody = memo(
   },
 )
 
-export interface AgentBranchWrapperProps {
+interface AgentBranchWrapperProps {
   agentBlock: Extract<ContentBlock, { type: 'agent' }>
   keyPrefix: string
   availableWidth: number

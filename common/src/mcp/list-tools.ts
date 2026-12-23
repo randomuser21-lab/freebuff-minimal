@@ -8,11 +8,11 @@
  * server listing more, and Desktop publishes at most `LOCAL_MCP_TOOL_LIMIT` (also 200) of a local
  * server's tools to chats.
  */
-export const MCP_LIST_TOOLS_MAX = 200
+const MCP_LIST_TOOLS_MAX = 200
 /** A backstop for a server whose pages keep naming a fresh cursor. */
-export const MCP_LIST_TOOLS_MAX_PAGES = 20
+const MCP_LIST_TOOLS_MAX_PAGES = 20
 
-export interface McpToolsPage<T> {
+interface McpToolsPage<T> {
   tools: T[]
   nextCursor?: string
 }

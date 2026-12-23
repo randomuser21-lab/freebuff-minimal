@@ -9,7 +9,7 @@ import type { $ToolParams } from '../../constants'
  * sizes Luminal's FLUX.2 Klein accepts (it refuses any other). The model picks
  * a shape, never a pixel count, so the per-image cost stays fixed.
  */
-export const GENERATE_IMAGE_SIZES = {
+const GENERATE_IMAGE_SIZES = {
   '1:1': { width: 1024, height: 1024 },
   '16:9': { width: 1392, height: 752 },
   '9:16': { width: 752, height: 1392 },
@@ -21,14 +21,14 @@ export const GENERATE_IMAGE_SIZES = {
   '9:21': { width: 672, height: 1568 },
 } as const
 
-export type GenerateImageAspectRatio = keyof typeof GENERATE_IMAGE_SIZES
+type GenerateImageAspectRatio = keyof typeof GENERATE_IMAGE_SIZES
 
-export const GENERATE_IMAGE_ASPECT_RATIOS = Object.keys(
+const GENERATE_IMAGE_ASPECT_RATIOS = Object.keys(
   GENERATE_IMAGE_SIZES,
 ) as [GenerateImageAspectRatio, ...GenerateImageAspectRatio[]]
 
-export const GENERATE_IMAGE_MAX_PROMPT_CHARS = 2000
-export const GENERATE_IMAGE_MAX_URL_CHARS = 2048
+const GENERATE_IMAGE_MAX_PROMPT_CHARS = 2000
+const GENERATE_IMAGE_MAX_URL_CHARS = 2048
 
 /**
  * How long the route waits on a Klein job before answering. Klein usually
@@ -38,7 +38,7 @@ export const GENERATE_IMAGE_MAX_URL_CHARS = 2048
  * for 100 s. The client waits longer than the route, so the route's answer,
  * not a client timeout and a paid resubmit, ends the call.
  */
-export const GENERATE_IMAGE_DEADLINE_MS = 95_000
+const GENERATE_IMAGE_DEADLINE_MS = 95_000
 export const GENERATE_IMAGE_CLIENT_TIMEOUT_MS = GENERATE_IMAGE_DEADLINE_MS + 10_000
 /** How long the client keeps resuming one job (Klein has run 3.5 min). */
 export const GENERATE_IMAGE_MAX_WAIT_MS = 5 * 60_000

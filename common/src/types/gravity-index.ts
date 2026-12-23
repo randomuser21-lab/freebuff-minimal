@@ -207,7 +207,7 @@ export const gravityIndexApiInputSchema = z
   ])
   .describe(`Use the Gravity Index tool discovery and install API.`)
 
-export type GravityIndexInput = z.infer<typeof gravityIndexApiInputSchema>
+type GravityIndexInput = z.infer<typeof gravityIndexApiInputSchema>
 
 /**
  * Run-metadata keys that carry the END USER's network identity and ad session

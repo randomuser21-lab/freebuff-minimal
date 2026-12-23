@@ -1,7 +1,7 @@
 /** Local development only. Never accepts authority from an HTTP request. */
 type Environment = Readonly<Record<string, string | undefined>>
 
-export function isLoopbackUrl(value: string | undefined): boolean {
+function isLoopbackUrl(value: string | undefined): boolean {
   try {
     const url = new URL(value ?? '')
     return (

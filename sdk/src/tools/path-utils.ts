@@ -5,7 +5,7 @@ export type ResolvedProjectPath = {
   relativePath: string
 }
 
-export type ResolvedFilePath = ResolvedProjectPath & {
+type ResolvedFilePath = ResolvedProjectPath & {
   /** Whether the resolved path lives inside `projectRoot`. */
   isWithinProject: boolean
 }

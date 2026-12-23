@@ -22,7 +22,7 @@ export type ThemeColorKey =
   | 'imageCardBorder'
   | 'link'
 
-export type InputModeConfig = {
+type InputModeConfig = {
   /** Prefix icon shown before input (e.g., "!" for bash) */
   icon: string | null
   /** Colored label shown before input (e.g., "Plan") */

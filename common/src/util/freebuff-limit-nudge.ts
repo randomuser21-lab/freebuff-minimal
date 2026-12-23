@@ -17,9 +17,9 @@ import type {
   FreebuffSubscriptionInfo,
 } from '../types/freebuff-session'
 
-export const FREEBUFF_NEAR_LIMIT_FRACTION = 0.8
+const FREEBUFF_NEAR_LIMIT_FRACTION = 0.8
 
-export type FreebuffLimitNudgeState =
+type FreebuffLimitNudgeState =
   | { kind: 'near'; label: string; used: number; limit: number }
   | { kind: 'wall'; label: string }
 

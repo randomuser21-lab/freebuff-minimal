@@ -284,7 +284,7 @@ export const PROFILE_SURVEY_QUESTIONS = [
 export type ProfileSurveyQuestionId =
   (typeof PROFILE_SURVEY_QUESTIONS)[number]['id']
 
-export type ProfileSurveyVersion = {
+type ProfileSurveyVersion = {
   surveyId: typeof PROFILE_SURVEY_ID
   /** Positive integer, never reused. */
   version: number
@@ -344,15 +344,15 @@ export const ACTIVE_PROFILE_SURVEY_VERSION: number | null = null
  *  A state row keeps the reward it was created with (so a "5" already shown is
  *  still paid), so analyse by `reward_freebucks`, not `arm`. */
 export const PROFILE_SURVEY_REWARD_ARMS = [0, 0, 0] as const
-export type ProfileSurveyArm = 0 | 1 | 2
+type ProfileSurveyArm = 0 | 1 | 2
 
-export const PROFILE_SURVEY_ARM_SALT = 'profile_survey_reward_arm_2026_10'
-export const PROFILE_SURVEY_MIN_ACCOUNT_AGE_MS = 24 * 60 * 60 * 1000
+const PROFILE_SURVEY_ARM_SALT = 'profile_survey_reward_arm_2026_10'
+
 /** Days each "Not now" snoozes for, by dismissal (1st, 2nd, ...). The
  *  dismissal after the last entry stops this version for good. */
-export const PROFILE_SURVEY_SNOOZE_DAYS = [3, 3, 7, 7, 14] as const
+const PROFILE_SURVEY_SNOOZE_DAYS = [3, 3, 7, 7, 14] as const
 /** The dismissal that stops this version for good. */
-export const PROFILE_SURVEY_MAX_DISMISSALS = PROFILE_SURVEY_SNOOZE_DAYS.length + 1
+const PROFILE_SURVEY_MAX_DISMISSALS = PROFILE_SURVEY_SNOOZE_DAYS.length + 1
 /** Days the `dismissal`th "Not now" (1-based) snoozes for; null when it
  *  stops the survey instead. */
 export function profileSurveySnoozeDays(dismissal: number): number | null {
@@ -362,10 +362,10 @@ export function profileSurveySnoozeDays(dismissal: number): number | null {
 export const PROFILE_SURVEY_DAY_MS = 24 * 60 * 60 * 1000
 /** An answer given faster than this (client-measured) is flagged `fast`:
  *  it still counts for completion, but targeting readers exclude it. */
-export const PROFILE_SURVEY_FAST_ANSWER_MS = 800
+const PROFILE_SURVEY_FAST_ANSWER_MS = 800
 
 /** Which client sent a request. Optional on the wire; stored for analysis. */
-export const PROFILE_SURVEY_SURFACES = ['desktop', 'web', 'cli'] as const
+const PROFILE_SURVEY_SURFACES = ['desktop', 'web', 'cli'] as const
 export type ProfileSurveySurface = (typeof PROFILE_SURVEY_SURFACES)[number]
 
 /**
@@ -382,15 +382,15 @@ export type ProfileSurveySurface = (typeof PROFILE_SURVEY_SURFACES)[number]
  *  - dismissed: written by the server on `dismiss`, with the request's
  *    `durationMs` (time on screen) and `questionId`.
  */
-export const PROFILE_SURVEY_EVENTS = [
+const PROFILE_SURVEY_EVENTS = [
   'rendered',
   'question_viewed',
   'abandoned',
   'dismissed',
 ] as const
-export type ProfileSurveyEventKind = (typeof PROFILE_SURVEY_EVENTS)[number]
+type ProfileSurveyEventKind = (typeof PROFILE_SURVEY_EVENTS)[number]
 /** The kinds a client may send with the `event` action. */
-export const PROFILE_SURVEY_CLIENT_EVENTS = [
+const PROFILE_SURVEY_CLIENT_EVENTS = [
   'rendered',
   'question_viewed',
   'abandoned',
@@ -425,7 +425,7 @@ export type ProfileSurveyStateResponse =
       dismissCount: number
     }
 
-export type ProfileSurveyHiddenReason =
+type ProfileSurveyHiddenReason =
   | 'no_active_version'
   | 'account_too_new'
   | 'completed'
@@ -534,7 +534,7 @@ function fnv1a(input: string): number {
  * order to the GET response, so every client — already-installed ones too —
  * renders it, and records the order shown on each survey-card answer.
  */
-export const PROFILE_SURVEY_OPTION_ORDER_SALT = 'profile_survey_option_order_2026_10'
+const PROFILE_SURVEY_OPTION_ORDER_SALT = 'profile_survey_option_order_2026_10'
 export const PROFILE_SURVEY_SHUFFLED_QUESTIONS: readonly ProfileSurveyQuestionId[] = [
   'role',
   'building',

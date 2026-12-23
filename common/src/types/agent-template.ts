@@ -18,7 +18,7 @@ import type {
 import type { Logger } from '../templates/initial-agents-dir/types/util-types'
 import type { ToolName } from '../tools/constants'
 
-export type AgentId = `${string}/${string}@${number}.${number}.${number}`
+type AgentId = `${string}/${string}@${number}.${number}.${number}`
 
 export type OpenRouterReasoningOptions = {
   /**
@@ -169,17 +169,17 @@ export type StepText = { type: 'STEP_TEXT'; text: string }
 export type GenerateN = { type: 'GENERATE_N'; n: number }
 
 // Zod schemas for handleSteps yield values
-export const StepTextSchema = z.object({
+const StepTextSchema = z.object({
   type: z.literal('STEP_TEXT'),
   text: z.string(),
 })
 
-export const GenerateNSchema = z.object({
+const GenerateNSchema = z.object({
   type: z.literal('GENERATE_N'),
   n: z.number().int().positive(),
 })
 
-export const HandleStepsToolCallSchema = z.object({
+const HandleStepsToolCallSchema = z.object({
   toolName: z.string().min(1),
   input: z.record(z.string(), z.any()),
   includeToolCall: z.boolean().optional(),
@@ -193,7 +193,7 @@ export const HandleStepsYieldValueSchema = z.union([
   HandleStepsToolCallSchema,
 ])
 
-export type HandleStepsYieldValue = z.infer<typeof HandleStepsYieldValueSchema>
+type HandleStepsYieldValue = z.infer<typeof HandleStepsYieldValueSchema>
 
 export type StepGenerator = Generator<
   Omit<ToolCall, 'toolCallId'> | 'STEP' | 'STEP_ALL' | StepText | GenerateN, // Generic tool call type

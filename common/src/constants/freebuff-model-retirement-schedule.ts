@@ -18,46 +18,14 @@
  * session code reads it, with its own clock; the catalog never does. A leaf
  * module.
  */
-export type FreebuffScheduledRetirement = {
+type FreebuffScheduledRetirement = {
   closesAt: number
   endsAt: number
 }
 
-const GLM_V53_FLASH: FreebuffScheduledRetirement = Object.freeze({
-  // 6 pm PT on Thursday, November 5, a day after the decision.
-  closesAt: Date.parse('2026-11-06T02:00:00Z'),
-  endsAt: Date.parse('2026-11-06T05:00:00Z'),
-})
-
-export const FREEBUFF_SCHEDULED_RETIREMENTS: Readonly<
-  Record<string, FreebuffScheduledRetirement>
-> = Object.freeze({
-  'z-ai/glm-5.3-flash': GLM_V53_FLASH,
-})
-
-export function freebuffScheduledRetirement(
-  modelId: string | null | undefined,
-): FreebuffScheduledRetirement | undefined {
-  return modelId ? FREEBUFF_SCHEDULED_RETIREMENTS[modelId] : undefined
-}
-
 /** Whether new sessions on this model are refused at `now`. */
-export function freebuffModelClosedToNewSessions(
-  modelId: string | null | undefined,
-  now: number = Date.now(),
-): boolean {
-  const retirement = freebuffScheduledRetirement(modelId)
-  return !!retirement && now >= retirement.closesAt
-}
 
 /** Whether this model's catalog row is retired at `now`. */
-export function freebuffModelScheduledRetired(
-  modelId: string | null | undefined,
-  now: number = Date.now(),
-): boolean {
-  const retirement = freebuffScheduledRetirement(modelId)
-  return !!retirement && now >= retirement.endsAt
-}
 
 /**
  * Compiled models retired for every viewer (product, 2026-10-27), after their
@@ -93,12 +61,6 @@ export const FREEBUFF_RETIRED_MODEL_IDS: ReadonlySet<string> = new Set([
  * compiled pickers that draw without a catalog leave it out. A saved pick
  * still runs on it.
  */
-export const FREEBUFF_UNLISTED_MODEL_IDS: ReadonlySet<string> = new Set([
-  'mimo/mimo-v2.5',
-])
 
 /** Sits inside "<model> isn't available right now (…)", the sentence released
  *  clients build around `availableHours`. */
-export function freebuffClosedModelAvailabilityLabel(): string {
-  return 'it is leaving Freebuff and no longer starts new sessions — switch to DeepSeek V4.1 Flash'
-}

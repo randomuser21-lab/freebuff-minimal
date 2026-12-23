@@ -22,7 +22,7 @@ export const CLI_INLINE_LINK_AD_LIVE = false
 /** The CLI link ad's placement (`common/src/constants/freebuff-placements.ts`). */
 export const CLI_INLINE_LINK_PLACEMENT_ID = 'Inline-Link-After-Agent-CLI'
 
-export type CliInlineAdStyle = 'card' | 'link'
+type CliInlineAdStyle = 'card' | 'link'
 
 /**
  * How the CLI draws an answer's inline ad: `link` only when the CLI gate is

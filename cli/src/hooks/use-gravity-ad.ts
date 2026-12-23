@@ -218,7 +218,7 @@ export function resumeRotationAfterYield(params: {
 }
 
 /** The dock giving way, while it does: since when, and what it holds. */
-export type SlotYieldHold = { since: number; impUrls: string[] }
+type SlotYieldHold = { since: number; impUrls: string[] }
 
 /**
  * A rotation's answer that landed while the slot had given way (a fetch
@@ -226,7 +226,7 @@ export type SlotYieldHold = { since: number; impUrls: string[] }
  * shown when the slot comes back, with no second request. `undefined` is
  * "nothing held"; `null` is a held "clear the slot" (a withheld answer).
  */
-export type HeldRotation = AdResponse[] | null | undefined
+type HeldRotation = AdResponse[] | null | undefined
 
 /**
  * What one rotation answer does to the slot: `show` it now, or keep it
@@ -481,7 +481,7 @@ export type AdProvider = 'gravity' | 'first_party'
 // AD_SURFACES enum, so don't rename them.
 export type AdSurface = 'waiting_room' | 'cli_chat'
 
-export type GravityAdState = {
+type GravityAdState = {
   ads: AdResponse[] | null
   /**
    * End-of-answer ads keyed by assistant message id: at most
@@ -569,7 +569,7 @@ export function isWithheldAdResponse(data: unknown): boolean {
 }
 
 /** A fetch: served ads, a withheld request, or nothing usable. */
-export type AdFetchResult =
+type AdFetchResult =
   | { ads: AdResponse[] }
   | { withheld: true }
   | null

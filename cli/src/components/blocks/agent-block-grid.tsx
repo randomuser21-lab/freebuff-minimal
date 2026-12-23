@@ -5,7 +5,7 @@ import { splitAgentsBySize } from '../../utils/block-processor'
 
 import type { AgentContentBlock } from '../../types/chat'
 
-export interface AgentBlockGridProps {
+interface AgentBlockGridProps {
   agentBlocks: AgentContentBlock[]
   keyPrefix: string
   availableWidth: number

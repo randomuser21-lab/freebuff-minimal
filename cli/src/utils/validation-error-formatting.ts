@@ -1,4 +1,4 @@
-export type FormattedValidationError = {
+type FormattedValidationError = {
   fieldName?: string
   message: string
 }

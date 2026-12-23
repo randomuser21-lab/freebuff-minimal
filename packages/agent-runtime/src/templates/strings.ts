@@ -41,7 +41,7 @@ export function formatCurrentDate(date: Date): string {
   }).format(date)
 }
 
-export async function formatPrompt(
+async function formatPrompt(
   params: {
     prompt: string
     fileContext: ProjectFileContext

@@ -31,7 +31,7 @@ import { SOLAR_PRICE_CHANGES } from './freebuff-solar-promo'
  * accounting all have to keep saying so. This decides whose budget it comes
  * out of, not whether it was spent.
  */
-export interface FreePromotionSpendWindow {
+interface FreePromotionSpendWindow {
   readonly modelId: string
   /** Inclusive ISO instant the model became free. */
   readonly from: string

@@ -1,6 +1,6 @@
 import { runCommand, type RunCommand } from './git'
 
-export type ProcessRow = { pid: number; ppid: number; command: string }
+type ProcessRow = { pid: number; ppid: number; command: string }
 
 /** Every process with its parent and command line. Read-only; bounded by the command's time limit. */
 export async function processTable(run: RunCommand = runCommand): Promise<ProcessRow[]> {

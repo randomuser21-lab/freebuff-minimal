@@ -5,7 +5,7 @@ import type { JSONValue } from '@codebuff/common/types/json'
 /** The most one tool result may put in context, in characters (~2.5k tokens). */
 export const TOOL_OUTPUT_CAP_CHARS = 10_000
 /** What one read_tool_output call returns. */
-export const TOOL_OUTPUT_PAGE_CHARS = 10_000
+const TOOL_OUTPUT_PAGE_CHARS = 10_000
 /** Kept per cut text: from its start to the end of the cut, at most this. */
 const STORED_TEXT_CHARS = 200_000
 /** Kept results: the newest only, so the saved state stays small. */

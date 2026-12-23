@@ -6,7 +6,7 @@
 
 import type { SponsoredSkill } from './sponsored-skill'
 
-export type SkillBump = 'patch' | 'minor' | 'major'
+type SkillBump = 'patch' | 'minor' | 'major'
 
 /** Key order is not meaning: a skill read back from jsonb has its keys reordered. */
 const sorted = (value: unknown): unknown =>
@@ -65,14 +65,4 @@ export function requiredSkillBump(
     tools: s.tools,
   })
   return same(logic(current), logic(next)) ? 'patch' : 'minor'
-}
-
-export function bumpVersion(version: string, bump: SkillBump): string {
-  const [major = 0, minor = 0, patch = 0] = version
-    .split('-')[0]!
-    .split('.')
-    .map(Number)
-  if (bump === 'major') return `${major + 1}.0.0`
-  if (bump === 'minor') return `${major}.${minor + 1}.0`
-  return `${major}.${minor}.${patch + 1}`
 }

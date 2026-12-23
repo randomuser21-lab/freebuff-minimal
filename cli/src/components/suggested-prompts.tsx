@@ -10,7 +10,7 @@ const MIN_WIDTH_FOR_DESCRIPTION = 80
 /** Gap between the label column and the hover preview so they never touch */
 const LABEL_DESCRIPTION_GAP = 2
 
-export interface SuggestedPrompt {
+interface SuggestedPrompt {
   /** Short text shown on the chip */
   label: string
   /** Full prompt submitted to the agent when clicked */

@@ -9,12 +9,12 @@
 
 import type { WorkspaceMode } from './workspace-mode'
 
-export const TURN_REVIEW_VERDICTS = [
+const TURN_REVIEW_VERDICTS = [
   'ready',
   'needs_changes',
   'not_promising',
 ] as const
-export type TurnReviewVerdict = (typeof TURN_REVIEW_VERDICTS)[number]
+type TurnReviewVerdict = (typeof TURN_REVIEW_VERDICTS)[number]
 
 /**
  * In the order the pills show. `fix`: improves this change (a cut, a missing
@@ -25,16 +25,16 @@ export type TurnReviewVerdict = (typeof TURN_REVIEW_VERDICTS)[number]
  * stopping point. The pills have their own kinds so callers can count them
  * whatever the model labels them.
  */
-export const TURN_REVIEW_ACTION_KINDS = [
+const TURN_REVIEW_ACTION_KINDS = [
   'fix',
   'review',
   'challenge',
   'next',
   'brainstorm',
 ] as const
-export type TurnReviewActionKind = (typeof TURN_REVIEW_ACTION_KINDS)[number]
+type TurnReviewActionKind = (typeof TURN_REVIEW_ACTION_KINDS)[number]
 
-export type TurnReviewAction = {
+type TurnReviewAction = {
   label: string
   prompt: string
   kind: TurnReviewActionKind
@@ -78,7 +78,7 @@ export const TURN_REVIEW_METADATA_KEY = 'turn_review'
  */
 export const TURN_REVIEW_TIMEOUT_MS = 10 * 60_000
 
-export const MAX_TURN_REVIEW_ACTIONS = 5
+const MAX_TURN_REVIEW_ACTIONS = 5
 
 const MAX_LABEL_CHARS = 60
 const MAX_PROMPT_CHARS = 1_000
@@ -138,7 +138,7 @@ Reply with only this JSON, and no other text:
 {"actions": [{"label": "...", "prompt": "..."}], "nextPrompt": "..." | null}`
 
 /** How many of the user's own recent messages a review reads, and how much of each. */
-export const TURN_REVIEW_RECENT_PROMPTS = 25
+const TURN_REVIEW_RECENT_PROMPTS = 25
 const RECENT_PROMPT_CHARS = 300
 
 /**
@@ -242,7 +242,7 @@ function* jsonObjects(text: string): Generator<string> {
 }
 
 /** A review from untrusted JSON (a model's reply, a stored event), or null. */
-export function turnReviewFrom(value: unknown): TurnReview | null {
+function turnReviewFrom(value: unknown): TurnReview | null {
   if (!value || typeof value !== 'object') return null
   const raw = value as Record<string, unknown>
   const verdict = TURN_REVIEW_VERDICTS.includes(raw.verdict as TurnReviewVerdict)

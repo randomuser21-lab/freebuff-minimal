@@ -16,7 +16,7 @@
  * model name human-only steps it reads from the run.
  */
 
-export type SponsoredProcedureStep = {
+type SponsoredProcedureStep = {
   /** 1-based, as the procedure numbers it (renumbered when the source skips). */
   number: number
   text: string

@@ -30,7 +30,7 @@ import type { LanguageModel } from 'ai'
 /**
  * Parameters for requesting a model.
  */
-export interface ModelRequestParams {
+interface ModelRequestParams {
   /** Codebuff API key for backend authentication */
   apiKey: string
   /** Model ID (OpenRouter format, e.g., "anthropic/claude-sonnet-4") */
@@ -302,7 +302,7 @@ function plainHeaders(headers: HeadersInit | undefined): Record<string, string> 
 }
 
 /** `send`, with the host's extra headers merged in per request. */
-export function withCodebuffRequestHeaders(
+function withCodebuffRequestHeaders(
   provider: CodebuffRequestHeadersProvider,
   send: (...args: Parameters<typeof globalThis.fetch>) => ReturnType<typeof globalThis.fetch>,
 ): (...args: Parameters<typeof globalThis.fetch>) => ReturnType<typeof globalThis.fetch> {

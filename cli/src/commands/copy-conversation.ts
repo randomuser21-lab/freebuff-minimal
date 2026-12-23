@@ -248,7 +248,7 @@ function renderMessage(message: ChatMessage, out: Segment[]): void {
   if (textCount) out.push(`> Attached ${textCount} pasted text snippet(s)`)
 }
 
-export interface SerializedConversation {
+interface SerializedConversation {
   text: string
   /** Number of droppable tool bodies omitted to fit the clipboard budget. */
   omittedCount: number

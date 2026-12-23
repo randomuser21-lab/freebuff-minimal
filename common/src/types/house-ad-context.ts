@@ -6,7 +6,7 @@ import { z } from 'zod/v4'
  * never grant access, change paid inventory, or determine billing. Missing
  * feature state is unknown, not evidence that the user has not tried it.
  */
-export const houseAdContextSchema = z.object({
+const houseAdContextSchema = z.object({
   app: z.enum(['desktop', 'web']),
   isDefaultTheme: z.boolean().optional(),
   hasIntegrations: z.boolean().optional(),
@@ -14,7 +14,7 @@ export const houseAdContextSchema = z.object({
   hasUsedTemplate: z.boolean().optional(),
 })
 
-export type HouseAdContext = z.infer<typeof houseAdContextSchema>
+type HouseAdContext = z.infer<typeof houseAdContextSchema>
 
 export function parseHouseAdContext(
   input: unknown,

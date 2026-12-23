@@ -99,7 +99,7 @@ export const PROJECT_UNDERSTANDING_NON_TEXT_EXTENSIONS: ReadonlySet<string> =
   ])
 
 /** How much of a file's start the binary sniff looks at. */
-export const PROJECT_UNDERSTANDING_BINARY_SNIFF_BYTES = 4096
+const PROJECT_UNDERSTANDING_BINARY_SNIFF_BYTES = 4096
 
 function extensionOf(filePath: string): string {
   const normalized = filePath.replace(/\\/g, '/')

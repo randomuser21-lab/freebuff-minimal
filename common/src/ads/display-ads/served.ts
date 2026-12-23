@@ -35,7 +35,7 @@ import type { SponsorColors } from './sponsor-theme'
 import type { PlacedSponsor } from './sponsors'
 
 /** One served display-ad fill, as a client receives it. */
-export interface ServedDisplayAd {
+interface ServedDisplayAd {
   placementId: DisplayAdPlacementId
   provider: 'first_party'
   impUrl: string
@@ -120,7 +120,7 @@ export function displayAdSlotForPlacement(id: string): DisplayAdSlot | null {
 }
 
 /** What the billed calls need, carried beside the drawn sponsor. */
-export interface ServedDisplayAdTracking {
+interface ServedDisplayAdTracking {
   placementId: DisplayAdPlacementId
   provider: 'first_party'
   impUrl: string

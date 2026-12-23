@@ -7,11 +7,11 @@ export const END_SESSION_MESSAGE =
 // Agent IDs that should not be rendered in the CLI UI. Matched as substrings
 // so both bundled ids ('context-pruner') and publisher-qualified ids
 // ('codebuff/context-pruner@1.0.0') are covered.
-export const HIDDEN_AGENT_IDS = ['context-pruner'] as const
+const HIDDEN_AGENT_IDS = ['context-pruner'] as const
 
 // Tool names that should be collapsed by default when rendered
 // Uses ToolName type to ensure only valid tool names are added
-export const COLLAPSED_BY_DEFAULT_TOOL_NAMES: readonly ToolName[] = [
+const COLLAPSED_BY_DEFAULT_TOOL_NAMES: readonly ToolName[] = [
   'set_output',
 ] as const
 
@@ -26,7 +26,7 @@ export const shouldCollapseToolByDefault = (toolName: string): boolean => {
 // They only change the agent's own state. Any other hidden call, such as a
 // file read or a terminal command, is still drawn (collapsed): the Privacy
 // Policy says files an agent reads and commands it runs are shown.
-export const AGENT_HIDEABLE_TOOL_NAMES: readonly ToolName[] = [
+const AGENT_HIDEABLE_TOOL_NAMES: readonly ToolName[] = [
   'set_output',
   'set_messages',
   'add_message',
@@ -44,7 +44,7 @@ export const shouldHideAgent = (agentId: string): boolean => {
 }
 
 // Agent IDs that should be collapsed by default when they start
-export const COLLAPSED_BY_DEFAULT_AGENT_IDS = [
+const COLLAPSED_BY_DEFAULT_AGENT_IDS = [
   'file-picker',
   'code-reviewer-selector',
   'thinker-selector',
@@ -73,7 +73,7 @@ export const shouldCollapseByDefault = (agentType: string): boolean => {
  * Rules for collapsing child agents when spawned by specific parent agents.
  * Key: parent agent type pattern, Value: array of child agent type patterns to collapse
  */
-export const PARENT_CHILD_COLLAPSE_RULES: Record<string, string[]> = {
+const PARENT_CHILD_COLLAPSE_RULES: Record<string, string[]> = {
   'code-reviewer-multi-prompt': ['code-reviewer'],
 }
 
@@ -104,7 +104,7 @@ export const shouldCollapseForParent = (
 }
 
 // Agent IDs that should render as simple text instead of full agent boxes
-export const SIMPLE_TEXT_AGENT_IDS = [
+const SIMPLE_TEXT_AGENT_IDS = [
   'best-of-n-selector',
   'best-of-n-selector-gemini',
   'best-of-n-selector2',
@@ -120,7 +120,7 @@ export const shouldRenderAsSimpleText = (agentType: string): boolean => {
 }
 
 // Agent IDs that show progress-focused previews (multi-prompt editors)
-export const MULTI_PROMPT_EDITOR_IDS = ['editor-multi-prompt'] as const
+const MULTI_PROMPT_EDITOR_IDS = ['editor-multi-prompt'] as const
 
 /**
  * Check if an agent should show progress-focused preview when collapsed

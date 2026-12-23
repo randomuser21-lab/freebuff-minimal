@@ -7,8 +7,8 @@ const POSTHOG_LINK_HOSTS = new Set([
   'eu.posthog.com',
 ])
 
-export const ORGANIC_LINK_MAX_URL_LENGTH = 2048
-export type OrganicLinkSurface = 'web' | 'desktop'
+const ORGANIC_LINK_MAX_URL_LENGTH = 2048
+type OrganicLinkSurface = 'web' | 'desktop'
 
 /** Never replace an existing sponsored click or turn an arbitrary URL into a redirect. */
 export function isOrganicPostHogUrl(value: string): boolean {

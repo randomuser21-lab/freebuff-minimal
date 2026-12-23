@@ -18,7 +18,7 @@ export const runCommand: RunCommand = (command, args, options = {}) =>
     })
   })
 
-export type GitFolderState = 'repo' | 'not-repo' | 'dubious' | 'missing-folder' | 'no-git' | 'unknown'
+type GitFolderState = 'repo' | 'not-repo' | 'dubious' | 'missing-folder' | 'no-git' | 'unknown'
 
 export function classifyGitFolder(result: CommandResult): GitFolderState {
   if (result.missing) return 'no-git'

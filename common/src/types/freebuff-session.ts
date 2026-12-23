@@ -7,14 +7,14 @@ import type { FreebuffEarlyUserPlan } from '../constants/freebuff-subscriptions'
 
 
 /** Confirmed Freebucks returned to each original funding source. */
-export interface FreebuffFreebucksRefundSources {
+interface FreebuffFreebucksRefundSources {
   daily: number
   wallet: number
 }
 
 /** A settled session refund, returned when the hour ended. `id` is stable, so
  *  a client can tell a new one. */
-export interface FreebuffFreebucksRefund extends FreebuffFreebucksRefundSources {
+interface FreebuffFreebucksRefund extends FreebuffFreebucksRefundSources {
   id: string
 }
 
@@ -33,7 +33,7 @@ export interface FreebuffFreebucksRefund extends FreebuffFreebucksRefundSources 
  * current quota period began: fractional units normally, or session starts
  * when `countsAdmissions` is set.
  */
-export interface FreebuffSessionEntitlementBreakdown {
+interface FreebuffSessionEntitlementBreakdown {
   /** Sessions included without earning a referral or streak reward. */
   base: number
   /** Sessions earned from the referral program for this quota period. */
@@ -82,7 +82,7 @@ export interface FreebuffSessionEntitlementBreakdown {
  * Mirrors the catalog in `constants/freebuff-subscriptions.ts` so a client can
  * render plan cards and the paywall without its own copy of the numbers.
  */
-export interface FreebuffSubscriptionTierOffer {
+interface FreebuffSubscriptionTierOffer {
   id: string
   displayName: string
   priceUsd: number
@@ -129,7 +129,7 @@ export interface FreebuffSubscriptionTierOffer {
  * client never has to compute a ring from a partial picture or issue a second
  * request to draw one.
  */
-export interface FreebuffSubscriptionUsage {
+interface FreebuffSubscriptionUsage {
   dayUsed: number
   dayLimit: number
   fiveDayUsed: number
@@ -205,7 +205,7 @@ export interface FreebuffFreebucksWindow {
 }
 
 /** One paid hour still running, as `FreebuffFreebucksWindow.openHours`. */
-export interface FreebuffFreebucksOpenHour {
+interface FreebuffFreebucksOpenHour {
   /** Freebucks this hour's debit took from the daily pool (the wallet's part
    *  is not usage). A refunded hour is not listed at all. A paused hour sends
    *  only the part its kept time is worth. */
@@ -232,7 +232,7 @@ export interface FreebuffFreebucksOpenHour {
  * is spent, so a session costing more than what is left in the pool takes the
  * remainder from here.
  */
-export interface FreebuffFreebucksWallet {
+interface FreebuffFreebucksWallet {
   /** Spendable wallet balance right now. */
   balance: number
   /** Freebucks the plan credits here once per billing period (0 on free). */
@@ -256,7 +256,7 @@ export interface FreebuffFreebucksWallet {
  * carries no running total — computing one cost an extra spend aggregate on
  * every session response for a number nothing draws.
  */
-export interface FreebuffFreebucksSpendCeiling {
+interface FreebuffFreebucksSpendCeiling {
   /** Settled provider spend since midnight Pacific at which fresh sessions
    *  stop being admitted, for this account's tier and access tier. */
   limitUsd: number
@@ -281,7 +281,7 @@ export interface FreebuffFreebucksSpendCeiling {
  * SUM over that table on every session response is the shape of the
  * 2026-08-17 saturation. For a monthly bound an hour of lag is noise.
  */
-export interface FreebuffFreebucksMonthlyAllowance {
+interface FreebuffFreebucksMonthlyAllowance {
   /** Provider spend for the period at which fresh sessions stop. */
   limitUsd: number
   /** Settled spend so far this period, from the hourly rollup. */
@@ -424,7 +424,7 @@ export interface FreebuffFreebucksInfo {
   upgradeHidden?: boolean
 }
 
-export interface FreebuffFreebucksUpgrade {
+interface FreebuffFreebucksUpgrade {
   /** `limited_offer` is the DeepSeek discount for an unpaid limited account;
    *  `upgrade` is the plain prompt for an unpaid full-access account. */
   kind: 'limited_offer' | 'upgrade'
@@ -461,7 +461,7 @@ export interface FreebuffOffPeakPrice {
   reason?: string
 }
 
-export interface FreebuffPriceChange {
+interface FreebuffPriceChange {
   at: string
   modelId: string
   price: number
@@ -584,7 +584,7 @@ export interface FreebuffFreeWindowsInfo {
  *
  * `url` is absolute so a terminal can print something clickable.
  */
-export interface FreebuffUpgradeHint {
+interface FreebuffUpgradeHint {
   url: string
   message: string
 }
@@ -643,7 +643,7 @@ export type FreebuffSessionRateLimitByModel = Record<
 >
 
 /** Timing needed by multi-session clients to show the active session window. */
-export interface FreebuffActiveSessionInfo {
+interface FreebuffActiveSessionInfo {
   instanceId?: string
   model: string
   admittedAt: string
@@ -653,7 +653,7 @@ export interface FreebuffActiveSessionInfo {
 /** Live per-user Freebuff Desktop sessions, counted server-side across every
  * Desktop process. Holder identities stay client-local; these totals make the
  * picker honest when another project or device is using capacity. */
-export interface FreebuffDesktopSessionCounts {
+interface FreebuffDesktopSessionCounts {
   premium: number
   unlimited: number
   /** Earliest capacity-release time. Premium rows include their drain grace;
@@ -676,7 +676,7 @@ export interface FreebuffDesktopSessionCounts {
  * `accessTier` to pick the right copy; both variants share the share code,
  * inviter name, and GitHub-linked flag.
  */
-export interface FreebuffReferralInfo {
+interface FreebuffReferralInfo {
   /** The user's referral code (`user.referral_code`), used to build the share
    *  link. */
   code: string
@@ -715,7 +715,7 @@ export interface FreebuffReferralInfo {
  * means every surface renders exactly what it rendered before promos existed,
  * which is what makes closing one an env change rather than a release.
  */
-export interface FreebuffGlmPromo {
+interface FreebuffGlmPromo {
   /** Sessions per Pacific day an earned user may run while this runs. */
   dailySessions: number
   /** ISO timestamp the promo closes. Surfaces count down to it rather than
@@ -808,7 +808,7 @@ export const getSubscriptionInfo = (
  * raise), so a client that ever needs "N of M used" reads the shared constant
  * rather than a field the server has to keep consistent.
  */
-export interface FreebuffLimitedModelOffer {
+interface FreebuffLimitedModelOffer {
   /** Model id; always a member of SUPPORTED_FREEBUFF_MODELS, so the client can
    *  resolve its display name from the shared catalog. */
   model: string
@@ -865,7 +865,7 @@ export interface FreebuffLimitedModeReason {
   ipPrivacySignals?: FreebuffIpPrivacySignal[] | null
 }
 
-export type FreebuffSessionAdmissionResponse = (
+type FreebuffSessionAdmissionResponse = (
   | ({
       /** User has no session row. CLI must POST to start a session. Also
        *  returned when `getSessionState` notices the user has been swept past
@@ -1258,7 +1258,7 @@ export type FreebuffSessionAdmissionResponse = (
  * - `eligible`: verifying from a direct connection in a full-access country
  *   can change it.
  */
-export type FreebuffCountryVerificationReason =
+type FreebuffCountryVerificationReason =
   'limited_region' | 'region_locked' | 'eligible'
 
 /**
@@ -1267,7 +1267,7 @@ export type FreebuffCountryVerificationReason =
  * the same figures. Daily Freebucks are at LIMITED access, which is what the
  * account would actually get.
  */
-export type FreebuffPlanUpsell = {
+type FreebuffPlanUpsell = {
   /** The plan the headline names: the best plan for an account without one,
    *  the next plan up for a subscriber. */
   planId: string
@@ -1306,7 +1306,7 @@ export type FreebuffSessionServerResponse =
     }
 
 /** Emitted only after the reversal ledger entry and purchase marker commit. */
-export interface FreebuffDesktopRefundInfo {
+interface FreebuffDesktopRefundInfo {
   /** Durable execution claims belonging to this purchase; omitted by older APIs. */
   claimInstanceIds?: string[]
   purchaseId: string
@@ -1323,7 +1323,7 @@ export interface FreebuffDesktopRefundInfo {
   poolLocalDate?: string
 }
 
-export interface FreebuffDesktopPurchaseInfo {
+interface FreebuffDesktopPurchaseInfo {
   model: string
   /** While paused, when the paused hour stops waiting. */
   expiresAt: string

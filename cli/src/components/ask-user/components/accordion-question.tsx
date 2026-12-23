@@ -19,7 +19,7 @@ export interface AccordionAnswer {
   customText?: string
 }
 
-export interface AccordionQuestionProps {
+interface AccordionQuestionProps {
   question: AskUserQuestion
   questionIndex: number
   totalQuestions: number

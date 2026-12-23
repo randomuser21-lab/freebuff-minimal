@@ -41,7 +41,7 @@ export function isPlainEnterKey(key: EnterDetectionKey): boolean {
   )
 }
 
-export function markReturnKeySeen(): void {
+function markReturnKeySeen(): void {
   hasSeenReturnKey = true
 }
 

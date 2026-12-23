@@ -42,10 +42,10 @@ export const FIXTURE_ADVERTISER_NAME = 'Acme Deploys'
 export const VALID_LOGO_TOKEN = '11111111-1111-4111-8111-111111111111'
 
 /** The branch a finished run committed to. */
-export const FIXTURE_BRANCH = 'sponsored/acme-deploys'
+const FIXTURE_BRANCH = 'sponsored/acme-deploys'
 
 /** The sponsored thread a run writes into, once one exists. */
-export const FIXTURE_THREAD_REF = 'thread-1'
+const FIXTURE_THREAD_REF = 'thread-1'
 
 /** The one pull request URL that is allowed to become a destination. */
 export const FIXTURE_PR_URL = 'https://github.com/x/y/pull/7'

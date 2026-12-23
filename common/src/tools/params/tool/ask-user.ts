@@ -4,7 +4,7 @@ import { coerceToArray, jsonToolResultSchema } from '../utils'
 
 import type { $ToolParams } from '../../constants'
 
-export const questionSchema = z.object({
+const questionSchema = z.object({
   question: z.string(),
   header: z.string().max(18).optional().describe(
     // Tell the llm 12 chars so that if it goes over slightly, it will still be under the max.

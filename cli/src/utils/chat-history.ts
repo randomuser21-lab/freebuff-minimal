@@ -11,7 +11,7 @@ import { getProjectDataDir } from '../project-files'
 
 import type { ChatMessage } from '../types/chat'
 
-export interface ChatHistoryEntry {
+interface ChatHistoryEntry {
   chatId: string
   lastPrompt: string
   timestamp: Date

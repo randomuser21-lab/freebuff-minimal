@@ -20,14 +20,14 @@
  * disjoint windows, not one — the 04:00-06:00 gap between them is exactly what
  * a single range check gets silently wrong.
  */
-export const DEEPSEEK_PEAK_HOUR_RANGES_UTC: ReadonlyArray<
+const DEEPSEEK_PEAK_HOUR_RANGES_UTC: ReadonlyArray<
   readonly [number, number]
 > = [
   [1, 4],
   [6, 10],
 ] as const
 
-export type DeepSeekPricingWindow = 'peak' | 'off-peak'
+type DeepSeekPricingWindow = 'peak' | 'off-peak'
 
 /**
  * Saturday or Sunday in Beijing (UTC+8): Fri 16:00Z to Sun 16:00Z.
@@ -72,7 +72,7 @@ export function deepseekPricingWindow(at: Date): DeepSeekPricingWindow {
  * pricing. Standing off an hour early means the sessions still running when the
  * rate doubles were never admitted in the first place.
  */
-export const DEEPSEEK_EXPENSIVE_WINDOW_LEAD_HOURS = 1
+const DEEPSEEK_EXPENSIVE_WINDOW_LEAD_HOURS = 1
 
 /**
  * The single weekday window in which DeepSeek is at its most expensive,

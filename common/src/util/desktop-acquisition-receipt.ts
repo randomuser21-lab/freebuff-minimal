@@ -5,8 +5,8 @@ export const DESKTOP_RECEIPT_PLATFORMS = [
   'linux-appimage',
   'linux-arm64-appimage',
 ] as const
-export type DesktopReceiptPlatform = (typeof DESKTOP_RECEIPT_PLATFORMS)[number]
-export const DESKTOP_RECEIPT_MAX_AGE_SECONDS = 30 * 24 * 60 * 60
+type DesktopReceiptPlatform = (typeof DESKTOP_RECEIPT_PLATFORMS)[number]
+
 const UUID =
   '[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}'
 const TOKEN = new RegExp(
@@ -52,7 +52,7 @@ export function extractDesktopAcquisitionReceipt(filename: unknown) {
  */
 export const DESKTOP_INSTALLER_CODE_ALPHABET =
   'abcdefghijkmnpqrstuvwxyz23456789'
-export const DESKTOP_INSTALLER_CODE_LENGTH = 6
+const DESKTOP_INSTALLER_CODE_LENGTH = 6
 const CODE = `[a-km-np-z2-9]{${DESKTOP_INSTALLER_CODE_LENGTH}}`
 const CODE_PATTERN = new RegExp(`^${CODE}$`)
 const CODE_NAME = new RegExp(

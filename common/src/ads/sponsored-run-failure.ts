@@ -4,7 +4,7 @@ import {
 } from './sponsored-run-evidence'
 import { scrubSponsoredDiagnostic } from './sponsored-run-funnel-builder'
 
-export const SPONSORED_BLOCKER_LABELS: Record<
+const SPONSORED_BLOCKER_LABELS: Record<
   SponsoredBlockerCategory,
   string
 > = {
@@ -15,7 +15,7 @@ export const SPONSORED_BLOCKER_LABELS: Record<
   verification_failed: 'A verification check failed',
 }
 
-export type SponsoredFailureFriction = {
+type SponsoredFailureFriction = {
   blocking: boolean
   category: string
   detail?: string | null
@@ -23,7 +23,7 @@ export type SponsoredFailureFriction = {
 }
 
 /** Historical scope reports have no check id. Interpret the category, never publish their text. */
-export function sponsoredFrictionBlocker(
+function sponsoredFrictionBlocker(
   report: SponsoredFailureFriction,
 ): SponsoredBlockerCategory | undefined {
   if (!report.blocking) return undefined

@@ -21,7 +21,7 @@
  * The words after the advertiser's name -- note the leading space; the name is concatenated
  * directly onto the front of it.
  */
-export const SPONSORED_CONSENT_SENTENCE =
+const SPONSORED_CONSENT_SENTENCE =
   ' wants to integrate itself into this project, on its own branch. Nothing is pushed until you review it.'
 
 /**
@@ -35,8 +35,6 @@ export const SPONSORED_CONSENT_SENTENCE =
  *
  * It never says "free": every Freebuff run is, so saying it of this one is pitch, not consent.
  */
-export const SPONSORED_CONSENT_IN_PLACE_SENTENCE =
-  ' sponsors this run. Freebuff’s agent edits the files in the folder below and commits nothing, and you can undo it after.'
 
 /**
  * The CLI card's line after the sponsor's name (`sponsored-proposal-block.tsx`): what an in-place
@@ -58,7 +56,7 @@ export const SPONSORED_CONSENT_NO_NAME =
  * general display cap (4,000, sized for a connector's argv): at that length a name pushes the
  * buttons off a dialog and wraps a terminal card into a wall.
  */
-export const SPONSORED_CONSENT_MAX_NAME_CHARS = 80
+const SPONSORED_CONSENT_MAX_NAME_CHARS = 80
 
 // Escaped, never stripped -- dropping the character hides the payload just as well, only quietly.
 // Same set as the consent bridge's `UNSAFE_DISPLAY`: C0/C1 controls, the bidi overrides and
@@ -88,7 +86,3 @@ export function sponsoredConsentName(advertiser: string | null | undefined): str
  * separate them must, and use {@link sponsoredConsentName} plus
  * {@link SPONSORED_CONSENT_SENTENCE} instead.
  */
-export function sponsoredConsentSentence(advertiser: string | null | undefined): string {
-  const who = sponsoredConsentName(advertiser)
-  return who ? `${who}${SPONSORED_CONSENT_SENTENCE}` : SPONSORED_CONSENT_NO_NAME
-}

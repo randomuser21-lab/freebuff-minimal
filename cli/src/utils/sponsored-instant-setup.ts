@@ -52,7 +52,7 @@ export const SPONSORED_INSTANT_SETUP_METRIC = 'ads.sponsored_instant_setup'
 const INSTANT_SETUP_REFRESH_MS = 60_000
 
 /** Why Instant setup was not offered, or fell back to sign-up after a Yes. */
-export type SponsoredInstantSetupFallback =
+type SponsoredInstantSetupFallback =
   /** freebuff.com signed nothing: no verified email or signing keys, an ended run, a lost connection. */
   | 'grant_unavailable'
   /** The grant names an endpoint or variable this run's procedure does not declare, or an email the terminal cannot draw. */

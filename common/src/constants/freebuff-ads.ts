@@ -260,7 +260,7 @@ export function effectiveDailyBudgetCents(params: {
 }
 
 /** Length of the rolling window a tapering campaign is rate-limited over. */
-export const DELIVERY_PACE_WINDOW_MINUTES = 60
+const DELIVERY_PACE_WINDOW_MINUTES = 60
 
 /**
  * The most a tapering campaign may deliver in any TRAILING hour.
@@ -437,7 +437,6 @@ export function platformRequiresComment(platform: AdPlatform): boolean {
  * Earn chat takes only accounts connected there (`requires_verified_account`)
  * and is served on every platform the chat sells, Reddit included.
  */
-export const AD_PAUSED_PLATFORMS: readonly AdPlatform[] = ['reddit']
 
 /** Host allowlist per platform, used to validate a submitted post URL. Hosts
  *  are matched exactly or as a subdomain suffix. */
@@ -459,7 +458,7 @@ export const AD_PLATFORM_HOSTS: Record<AdPlatform, readonly string[]> = {
  * same-origin GET carrying the viewer's session. An advertiser's own art goes
  * through `thumbnail_storage_id`, served from our blob store.
  */
-export const AD_PLATFORM_IMAGE_HOSTS: Record<AdPlatform, readonly string[]> = {
+const AD_PLATFORM_IMAGE_HOSTS: Record<AdPlatform, readonly string[]> = {
   twitter: ['pbs.twimg.com'],
   linkedin: ['media.licdn.com', 'static.licdn.com'],
   reddit: ['i.redd.it', 'preview.redd.it', 'external-preview.redd.it'],
@@ -602,7 +601,6 @@ export function platformForUrl(
  * submit. The feed keeps its single `billing_active` rule — no serving bypass
  * is added anywhere, so re-enabling pricing cannot leave a hole behind.
  */
-export const AD_PRICING_ENABLED = true
 
 /**
  * TEMPORARY: campaigns go live without an operator looking at them.
@@ -626,7 +624,6 @@ export const AD_PRICING_ENABLED = true
  * it — `/web/admin/ads/advertisers-legacy` lists every campaign, and while this is false
  * that list is a place to spot-check rather than a queue that blocks.
  */
-export const AD_CAMPAIGN_REVIEW_ENABLED = false
 
 /**
  * The end date a campaign should carry, given what the advertiser asked for.
@@ -637,11 +634,6 @@ export const AD_CAMPAIGN_REVIEW_ENABLED = false
  * existed for the free-campaign window is gone. An end date is still available
  * from the campaign's own menu for anyone with a launch window.
  */
-export function resolveCampaignEndDate(
-  requested: Date | null | undefined,
-): Date | null {
-  return requested ?? null
-}
 
 /**
  * A campaign is ONE post.
@@ -653,10 +645,6 @@ export function resolveCampaignEndDate(
  * campaigns with three plainly-readable rows. Existing multi-post campaigns
  * were split by migration 0134.
  */
-export const AD_MAX_POSTS_PER_CAMPAIGN = 1
-export const AD_MAX_CAMPAIGNS_PER_ADVERTISER = 25
-export const AD_MAX_COMMENT_EXAMPLES = 12
-export const AD_MAX_COMMENT_URL_CHARS = 2_000
 
 /**
  * The attestation a user ticks before submitting evidence.
@@ -667,12 +655,12 @@ export const AD_MAX_COMMENT_URL_CHARS = 2_000
  * rather than at a policy nobody read. Same role
  * `freebuff_bounty_submission.agreed_to_terms_at` plays.
  */
-export const AD_EVIDENCE_ATTESTATION =
+const AD_EVIDENCE_ATTESTATION =
   'I confirm I liked, reposted and commented on this post myself, and that this is genuine proof of it. I understand it will be verified, and that falsified evidence will result in my account being banned.'
 
 /** The GitHub engagement is a star, not a comment — the attestation has to
  *  name the action the person actually took or it attests to nothing. */
-export const AD_EVIDENCE_ATTESTATION_GITHUB =
+const AD_EVIDENCE_ATTESTATION_GITHUB =
   'I confirm I starred this repository myself, and that this is genuine proof of it. I understand it will be verified, and that falsified evidence will result in my account being banned.'
 
 export function adEvidenceAttestation(platform: AdPlatform): string {
@@ -680,8 +668,6 @@ export function adEvidenceAttestation(platform: AdPlatform): string {
     ? AD_EVIDENCE_ATTESTATION_GITHUB
     : AD_EVIDENCE_ATTESTATION
 }
-export const AD_MAX_DESCRIPTION_CHARS = 2_000
-export const AD_MAX_COMMENT_GUIDANCE_CHARS = 2_000
 
 /**
  * What every commenter is told, on every post, in their own words.
@@ -696,12 +682,6 @@ export const AD_MAX_COMMENT_GUIDANCE_CHARS = 2_000
  * These are the rules the user sees; the advertiser's own brief sits next to
  * them and says what the post is about.
  */
-export const AD_COMMENT_WRITING_RULES = [
-  'Write it yourself — do not use AI to generate it.',
-  'Make it original: something nobody else would have written.',
-  'Say something specific about this post, not a generic compliment.',
-  'Clear, correct English. One or two sentences is plenty.',
-] as const
 
 /**
  * The default answer to "what would you like people to comment?".
@@ -710,8 +690,6 @@ export const AD_COMMENT_WRITING_RULES = [
  * still ships something useful, and so the guidance shown in the feed is
  * never empty.
  */
-export const AD_DEFAULT_COMMENT_GUIDANCE =
-  'Something genuine and specific about the post, in your own words. Original and non-repetitive, in clear English — please do not use AI to write it.'
 
 /**
  * Per-user daily ceiling on approved engagements.
@@ -721,13 +699,11 @@ export const AD_DEFAULT_COMMENT_GUIDANCE =
  * one person twenty times, or the advertiser is buying a single account's
  * opinion at scale. It is also what stops the Earn page becoming a job.
  */
-export const AD_MAX_ENGAGEMENTS_PER_USER_PER_DAY = 12
 
 /** Minimum seconds between a post being opened and its evidence being
  *  accepted. Someone who "engaged" with a LinkedIn post four seconds after
  *  seeing it did not read it. Small enough to be invisible to anyone acting in
  *  good faith. */
-export const AD_MIN_ENGAGEMENT_DWELL_SECONDS = 20
 
 /**
  * How long a FLAGGED submission blocks the user from submitting again.
@@ -742,16 +718,6 @@ export const AD_MIN_ENGAGEMENT_DWELL_SECONDS = 20
  * verifier and short enough that a false positive costs a real user one
  * evening rather than their account.
  */
-export const AD_FLAG_BLOCK_HOURS = 24
-
-export const AD_MAX_EVIDENCE_IMAGES = 4
-export const AD_MAX_IMAGE_BYTES = 10 * 1024 * 1024
-export const AD_ACCEPTED_IMAGE_TYPES = [
-  'image/png',
-  'image/jpeg',
-  'image/webp',
-  'image/gif',
-] as const
 
 // ---------------------------------------------------------------------------
 // Campaign lifecycle
@@ -831,11 +797,6 @@ export const AD_ENGAGEMENT_STATUS_LABELS: Record<AdEngagementStatus, string> = {
  * choice — the best-performing post might be off-brand, or from a customer who
  * would rather not be an advertisement for us.
  */
-export const AD_SHOWCASE_POST_URLS: readonly string[] = [
-  'https://x.com/victorxheng/status/2086989599646314583',
-  'https://x.com/victorxheng/status/2085813482558259233',
-  'https://x.com/victorxheng/status/2085502613949473014',
-]
 
 /**
  * The before/after we can show on our own account.
@@ -861,23 +822,6 @@ export const AD_SHOWCASE_POST_URLS: readonly string[] = [
  * marketing claim that implies causation we cannot demonstrate is the one a
  * customer quotes back when their own numbers differ.
  */
-export const AD_SHOWCASE_REACH = {
-  /** The account these posts belong to. Named on the page — an anonymous
-   *  before/after is indistinguishable from an invented one. */
-  handle: '@victorxheng',
-  /** Representative posts from before we started boosting. */
-  beforeUrls: [
-    'https://x.com/victorxheng/status/2056853673100345558',
-    'https://x.com/victorxheng/status/2053972044292014482',
-    'https://x.com/victorxheng/status/2052603545313333395',
-  ],
-  /** Typical views on those, as reported by X. */
-  beforeViews: 300,
-  /** The range boosted posts have landed in. A RANGE, not an average: one
-   *  number would be a promise, and the spread is the honest description. */
-  afterViewsMin: 10_000,
-  afterViewsMax: 50_000,
-} as const
 
 /**
  * What each showcase post SAYS, and how it did.
@@ -909,9 +853,8 @@ export const AD_SHOWCASE_REACH = {
  * not a live read, and a post keeps accruing likes after we write one down.
  * Treat a refresh as routine, and never round one UP.
  */
-export const AD_SHOWCASE_TWEET_STATS_AS_OF = 'August 21, 2026'
 
-export interface AdShowcaseTweet {
+interface AdShowcaseTweet {
   /** Exactly as posted. Line breaks are meaningful; keep them. */
   text: string
   /** As X prints it under the post. */
@@ -934,41 +877,6 @@ export interface AdShowcaseTweet {
   /** Optional still for a post carrying a photo or video. Rendered in a fixed
    *  box so one post with media cannot make its column taller than the rest. */
   image?: { src: string; alt: string }
-}
-
-export const AD_SHOWCASE_TWEETS: Record<string, AdShowcaseTweet> = {
-  'https://x.com/victorxheng/status/2053972044292014482': {
-    text: 'forgot my laptop at home today, ended up laying on the office couch the entire time working from my phone\n\nsomehow was able to ship more.\n\nthe future of ai is laziness',
-    postedAt: '3:54 PM · May 11, 2026',
-    likes: 16,
-    replies: 3,
-    reposts: null,
-    views: null,
-  },
-  'https://x.com/victorxheng/status/2052603545313333395': {
-    text: 'coding has devolved to the point where you can now do everything from imessage itself.\n\ntoday i spent my workday vibecoding from the couch.\n\nshoutout @triggerdotdev i love you',
-    postedAt: '9:16 PM · May 7, 2026',
-    likes: 8,
-    replies: 2,
-    reposts: null,
-    views: null,
-  },
-  'https://x.com/victorxheng/status/2086989599646314583': {
-    text: "you can now get unlimited free GLM 5.2 for the first time in history 😳\n\nthis is bigger than ever. here's how to do it:\n\n1 / cancel your existing subscriptions:\n\ncancel your Lovable, Cursor, and Claude Code subscriptions. you don't need them anymore",
-    postedAt: '6:34 PM · Aug 10, 2026',
-    likes: 871,
-    replies: 829,
-    reposts: 498,
-    views: 48_300,
-  },
-  'https://x.com/victorxheng/status/2085813482558259233': {
-    text: 'bolt lost almost all their customers due to this free alternative 😳\n\ntheir $700M valuation just got wiped out overnight.\n\nwidely regarded as one of the worst AI products in history, bolt is beign replaced by this small open-source repo.',
-    postedAt: '12:41 PM · Aug 7, 2026',
-    likes: 746,
-    replies: 823,
-    reposts: 436,
-    views: 16_800,
-  },
 }
 
 /**

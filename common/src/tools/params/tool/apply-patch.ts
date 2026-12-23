@@ -4,7 +4,7 @@ import { coerceToObject, jsonToolResultSchema } from '../utils'
 
 import type { $ToolParams } from '../../constants'
 
-export const applyPatchResultSchema = z.union([
+const applyPatchResultSchema = z.union([
   z.object({
     message: z.string(),
     applied: z.array(

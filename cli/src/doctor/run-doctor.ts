@@ -21,7 +21,7 @@ import {
   leftoverFindings, logFindings, nodeFindings, shadowingFindings,
 } from './checks'
 
-export type DoctorOptions = { includePaths: boolean; format: 'text' | 'markdown' | 'json' | 'ask'; verbose: boolean }
+type DoctorOptions = { includePaths: boolean; format: 'text' | 'markdown' | 'json' | 'ask'; verbose: boolean }
 
 export function parseDoctorArgs(args: string[]): DoctorOptions | { help: true } {
   if (args.includes('--help') || args.includes('-h')) return { help: true }

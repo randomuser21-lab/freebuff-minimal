@@ -20,8 +20,6 @@ export const SPONSORED_PROCEDURE_NOT_SKILL_ERROR =
   'Agent instructions must be a Freebuff skill; free-text instructions are no longer accepted. Leave the instructions empty and submit the campaign for review: Freebuff builds a skill from your goal, website and intent criteria, and the campaign serves once that skill is approved.'
 
 /** The refusal for text that names a skill no store renders to exactly it. */
-export const SPONSORED_PROCEDURE_UNKNOWN_SKILL_ERROR =
-  'These agent instructions name a skill Freebuff cannot find, or were edited after the skill rendered them. Paste the skill’s exact rendered text, or leave the instructions empty so Freebuff builds one.'
 
 /**
  * Whether a procedure text names a skill on its first line. The cheap, sync

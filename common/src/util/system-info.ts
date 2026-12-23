@@ -16,7 +16,7 @@ const CHROME_PATHS: readonly string[] = [
   '/snap/bin/chromium',
 ]
 
-export const findChromeExecutable = (): string | null => {
+const findChromeExecutable = (): string | null => {
   for (const p of CHROME_PATHS) {
     if (p && fs.existsSync(p)) return p
   }

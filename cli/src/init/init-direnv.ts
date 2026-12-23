@@ -117,7 +117,7 @@ export function getDirenvExport(envrcDir: string): Record<string, string | null>
  * must not need a new entry here to be protected.
  * @internal
  */
-export const STEERING_ENV_VAR_PATTERNS: readonly RegExp[] = [
+const STEERING_ENV_VAR_PATTERNS: readonly RegExp[] = [
   /^CODEBUFF_/,
   /^FREEBUFF_/,
   /^NEXT_PUBLIC_/,

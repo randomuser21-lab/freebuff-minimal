@@ -4,7 +4,7 @@ import {
   type AdReport,
 } from '@codebuff/common/ads/ad-report'
 
-export type AdReportStatus = 'idle' | 'sending' | 'error'
+type AdReportStatus = 'idle' | 'sending' | 'error'
 export type AdReportPrompt = Readonly<{
   ad: AdReport
   send: (ad: AdReport) => Promise<void>

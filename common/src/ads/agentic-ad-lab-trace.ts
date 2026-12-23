@@ -10,7 +10,7 @@
 import type { LabRunGrade } from './agentic-ad-lab-batch'
 import type { SponsoredStepDriveResult } from './sponsored-step-driver'
 
-export type LabRunTraceEntry =
+type LabRunTraceEntry =
   | { kind: 'text'; text: string }
   | { kind: 'tool'; name: string; input: string }
   /** `name` is the tool the result answers, when the event names it. */
@@ -33,7 +33,7 @@ export type LabRunTrace = {
 }
 
 /** Characters kept of one tool call's input, and of one tool result. */
-export const LAB_TRACE_INPUT_CHARS = 2_000
+const LAB_TRACE_INPUT_CHARS = 2_000
 export const LAB_TRACE_OUTPUT_CHARS = 4_000
 
 const clip = (text: string, max: number) =>
@@ -81,7 +81,7 @@ export function labRunTraceEntries(
 }
 
 /** A one-line verdict for an index: tier and cause, or the run's state. */
-export function labRunTraceVerdict(trace: LabRunTrace): string {
+function labRunTraceVerdict(trace: LabRunTrace): string {
   if (trace.grade)
     return `${trace.grade.tier} · ${trace.grade.causeKey}${
       trace.grade.stepsTotal !== null

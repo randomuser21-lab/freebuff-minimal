@@ -10,7 +10,7 @@ import { getCurrentChatDir, getProjectRoot } from '../project-files'
 /** Name of the per-chat debug log file written in production builds */
 export const CHAT_LOG_FILENAME = 'log.jsonl'
 
-export interface LoggerContext {
+interface LoggerContext {
   userId?: string
   userEmail?: string
   clientSessionId?: string

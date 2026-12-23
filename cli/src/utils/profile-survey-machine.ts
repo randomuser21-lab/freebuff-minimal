@@ -36,7 +36,7 @@ import type {
 } from '@codebuff/common/constants/freebuff-profile-survey'
 
 /** The profile bank fits the digit shortcuts; sponsored surveys also use a–c. */
-export const MAX_NUMBERED_OPTIONS = 9
+const MAX_NUMBERED_OPTIONS = 9
 
 /** Sponsored surveys can also ask for an ordering or a written answer. */
 export type SurveyMachineQuestion = ProfileSurveyQuestion & {
@@ -48,7 +48,7 @@ export function surveyOptionKey(key: number): string {
   return key <= 9 ? String(key) : String.fromCharCode(97 + key - 10)
 }
 
-export type ProfileSurveyStatus =
+type ProfileSurveyStatus =
   /** On screen, waiting for a key. */
   | 'asking'
   /** The last answer was given; waiting for the server to say it is done. */
@@ -130,12 +130,12 @@ export type ProfileSurveyEffect =
       durationMs?: number
     }
 
-export type ProfileSurveyTransition = {
+type ProfileSurveyTransition = {
   state: ProfileSurveyState
   effects: ProfileSurveyEffect[]
 }
 
-export type NumberedOption = { key: number; option: ProfileSurveyOption }
+type NumberedOption = { key: number; option: ProfileSurveyOption }
 
 /** The options as the box lists them: `1..n`, then `0` for notApplicable. */
 export function numberedOptions(
@@ -154,7 +154,7 @@ export function numberedOptions(
   return na ? [...regular, { key: 0, option: na }] : regular
 }
 
-export function optionForDigit(
+function optionForDigit(
   question: SurveyMachineQuestion,
   digit: number,
 ): ProfileSurveyOption | undefined {
@@ -459,7 +459,7 @@ export function finishProfileSurvey(
 // ---- keys -------------------------------------------------------------
 
 /** The key fields the CLI's handlers see (a subset of OpenTUI's KeyEvent). */
-export type ProfileSurveyKey = {
+type ProfileSurveyKey = {
   name?: string
   sequence?: string
   shift?: boolean

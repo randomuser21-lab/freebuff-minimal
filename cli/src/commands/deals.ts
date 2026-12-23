@@ -45,7 +45,7 @@ export const DEALS_OFF =
   'Deals hidden for this session. /deals on shows them again.'
 export const DEALS_ON = 'Deals are back on.'
 
-export interface DealsCommandDeps {
+interface DealsCommandDeps {
   enabled?: boolean
   open?: (url: string) => unknown
   /** The served fetch (test seam). */

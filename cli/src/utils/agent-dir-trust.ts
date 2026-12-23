@@ -36,9 +36,9 @@ export const TRUST_AGENTS_FLAG = '--trust-agents'
 
 const MAX_LISTED_AGENT_FILES = 10
 
-export type TrustStore = Record<string, { trustedAt: string }>
+type TrustStore = Record<string, { trustedAt: string }>
 
-export type McpServerSummary = {
+type McpServerSummary = {
   name: string
   /** What loading this server would do: the command line, or the URL. */
   launch: string
@@ -55,7 +55,7 @@ export type AgentDirInventory = {
   needsTrust: boolean
 }
 
-export type AgentDirTrustResult = {
+type AgentDirTrustResult = {
   /** Directories the loaders may read, in the caller's original order. */
   agentDirs: string[]
   /** Repository-scoped directories withheld from this run. */

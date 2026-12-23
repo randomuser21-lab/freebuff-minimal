@@ -34,7 +34,7 @@ export type DisplayAdPlacement = (typeof DISPLAY_AD_PLACEMENTS)[number]
 /** A placement, or `deals` — the list `/deals` prints (flagged with `cliStatusline`). */
 export type DisplayAdSlot = DisplayAdPlacement | 'deals'
 
-export type DisplayAdSurface = 'desktop' | 'web' | 'cli'
+type DisplayAdSurface = 'desktop' | 'web' | 'cli'
 
 /**
  * Each slot's placement id per surface, following `web-desktop-placements.ts`
@@ -74,7 +74,7 @@ export type DisplayAdPlacementId = {
 }[DisplayAdSlot]
 
 /** The surfaces a slot draws on (a compile error to ask for another). */
-export type DisplayAdSurfaceOf<S extends DisplayAdSlot> = keyof PlacementIdMap[S] &
+type DisplayAdSurfaceOf<S extends DisplayAdSlot> = keyof PlacementIdMap[S] &
   DisplayAdSurface
 
 /** A slot's placement id on one surface: `displayAdPlacementId('topBanner', 'web')`. */
@@ -108,7 +108,7 @@ export const DISPLAY_AD_FLAG_DEFAULTS: Readonly<
   cliStatusline: false,
 }
 
-export function isDisplayAdPlacement(value: unknown): value is DisplayAdPlacement {
+function isDisplayAdPlacement(value: unknown): value is DisplayAdPlacement {
   return (
     typeof value === 'string' &&
     (DISPLAY_AD_PLACEMENTS as readonly string[]).includes(value)

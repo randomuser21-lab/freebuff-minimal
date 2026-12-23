@@ -5,7 +5,7 @@ import { TerminalCommandDisplay } from '../terminal-command-display'
 
 import type { ToolRenderConfig } from './types'
 
-export interface ParsedTerminalOutput {
+interface ParsedTerminalOutput {
   output: string | null
   startingCwd?: string
 }

@@ -15,7 +15,7 @@
  * caller can log a diagnostic pointing at the culprit.
  */
 
-export type SerializeFallbackReport = {
+type SerializeFallbackReport = {
   /** Why the fast path failed. */
   reason: 'cyclic' | 'oom'
   /** JSON paths of the first few broken cycles (empty if none found). */

@@ -47,7 +47,7 @@ const MAX_COPIES_PER_SWEEP = 200
 
 type EmbeddedFile = Blob & { name?: string }
 
-export type RenderLibraryDeps = {
+type RenderLibraryDeps = {
   /** OpenTUI's `resolveRenderLib`: loads the library or throws. */
   resolve: () => unknown
   /** OpenTUI's `setRenderLibPath`: valid until a load has succeeded. */
@@ -58,7 +58,7 @@ export type RenderLibraryDeps = {
   tempDir: () => string
 }
 
-export type RenderLibrarySource = 'bundled' | 'cache'
+type RenderLibrarySource = 'bundled' | 'cache'
 
 export class RenderLibraryLoadError extends Error {
   constructor(message: string) {
@@ -108,7 +108,7 @@ function probeTempDirectory(directory: string): string | null {
   }
 }
 
-export function describeRenderLibraryFailure(
+function describeRenderLibraryFailure(
   error: unknown,
   tempDir: string,
   fallbackError?: unknown,

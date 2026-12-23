@@ -5,7 +5,7 @@ import { coerceToArray, coerceToObject, jsonToolResultSchema } from '../utils'
 
 import type { $ToolParams } from '../../constants'
 
-export const spawnAgentsOutputSchema = z
+const spawnAgentsOutputSchema = z
   .object({
     agentType: z.string(),
   })

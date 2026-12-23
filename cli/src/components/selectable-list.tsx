@@ -34,7 +34,7 @@ export interface SelectableListItem {
   hideSecondary?: boolean
 }
 
-export interface SelectableListProps {
+interface SelectableListProps {
   items: SelectableListItem[]
   focusedIndex: number
   /** Optional max height - if not provided, list fills available space */
@@ -46,7 +46,7 @@ export interface SelectableListProps {
   emptyMessage?: string
 }
 
-export interface SelectableListHandle {
+interface SelectableListHandle {
   scrollToFocused: () => void
 }
 

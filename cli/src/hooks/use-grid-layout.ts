@@ -17,7 +17,7 @@ export const WIDTH_XL_THRESHOLD = 200
 /** Ordered thresholds for determining max columns based on terminal width */
 const WIDTH_THRESHOLDS = [WIDTH_MD_THRESHOLD, WIDTH_LG_THRESHOLD, WIDTH_XL_THRESHOLD] as const
 
-export interface GridLayoutResult<T> {
+interface GridLayoutResult<T> {
   columns: number
   columnWidth: number
   columnGroups: T[][]

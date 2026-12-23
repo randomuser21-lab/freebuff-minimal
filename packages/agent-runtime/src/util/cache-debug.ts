@@ -36,7 +36,7 @@ type CacheDebugProviderRequestSnapshot = {
   normalized: SerializableValue
 }
 
-export type CacheDebugSnapshot = {
+type CacheDebugSnapshot = {
   id: string
   index: number
   filename: string

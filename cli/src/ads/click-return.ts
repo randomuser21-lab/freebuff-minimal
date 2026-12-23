@@ -23,7 +23,7 @@ import type {
  * A second ad click also proves the user was back, and resolves the first.
  */
 
-export type CliClickReturnDeps = {
+type CliClickReturnDeps = {
   send: (impUrl: string, body: ClickReturnBody) => void
   now?: () => number
   setTimer?: (fn: () => void, ms: number) => unknown
@@ -52,7 +52,7 @@ export function createCliClickReturn(
 }
 
 /** Fire-and-forget POST to the Codebuff API. Never retried, never thrown. */
-export function postCliClickReturn(
+function postCliClickReturn(
   impUrl: string,
   body: ClickReturnBody,
 ): void {

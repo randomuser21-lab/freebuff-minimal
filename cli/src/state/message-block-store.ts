@@ -22,7 +22,7 @@ enableMapSet()
  * Context values that are updated by the Chat component and consumed by
  * message rendering components (MessageWithAgents, AgentMessage, etc).
  */
-export interface MessageBlockContext {
+interface MessageBlockContext {
   /** Hide actions that submit work while browsing a saved transcript. */
   readOnly: boolean
   /** Active chat theme (colors, etc). */
@@ -49,7 +49,7 @@ export interface MessageBlockContext {
  * Stable callback functions for message block interactions.
  * These are set by the Chat component and consumed by message blocks.
  */
-export interface MessageBlockCallbacks {
+interface MessageBlockCallbacks {
   onToggleCollapsed: (id: string) => void
   /** Record a click on an interspersed response ad. */
   onAdClick: (ad: AdResponse) => void

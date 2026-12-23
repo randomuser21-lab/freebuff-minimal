@@ -114,7 +114,7 @@ export async function validateApiKey({
   }
 }
 
-export interface UseAuthQueryDeps {
+interface UseAuthQueryDeps {
   getUserCredentials?: () => User | null
   getUserInfoFromApiKey?: GetUserInfoFromApiKeyFn
   logger?: Logger
@@ -169,7 +169,7 @@ export function useAuthQuery(deps: UseAuthQueryDeps = {}) {
   })
 }
 
-export interface UseLoginMutationDeps {
+interface UseLoginMutationDeps {
   saveUserCredentials?: (user: User) => void
   getUserInfoFromApiKey?: GetUserInfoFromApiKeyFn
   logger?: Logger
@@ -219,7 +219,7 @@ export function useLoginMutation(deps: UseLoginMutationDeps = {}) {
   })
 }
 
-export interface UseLogoutMutationDeps {
+interface UseLogoutMutationDeps {
   logoutUser?: () => Promise<boolean>
   logger?: Logger
 }

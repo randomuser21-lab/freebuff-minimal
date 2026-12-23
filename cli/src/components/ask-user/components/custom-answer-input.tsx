@@ -7,7 +7,7 @@ import React, { memo } from 'react'
 import { useTheme } from '../../../hooks/use-theme'
 import { MultilineInput } from '../../multiline-input'
 
-export interface CustomAnswerInputProps {
+interface CustomAnswerInputProps {
   value: string
   cursorPosition: number
   focused: boolean

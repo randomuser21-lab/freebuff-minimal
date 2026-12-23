@@ -1,7 +1,7 @@
 export const FREEBUCKS_TIMEZONE_HEADER = 'x-fb-timezone'
 
 /** What the reporting process knows about where it runs. */
-export type FreebucksTimeZoneRuntime = {
+type FreebucksTimeZoneRuntime = {
   /** The zone the runtime resolved (`Intl…resolvedOptions().timeZone`). */
   zone: string | undefined
   /** The process environment, when there is one (absent in a browser). */
@@ -33,7 +33,6 @@ function isUtcZone(zone: string): boolean {
 }
 
 /** A fixed-offset `Etc/GMT±N` zone (sign inverted: `Etc/GMT-1` is UTC+1). */
-const ETC_OFFSET_ZONE = /^Etc\/GMT[+-]\d{1,2}$/
 
 /**
  * A zone that names no place: UTC by any spelling, or any `Etc/` zone

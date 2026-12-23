@@ -55,7 +55,7 @@ const asText = (value: unknown, max: number): string | undefined => {
   return text.length <= max ? text : `${text.slice(0, max - 1).trimEnd()}…`
 }
 
-export type ResolvedGravityIndexLink = {
+type ResolvedGravityIndexLink = {
   url: string
   /** The selected service as Gravity described it; absent without a name. */
   service?: { name: string; description?: string }

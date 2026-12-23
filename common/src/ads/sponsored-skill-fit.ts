@@ -63,11 +63,11 @@ export const MAX_REPO_FACT_PATHS = 1024
 export const MAX_REPO_FACT_MANIFESTS = 16
 export const MAX_REPO_FACT_DEPENDENCY_NAMES = 400
 /** The largest manifest the builder reads; a bigger one is listed with no names. */
-export const MAX_REPO_FACT_MANIFEST_BYTES = 256 * 1024
+const MAX_REPO_FACT_MANIFEST_BYTES = 256 * 1024
 
-export type SponsoredRepoManifestEcosystem = 'npm' | 'pypi'
+type SponsoredRepoManifestEcosystem = 'npm' | 'pypi'
 
-export type SponsoredRepoManifest = {
+type SponsoredRepoManifest = {
   /** Repo-relative, `/`-separated. */
   path: string
   ecosystem: SponsoredRepoManifestEcosystem
@@ -236,7 +236,7 @@ function outsideStrings(line: string): string {
  * The dependency names one manifest declares. Never throws: a manifest that
  * does not parse is `complete: false` with whatever was read.
  */
-export function manifestDependencyNames(
+function manifestDependencyNames(
   basename: string,
   text: string,
 ): { names: string[]; complete: boolean; majors?: Record<string, number> } {
@@ -347,7 +347,7 @@ export function manifestDependencyNames(
  * `next`, `unsupported` for any other root package.json. Null for anything
  * else.
  */
-export function sponsoredRepoFactsFromLegacyFramework(
+function sponsoredRepoFactsFromLegacyFramework(
   framework: string | null | undefined,
 ): SponsoredRepoFacts | null {
   if (framework === 'unknown')
@@ -366,9 +366,9 @@ export function sponsoredRepoFactsFromLegacyFramework(
   return null
 }
 
-export type SponsoredFitCheckVerdict = 'pass' | 'fail' | 'unknown'
+type SponsoredFitCheckVerdict = 'pass' | 'fail' | 'unknown'
 
-export type SponsoredFitInput = {
+type SponsoredFitInput = {
   /** The device OS the run would execute on, as `requirements.os` names it; null is unknown. */
   os?: SponsoredSkillOs | null
   repo?: SponsoredRepoFacts | null
@@ -376,7 +376,7 @@ export type SponsoredFitInput = {
   web?: boolean
 }
 
-export type SponsoredFitMisfitReason =
+type SponsoredFitMisfitReason =
   | 'os'
   | 'no_manifest'
   | 'no_route'
@@ -388,7 +388,7 @@ export type SponsoredFitMisfitReason =
   | 'package_missing'
   | SponsoredSkillWebRefusal
 
-export type SponsoredSkillFitVerdict =
+type SponsoredSkillFitVerdict =
   | { fit: 'fits' }
   | {
       fit: 'unknown'
@@ -404,9 +404,9 @@ export type SponsoredSkillFitVerdict =
       unknownChecks: string[]
     }
 
-export const SPONSORED_FIT_OS_CHECK_ID = 'requirements-os'
-export const SPONSORED_FIT_BLOCK_CHECK_ID = 'fit'
-export const SPONSORED_FIT_WEB_CHECK_ID = 'web'
+const SPONSORED_FIT_OS_CHECK_ID = 'requirements-os'
+const SPONSORED_FIT_BLOCK_CHECK_ID = 'fit'
+const SPONSORED_FIT_WEB_CHECK_ID = 'web'
 
 type Facts = SponsoredRepoFacts
 
@@ -444,7 +444,7 @@ function manifestVersionPlaceholder(
  * object of its dependencies, a Python manifest as one requirement per line.
  * What the facts carry of the real file, never more.
  */
-export function sponsoredManifestProjection(
+function sponsoredManifestProjection(
   manifest: SponsoredRepoManifest,
 ): string {
   if (manifest.ecosystem === 'npm')
@@ -453,7 +453,7 @@ export function sponsoredManifestProjection(
 }
 
 /** Whether a check can ever be decided from repository facts. */
-export function sponsoredFitCheckDecidable(check: SponsoredSkillCheck): boolean {
+function sponsoredFitCheckDecidable(check: SponsoredSkillCheck): boolean {
   switch (check.kind) {
     case 'file_exists':
       return sponsoredFitGlobDecidable(check.path)
@@ -478,12 +478,6 @@ export function sponsoredFitCheckDecidable(check: SponsoredSkillCheck): boolean 
 }
 
 /** The preflight check kinds that test the user's project. */
-const SPONSORED_FIT_TEST_KINDS: readonly string[] = [
-  'file_exists',
-  'file_contains',
-  'package_declared',
-  'npm_version_floor',
-]
 
 /**
  * A skill's own preflight checks that test the project but that no
@@ -491,18 +485,9 @@ const SPONSORED_FIT_TEST_KINDS: readonly string[] = [
  * such a check refuses only after the charged Accept. A format-2 `fit` block
  * compiles to decidable checks and is never listed.
  */
-export function sponsoredSkillUndecidableFitChecks(
-  skill: Pick<SponsoredSkill, 'preflight'>,
-): SponsoredSkillCheck[] {
-  return (skill.preflight ?? []).filter(
-    (check) =>
-      SPONSORED_FIT_TEST_KINDS.includes(check.kind) &&
-      !sponsoredFitCheckDecidable(check),
-  )
-}
 
 /** One preflight check's three-valued verdict over the facts. */
-export function evaluateSponsoredFitCheck(
+function evaluateSponsoredFitCheck(
   check: SponsoredSkillCheck,
   facts: Facts | null | undefined,
 ): SponsoredFitCheckVerdict {
@@ -717,7 +702,7 @@ function checkMisfitReason(check: SponsoredSkillCheck): SponsoredFitMisfitReason
  * when every fit check passes; `misfit` as soon as one is proven to fail
  * (the first, in the order the step driver runs them); `unknown` otherwise.
  */
-export function evaluateSponsoredSkillFit(
+function evaluateSponsoredSkillFit(
   skill: SponsoredSkill,
   input: SponsoredFitInput,
 ): SponsoredSkillFitVerdict {
@@ -756,7 +741,7 @@ export function evaluateSponsoredSkillFit(
   return unknownChecks.length ? { fit: 'unknown', unknownChecks } : { fit: 'fits' }
 }
 
-export type SponsoredSkillFitRefusal = {
+type SponsoredSkillFitRefusal = {
   reason: SponsoredFitMisfitReason
   checkId: string
 }
@@ -765,7 +750,7 @@ export type SponsoredSkillFitRefusal = {
  * Why `skill` must not be offered for this repository and device, or null.
  * Refuses ONLY a known misfit: an unknown verdict serves.
  */
-export function sponsoredSkillFitRefusal(
+function sponsoredSkillFitRefusal(
   skill: SponsoredSkill,
   input: SponsoredFitInput,
 ): SponsoredSkillFitRefusal | null {
@@ -779,52 +764,6 @@ export function sponsoredSkillFitRefusal(
  * The repository's ecosystems, for logs: which manifests exist, never what
  * they declare. `root` counts only manifests at the repository root.
  */
-export function sponsoredRepoFactsSummary(facts: SponsoredRepoFacts | null | undefined): {
-  ecosystems: string[]
-  rootEcosystems: string[]
-  complete: boolean | null
-  empty: boolean | null
-  monorepo: boolean | null
-} {
-  if (!facts)
-    return { ecosystems: [], rootEcosystems: [], complete: null, empty: null, monorepo: null }
-  const ecosystemOf = (basename: string): string | null => {
-    if (basename === 'package.json' || basename === 'deno.json' || basename === 'deno.jsonc')
-      return basename === 'package.json' ? 'node' : 'deno'
-    if (manifestEcosystem(basename) === 'pypi') return 'python'
-    if (basename === 'go.mod') return 'go'
-    if (basename === 'Cargo.toml') return 'rust'
-    if (basename === 'composer.json') return 'php'
-    if (basename === 'Gemfile') return 'ruby'
-    if (basename === 'pom.xml' || basename.startsWith('build.gradle')) return 'java'
-    if (basename === 'AndroidManifest.xml') return 'android'
-    if (basename === 'pubspec.yaml' || basename === 'pubspec.lock') return 'flutter'
-    if (['Podfile', 'Podfile.lock', 'Package.swift', 'Package.resolved', 'project.pbxproj'].includes(basename))
-      return 'ios'
-    return null
-  }
-  const all = new Set<string>()
-  const root = new Set<string>()
-  let packageJsons = 0
-  for (const path of facts.paths) {
-    const parts = path.split('/')
-    const ecosystem = ecosystemOf(parts.at(-1) ?? '')
-    if (!ecosystem) continue
-    all.add(ecosystem)
-    if (parts.length === 1) root.add(ecosystem)
-    if (parts.at(-1) === 'package.json') packageJsons++
-  }
-  return {
-    ecosystems: [...all].sort(),
-    rootEcosystems: [...root].sort(),
-    complete: facts.complete,
-    empty: facts.complete ? facts.paths.length === 0 : null,
-    monorepo:
-      packageJsons > 1 ||
-      facts.paths.includes('pnpm-workspace.yaml') ||
-      (all.size > 1 && root.size < all.size),
-  }
-}
 
 /** Which fit file names a manifest-reading client should open (and nothing else). */
 export const SPONSORED_FIT_READ_NAMES: readonly string[] = [

@@ -9,7 +9,7 @@ import type { ReactNode } from 'react'
  * user intent vs programmatic state.
  */
 
-export type ChatVariant = 'ai' | 'user' | 'agent' | 'error'
+type ChatVariant = 'ai' | 'user' | 'agent' | 'error'
 
 export type ThinkingCollapseState = 'expanded' | 'preview' | 'hidden'
 
@@ -82,12 +82,12 @@ export type AgentListContentBlock = {
   isCollapsed?: boolean
   userOpened?: boolean
 }
-export type ModeDividerContentBlock = {
+type ModeDividerContentBlock = {
   type: 'mode-divider'
   mode: string
 }
 
-export type PlanContentBlock = {
+type PlanContentBlock = {
   type: 'plan'
   content: string
 }

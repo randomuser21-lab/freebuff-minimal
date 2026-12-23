@@ -21,7 +21,7 @@ import {
 
 import type { TerminalCommandBroker } from './run-terminal-command'
 
-export const SPONSORED_RUNTIME_PROBE_TIMEOUT_MS = 4_000
+const SPONSORED_RUNTIME_PROBE_TIMEOUT_MS = 4_000
 
 /**
  * POSIX sh: prints one runtime name per line for each that runs. Python is

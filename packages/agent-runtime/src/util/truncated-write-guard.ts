@@ -125,9 +125,9 @@ export function truncatedToolCallMessage(
 
 /** Files shorter than this are never refused: a rewrite of a small file is
  *  cheap to redo and too small for the signals below to be meaningful. */
-export const TRUNCATED_REWRITE_MIN_EXISTING_LINES = 30
+const TRUNCATED_REWRITE_MIN_EXISTING_LINES = 30
 /** The new content must be under this fraction of the old (by characters). */
-export const TRUNCATED_REWRITE_MAX_SIZE_RATIO = 0.6
+const TRUNCATED_REWRITE_MAX_SIZE_RATIO = 0.6
 
 /**
  * Net count of unclosed `(`, `[` and `{`. Naive on purpose — it does not know
@@ -135,7 +135,7 @@ export const TRUNCATED_REWRITE_MAX_SIZE_RATIO = 0.6
  * same count on the file being replaced, so a file whose literals throw the
  * count off simply never trips the guard.
  */
-export function netOpenBrackets(text: string): number {
+function netOpenBrackets(text: string): number {
   let open = 0
   for (const ch of text) {
     if (ch === '(' || ch === '[' || ch === '{') open++
@@ -144,7 +144,7 @@ export function netOpenBrackets(text: string): number {
   return open
 }
 
-export type TruncatedRewrite = {
+type TruncatedRewrite = {
   oldLines: number
   newLines: number
   openBrackets: number

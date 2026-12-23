@@ -17,7 +17,7 @@ export type TerminalWidthSize = 'xs' | 'sm' | 'md' | 'lg'
  * - sm: Small/standard terminal heights (20-40 rows) - balanced layout
  * - md: Medium/tall terminals (> 40 rows) - extra vertical space available
  */
-export type TerminalHeightSize = 'xs' | 'sm' | 'md'
+type TerminalHeightSize = 'xs' | 'sm' | 'md'
 
 // Width breakpoints
 export const WIDTH_XS_BREAKPOINT = 50
@@ -38,7 +38,7 @@ const HEIGHT_SIZE_ORDER: TerminalHeightSize[] = ['xs', 'sm', 'md']
  * Helper object for checking width layout size.
  * Provides type-safe methods that enforce mutual exclusivity.
  */
-export interface WidthLayoutHelper {
+interface WidthLayoutHelper {
   /** Current layout size */
   size: TerminalWidthSize
   /** Check if current size exactly matches the given size */
@@ -53,7 +53,7 @@ export interface WidthLayoutHelper {
  * Helper object for checking height layout size.
  * Provides type-safe methods that enforce mutual exclusivity.
  */
-export interface HeightLayoutHelper {
+interface HeightLayoutHelper {
   /** Current layout size */
   size: TerminalHeightSize
   /** Check if current size exactly matches the given size */
@@ -64,7 +64,7 @@ export interface HeightLayoutHelper {
   atMost: (size: TerminalHeightSize) => boolean
 }
 
-export interface TerminalLayout {
+interface TerminalLayout {
   /** Width layout helper with is/atLeast/atMost methods */
   width: WidthLayoutHelper
   /** Height layout helper with is/atLeast/atMost methods */

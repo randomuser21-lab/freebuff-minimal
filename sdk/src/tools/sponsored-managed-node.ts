@@ -50,10 +50,10 @@ const SPONSORED_MANAGED_NODE_SHA256: Readonly<Record<string, string>> =
 
 /** The archive is ~53 MB; anything far past that is not the release. */
 const SPONSORED_MANAGED_NODE_MAX_BYTES = 96 * 1024 * 1024
-export const SPONSORED_MANAGED_NODE_TIMEOUT_MS = 180_000
+const SPONSORED_MANAGED_NODE_TIMEOUT_MS = 180_000
 const VERIFIED_MARKER = '.freebuff-verified'
 
-export type SponsoredManagedNode = {
+type SponsoredManagedNode = {
   /** Grant READ-ONLY (`additionalReadRoots`). */
   root: string
   /** Append to the run's `PATH`, after the user's own entries. */
@@ -69,7 +69,7 @@ export function sponsoredManagedNodeTarget(
 }
 
 /** `~/.freebuff/toolchains`, where every managed toolchain lives. */
-export function sponsoredToolchainsDir(home: string = os.homedir()): string {
+function sponsoredToolchainsDir(home: string = os.homedir()): string {
   return path.join(home, '.freebuff', 'toolchains')
 }
 
@@ -109,7 +109,7 @@ export type SponsoredManagedNodeDeps = {
   log?: (message: string, data?: Record<string, unknown>) => void
 }
 
-export function extractSponsoredManagedNodeArchive(
+function extractSponsoredManagedNodeArchive(
   archive: string,
   dir: string,
 ): Promise<void> {

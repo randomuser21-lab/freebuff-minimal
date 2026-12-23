@@ -8,7 +8,7 @@ export interface NodeError extends Error {
   code?: string
 }
 
-export interface PostgresError extends Error {
+interface PostgresError extends Error {
   code: string
   constraint?: string
 }

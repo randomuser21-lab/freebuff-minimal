@@ -1,10 +1,10 @@
 import { isAndroidAdPlacement } from './android-placements'
 import { isIOSAdPlacement } from './ios-placements'
 
-export type MobileAdSurface = 'ios' | 'android'
+type MobileAdSurface = 'ios' | 'android'
 
 /** The native app that owns a placement, or null for every web/desktop slot. */
-export function mobileAdPlacementSurface(
+function mobileAdPlacementSurface(
   id: string | null | undefined,
 ): MobileAdSurface | null {
   if (isIOSAdPlacement(id)) return 'ios'

@@ -13,12 +13,6 @@ const credentialsFileSchema = z.object({
   default: userSchema.optional(),
 })
 
-const ensureDirectoryExistsSync = (dir: string) => {
-  if (!fs.existsSync(dir)) {
-    fs.mkdirSync(dir, { recursive: true })
-  }
-}
-
 export const userFromJson = (json: string): User | null => {
   try {
     const credentials = credentialsFileSchema.parse(JSON.parse(json))

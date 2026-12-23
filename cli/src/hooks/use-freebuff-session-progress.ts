@@ -2,7 +2,7 @@ import { useNow } from './use-now'
 
 import type { FreebuffSessionResponse } from '../types/freebuff-session'
 
-export interface FreebuffSessionProgress {
+interface FreebuffSessionProgress {
   /** 0..1, fraction of the session remaining. 1 at admission, 0 at expiry. */
   fraction: number
   remainingMs: number

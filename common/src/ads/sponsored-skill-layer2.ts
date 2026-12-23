@@ -52,8 +52,8 @@ export function isLayer2Skill(
   return skill?.changelog === LAYER2_SKILL_CHANGELOG
 }
 
-export const LAYER2_MAX_PACKAGES = 6
-export const LAYER2_MAX_ENV_KEYS = 2
+const LAYER2_MAX_PACKAGES = 6
+const LAYER2_MAX_ENV_KEYS = 2
 /** Advertiser checks that the integration is really in the code. */
 export const LAYER2_MAX_VERIFY = 3
 
@@ -133,7 +133,7 @@ const layer2Verify = z
 
 export type SponsoredSkillLayer2Verify = z.infer<typeof layer2Verify>
 
-export const sponsoredSkillLayer2Schema = z
+const sponsoredSkillLayer2Schema = z
   .object({
     /**
      * Stable slug, `<product>-<goal>` (or `<advertiser>-<goal>` when the
@@ -238,7 +238,7 @@ export function layer2PackageKey(pkg: {
   return `${pkg.ecosystem}:${pkg.name}`
 }
 
-export type Layer2BuildResult =
+type Layer2BuildResult =
   | {
       ok: true
       source: SponsoredSkillLayer2
@@ -247,7 +247,7 @@ export type Layer2BuildResult =
   | { ok: false; errors: SponsoredSkillParseError[] }
 
 /** `PostHog, Inc.` → `posthog-inc`. Shared with the draft so ids match headings. */
-export function layer2Slug(text: string): string {
+function layer2Slug(text: string): string {
   return text
     .normalize('NFKD')
     .replace(/[̀-ͯ]/g, '')
@@ -259,7 +259,7 @@ export function layer2Slug(text: string): string {
 }
 
 /** `posthog` → `Posthog`, `open-router` → `Open Router`: a label, never parsed. */
-export function layer2AdvertiserLabel(advertiser: string): string {
+function layer2AdvertiserLabel(advertiser: string): string {
   return advertiser
     .split('-')
     .map((word) => word.charAt(0).toUpperCase() + word.slice(1))

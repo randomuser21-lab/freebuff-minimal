@@ -104,7 +104,7 @@ export const HOUSE_AD_CREATIVES: Readonly<
  */
 export const HOUSE_BREAK_AD_PLACEMENT_IDS = ['Desktop-Showcase'] as const
 
-export type HouseBreakAdPlacementId =
+type HouseBreakAdPlacementId =
   (typeof HOUSE_BREAK_AD_PLACEMENT_IDS)[number]
 
 /**

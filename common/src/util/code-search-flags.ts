@@ -89,7 +89,7 @@ export function codeSearchExecFlagRefusal(
 }
 
 /** How ripgrep prints: its `--json` events, or plain per-file records. */
-export type CodeSearchOutputFormat = 'json' | 'paths' | 'counts'
+type CodeSearchOutputFormat = 'json' | 'paths' | 'counts'
 
 /** Long flags that take a value, from `rg --help` of the bundled 15.2.0. */
 const RIPGREP_LONG_FLAGS_WITH_VALUE: ReadonlySet<string> = new Set([

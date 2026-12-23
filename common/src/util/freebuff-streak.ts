@@ -102,7 +102,7 @@ export function calculateFreebuffStreak(params: {
  * while it's off would be unusable. Keeping the grant and the advertised perk
  * gated on the same predicate avoids that mismatch.
  */
-export function isFreebuffStreakGlmBonusActive(): boolean {
+function isFreebuffStreakGlmBonusActive(): boolean {
   return (
     FREEBUFF_STREAK_REWARDS_ENABLED &&
     FREEBUFF_STREAK_REWARD_BONUS_ENABLED &&
@@ -115,7 +115,7 @@ export function isFreebuffStreakGlmBonusActive(): boolean {
  * `FREEBUFF_STREAK_REWARD_BONUS_MAX_MULTIPLIER` (a 28-day streak earns the max).
  * The GLM pool resets daily since 2026-07-29 (weekly before), so these units
  * refill at that cadence. The name keeps its historical "Weekly". */
-export function getFreebuffStreakGlmWeeklyUnits(streak: number): number {
+function getFreebuffStreakGlmWeeklyUnits(streak: number): number {
   const tiers = Math.min(
     Math.floor(streak / FREEBUFF_STREAK_REWARD_INTERVAL_DAYS),
     FREEBUFF_STREAK_REWARD_BONUS_MAX_MULTIPLIER,

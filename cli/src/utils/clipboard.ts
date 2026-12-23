@@ -267,7 +267,7 @@ export const REMOTE_CLIPBOARD_ERROR_MESSAGE =
 // OSC 52 sequences, so a "successful" write never reaches the user's
 // clipboard. Local VS Code terminals (including devcontainers) honor OSC 52.
 // https://github.com/microsoft/vscode-remote-release/issues/11475
-export function isOsc52Blocked(): boolean {
+function isOsc52Blocked(): boolean {
   const env = getCliEnv()
   return (
     env.TERM_PROGRAM === 'vscode' &&

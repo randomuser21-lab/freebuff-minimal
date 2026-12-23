@@ -46,7 +46,7 @@ import type { FreebuffModelCatalog } from '@codebuff/common/types/freebuff-model
 import type { FreebuffSessionServerResponse } from '@codebuff/common/types/freebuff-session'
 
 const SESSION_FETCH_TIMEOUT_MS = 20_000
-export type FreebuffSessionMethod = 'POST' | 'GET' | 'DELETE'
+type FreebuffSessionMethod = 'POST' | 'GET' | 'DELETE'
 
 export class FreebuffSessionRequestError extends Error {
   constructor(
@@ -67,7 +67,7 @@ export function isFreebuffSessionTimeoutError(error: unknown): boolean {
   )
 }
 
-export type FreebuffSessionFailureDisposition = 'retry' | 'stop' | 'unknown'
+type FreebuffSessionFailureDisposition = 'retry' | 'stop' | 'unknown'
 
 /** How the poll loop should handle a failed request.
  *

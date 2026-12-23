@@ -119,7 +119,7 @@ export function vendorsInstalledBy(command: string): Set<AdVendor> {
   return vendors
 }
 
-export interface AdoptionWatcherEnv {
+interface AdoptionWatcherEnv {
   /** Monotonic ms. */
   now: () => number
   /** Fire-and-forget; receives only records that parse. */

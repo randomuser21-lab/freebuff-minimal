@@ -38,12 +38,12 @@ import type {
 const DEVICE_KEY_FILE_MODE = 0o600
 const CONFIG_DIR_MODE = 0o700
 
-export function freebuffDeviceKeyPath(configDir: string = getConfigDir()): string {
+function freebuffDeviceKeyPath(configDir: string = getConfigDir()): string {
   return path.join(configDir, 'device-key.json')
 }
 
 /** `device-key.json`, written atomically and owner-only. */
-export function createFreebuffDeviceKeyFileStore(
+function createFreebuffDeviceKeyFileStore(
   filePath: string,
 ): FreebuffDeviceKeyStore {
   return {

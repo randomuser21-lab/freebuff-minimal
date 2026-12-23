@@ -50,7 +50,7 @@ export const PLACEMENT_RENAMES = [
 ] as const
 
 export type RenamedPlacementId = (typeof PLACEMENT_RENAMES)[number]['id']
-export type LegacyPlacementId = (typeof PLACEMENT_RENAMES)[number]['legacy']
+type LegacyPlacementId = (typeof PLACEMENT_RENAMES)[number]['legacy']
 
 /**
  * The first canonical names (PR 9213), live 2026-11-01 for a few hours before

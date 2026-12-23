@@ -251,7 +251,7 @@ async function additionalToolDefinitions(
 export const UNTRACKED_RUN_ID_PREFIX = 'untracked-'
 
 /** What a failed turn leaves at the end of the root's history. */
-export const TURN_FAILED_NOTE =
+const TURN_FAILED_NOTE =
   "The response failed with an error. The assistant's previous work has been preserved."
 export const USER_PROMPT_REFUSED_NOTE =
   "The user's last message was too large to send, so it was not delivered."

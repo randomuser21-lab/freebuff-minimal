@@ -6,7 +6,7 @@ import { logger } from './logger'
 
 const MAX_RECENT_PROJECTS = 10
 
-export interface RecentProject {
+interface RecentProject {
   path: string
   lastOpened: number
 }
@@ -14,7 +14,7 @@ export interface RecentProject {
 /**
  * Get the recent projects file path
  */
-export const getRecentProjectsPath = (): string => {
+const getRecentProjectsPath = (): string => {
   return path.join(getConfigDir(), 'recent-projects.json')
 }
 

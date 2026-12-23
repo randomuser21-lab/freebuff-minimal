@@ -73,7 +73,7 @@ const WORKER_WITHHELD_TOOLS: ReadonlySet<string> = new Set([
  * firmly is the one thing it would otherwise skip (spawning helpers in
  * parallel) and the one failure the fan-out invites (incoherent slices).
  */
-export function buildBase3FastGuidance(
+function buildBase3FastGuidance(
   workerAgentId: string = FREEBUFF_BASE3_FAST_WORKER_AGENT_ID,
 ): string {
   return `

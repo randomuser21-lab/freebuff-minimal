@@ -19,8 +19,8 @@
  *   A draft cleared below the minimum hides the answer at once.
  */
 
-export const COMPOSER_INTENT_IDLE_MS = 1_000
-export const COMPOSER_INTENT_MIN_CHARS = 3
+const COMPOSER_INTENT_IDLE_MS = 1_000
+const COMPOSER_INTENT_MIN_CHARS = 3
 /**
  * The newest part of a draft a client sends. The server keeps only the newest
  * 6,000 characters of the whole conversation for Flash anyway.

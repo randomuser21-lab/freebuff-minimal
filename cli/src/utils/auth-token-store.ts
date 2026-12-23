@@ -41,7 +41,7 @@ type BunSecrets = {
 
 /** The `Bun.secrets` store for one credentials file, or null when this
  *  runtime has none (Node, an old Bun). */
-export function bunSecretStore(
+function bunSecretStore(
   service: string,
   name: string,
 ): SecretStore | null {

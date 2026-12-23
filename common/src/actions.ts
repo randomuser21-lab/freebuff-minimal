@@ -19,7 +19,7 @@ export const FileChangeSchema = z.object({
 })
 export type FileChange = z.infer<typeof FileChangeSchema>
 export const CHANGES = z.array(FileChangeSchema)
-export type FileChanges = z.infer<typeof CHANGES>
+type FileChanges = z.infer<typeof CHANGES>
 
 type ClientActionPrompt = {
   type: 'prompt'
@@ -115,7 +115,7 @@ type ServerActionHandleStepsLogChunk = {
   message?: string
 }
 
-export type PromptResponse = {
+type PromptResponse = {
   type: 'prompt-response'
   promptId: string
   sessionState: SessionState
@@ -141,13 +141,13 @@ type ServerActionToolCallRequest = {
   mcpConfig?: MCPConfig
 }
 
-export type InitResponse = {
+type InitResponse = {
   type: 'init-response'
   message?: string
   agentNames?: Record<string, string>
 } & Omit<UsageResponse, 'type'>
 
-export type UsageResponse = {
+type UsageResponse = {
   type: 'usage-response'
   usage: number
   remainingBalance: number
@@ -157,7 +157,7 @@ export type UsageResponse = {
   autoTopupEnabled?: boolean
 }
 
-export type MessageCostResponse = {
+type MessageCostResponse = {
   type: 'message-cost-response'
   promptId: string
   credits: number

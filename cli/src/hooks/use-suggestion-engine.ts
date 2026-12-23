@@ -18,7 +18,7 @@ import type { AgentMode } from '../utils/constants'
 import type { LocalAgentInfo } from '../utils/local-agent-registry'
 import type { FileTreeNode } from '@codebuff/common/util/file'
 
-export interface TriggerContext {
+interface TriggerContext {
   active: boolean
   query: string
   startIndex: number
@@ -247,14 +247,14 @@ export const filterSlashCommands = (
   return matches
 }
 
-export type MatchedAgentInfo = Prettify<
+type MatchedAgentInfo = Prettify<
   LocalAgentInfo & {
     nameHighlightIndices?: number[] | null
     idHighlightIndices?: number[] | null
   }
 >
 
-export type MatchedFileInfo = Prettify<{
+type MatchedFileInfo = Prettify<{
   filePath: string
   isDirectory: boolean
   pathHighlightIndices?: number[] | null
@@ -566,7 +566,7 @@ const filterAgentMatches = (
   return matches
 }
 
-export interface SuggestionEngineResult {
+interface SuggestionEngineResult {
   slashContext: TriggerContext
   mentionContext: TriggerContext
   slashMatches: MatchedSlashCommand[]

@@ -5,7 +5,7 @@ import type { PendingImageAttachment } from '../types/store'
 import type { MessageContent } from '@codebuff/sdk'
 
 // Converts pending images + inline references into SDK-ready message content.
-export type ProcessedImagePart = {
+type ProcessedImagePart = {
   type: 'image'
   image: string
   mediaType: string

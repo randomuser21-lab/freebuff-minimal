@@ -1,21 +1,6 @@
 import { FREEBUFF_DEEPSEEK_V4_PRO_MODEL_ID } from './freebuff-model-ids'
-import {
-  FREEBUFF_GEMINI_38_FLASH_MODEL_ID,
-  FREEBUFF_GLM_V53_FLASH_MODEL_ID,
-  FREEBUFF_GPT_5_6_LUNA_MODEL_ID,
-  FREEBUFF_GPT_6_LUNA_MODEL_ID,
-  FREEBUFF_GPT_61_SOL_MODEL_ID,
-  FREEBUFF_GPT_61_TERRA_MODEL_ID,
-  FREEBUFF_GEMINI_4_ARGON_MODEL_ID,
-  FREEBUFF_PLAN_METERED_CATALOG_MODEL_IDS,
-  FREEBUFF_PRO_ONLY_CATALOG_MODEL_IDS,
-  getFreebuffWebModel,
-} from './freebuff-models'
-import {
-  formatDeepSeekExpensiveWindowLocal,
-  formatDeepSeekOffPeakWindowLocal,
-  isDeepSeekExpensiveWindow,
-} from './freebuff-peak-hours'
+import { FREEBUFF_PLAN_METERED_CATALOG_MODEL_IDS, FREEBUFF_PRO_ONLY_CATALOG_MODEL_IDS, getFreebuffWebModel } from './freebuff-models';
+import { formatDeepSeekExpensiveWindowLocal, isDeepSeekExpensiveWindow } from './freebuff-peak-hours';
 
 /**
  * Paid Freebuff subscription tiers.
@@ -50,33 +35,6 @@ export const FREEBUFF_SUBSCRIPTION_MODEL_IDS: readonly string[] =
  * one spending them on Flash, at the same price, so the daily allowance would
  * have to be priced for the worst case and would be small for everyone.
  */
-export const FREEBUFF_SUBSCRIPTION_PREMIUM_MODEL_IDS: readonly string[] =
-  Object.freeze([
-    // GLM 5.3 Flash is cheap enough to be unmetered for ordinary full-access
-    // users. It remains in this subscription-only classification because that
-    // list controls the plan's daily sub-cap, not free-tier entitlement.
-    FREEBUFF_GLM_V53_FLASH_MODEL_ID,
-    // GPT-6 Luna replaced 5.6 here on 2026-09-22. Priced at 20 like the row it
-    // replaces, so a subscriber spending every daily session on it is exactly
-    // what this sub-cap exists to bound.
-    FREEBUFF_GPT_6_LUNA_MODEL_ID,
-    // Gemini 3.8 Flash is the dearest row in the catalog per message, so it
-    // belongs in the sub-capped half for exactly the reason this list exists:
-    // without the cap, a subscriber spending every daily session here would
-    // have to be priced for, and the allowance would shrink for everyone.
-    FREEBUFF_GEMINI_38_FLASH_MODEL_ID,
-    // GPT-6.1 Sol (2026-09-29) and Gemini 4 Argon (2026-10-13) are dearer
-    // still, for the same reason.
-    FREEBUFF_GPT_61_SOL_MODEL_ID,
-    FREEBUFF_GEMINI_4_ARGON_MODEL_ID,
-    // GPT-6.1 Terra (2026-10-26): half Sol's card, still many Flash hours a
-    // session.
-    FREEBUFF_GPT_61_TERRA_MODEL_ID,
-  ])
-
-export function isFreebuffSubscriptionPremiumModelId(modelId: string): boolean {
-  return FREEBUFF_SUBSCRIPTION_PREMIUM_MODEL_IDS.includes(modelId)
-}
 
 /**
  * The DeepSeek models a plan's peak-hours pause applies to.
@@ -104,12 +62,8 @@ export function isFreebuffSubscriptionPremiumModelId(modelId: string): boolean {
 export const FREEBUFF_SUBSCRIPTION_PEAK_PAUSED_MODEL_IDS: readonly string[] =
   Object.freeze([])
 
-export function isFreebuffSubscriptionModelId(modelId: string): boolean {
-  return FREEBUFF_SUBSCRIPTION_MODEL_IDS.includes(modelId)
-}
-
 /** Tier identifiers. Ordered: a higher index is a strictly larger plan. */
-export const FREEBUFF_SUBSCRIPTION_TIER_IDS = [
+const FREEBUFF_SUBSCRIPTION_TIER_IDS = [
   'starter',
   'plus',
   // Restored 2026-08-31 with the marketed-totals retune. Its Stripe price
@@ -126,34 +80,23 @@ export const FREEBUFF_SUBSCRIPTION_TIER_IDS = [
  * under an admin's view. Ordered like the classic ids: a higher index is a
  * strictly larger plan.
  */
-export const FREEBUFF_LADDER_SUBSCRIPTION_TIER_IDS = ['premium', 'ultra'] as const
-export type FreebuffLadderSubscriptionTierId =
+const FREEBUFF_LADDER_SUBSCRIPTION_TIER_IDS = ['premium', 'ultra'] as const
+type FreebuffLadderSubscriptionTierId =
   (typeof FREEBUFF_LADDER_SUBSCRIPTION_TIER_IDS)[number]
-export type FreebuffClassicSubscriptionTierId =
+type FreebuffClassicSubscriptionTierId =
   (typeof FREEBUFF_SUBSCRIPTION_TIER_IDS)[number]
-export type FreebuffSubscriptionTierId =
+type FreebuffSubscriptionTierId =
   | FreebuffClassicSubscriptionTierId
   | FreebuffLadderSubscriptionTierId
 
-export const FREEBUFF_SUBSCRIPTION_BILLING_INTERVALS = [
+const FREEBUFF_SUBSCRIPTION_BILLING_INTERVALS = [
   'monthly',
   'yearly',
 ] as const
-export type FreebuffSubscriptionBillingInterval =
+type FreebuffSubscriptionBillingInterval =
   (typeof FREEBUFF_SUBSCRIPTION_BILLING_INTERVALS)[number]
 
-export function isFreebuffSubscriptionBillingInterval(
-  value: unknown,
-): value is FreebuffSubscriptionBillingInterval {
-  return (
-    typeof value === 'string' &&
-    FREEBUFF_SUBSCRIPTION_BILLING_INTERVALS.includes(
-      value as FreebuffSubscriptionBillingInterval,
-    )
-  )
-}
-
-export interface FreebuffSubscriptionTier<
+interface FreebuffSubscriptionTier<
   Id extends FreebuffSubscriptionTierId = FreebuffSubscriptionTierId,
 > {
   id: Id
@@ -374,7 +317,7 @@ export const FREEBUFF_LADDER_PLAN_COPY: Record<
  * ultra tier"). An early-user plan has what the plan it matches does; Pro,
  * sold as more than Ultra, twice Ultra's.
  */
-export const FREEBUFF_UNIFIED_PLAN_USAGE: Record<FreebuffSubscriptionTierId, number> = {
+const FREEBUFF_UNIFIED_PLAN_USAGE: Record<FreebuffSubscriptionTierId, number> = {
   premium: 2,
   ultra: 5,
   starter: 2,
@@ -383,7 +326,7 @@ export const FREEBUFF_UNIFIED_PLAN_USAGE: Record<FreebuffSubscriptionTierId, num
 }
 
 /** A plan card's words, in place of `FREEBUFF_LADDER_PLAN_COPY`'s. */
-export type FreebuffPlanCopy = { pitch: string; features: readonly string[] }
+type FreebuffPlanCopy = { pitch: string; features: readonly string[] }
 
 /** The cards of a plan sold to an account on the unified slider.
  *  `ultraOnEveryPlan`: country tiers 1 and 2, where Premium opens Ultra too. */
@@ -403,7 +346,7 @@ export function freebuffUnifiedPlanCopy(
 }
 
 /** "5x the daily usage": a plan's usage line on the unified slider. */
-export function freebuffUnifiedPlanUsage(tierId: FreebuffSubscriptionTierId): string {
+function freebuffUnifiedPlanUsage(tierId: FreebuffSubscriptionTierId): string {
   return `${FREEBUFF_UNIFIED_PLAN_USAGE[tierId]}x the daily usage`
 }
 
@@ -418,7 +361,7 @@ export const FREEBUFF_LADDER_PLAN_PERKS: readonly string[] = [
 ]
 
 /** The classic tier whose pools each ladder plan grants. */
-export const FREEBUFF_LADDER_POOL_TIER: Record<
+const FREEBUFF_LADDER_POOL_TIER: Record<
   FreebuffLadderSubscriptionTierId,
   FreebuffClassicSubscriptionTierId
 > = { premium: 'starter', ultra: 'plus' }
@@ -471,7 +414,7 @@ export function freebuffSubscriptionLineup(
  * ladder never buys Starter, Plus or Pro again, and no one can buy Ultra
  * Pro, which is in no lineup.
  */
-export function freebuffSoldSubscriptionTiers(
+function freebuffSoldSubscriptionTiers(
   ladder: boolean,
   heldTierId?: string | null,
 ): readonly FreebuffSubscriptionTier[] {
@@ -530,7 +473,7 @@ export const FREEBUFF_ULTRA_PRO_PLAN = Object.freeze({
  * and Pro more than Ultra's (`FREEBUFF_LADDER_POOL_TIER`). A held classic
  * plan keeps its Stripe price, cadence and pools; only its name changes.
  */
-export const FREEBUFF_EARLY_USER_PLAN_EQUIVALENT: Record<
+const FREEBUFF_EARLY_USER_PLAN_EQUIVALENT: Record<
   FreebuffClassicSubscriptionTierId,
   { id: FreebuffLadderSubscriptionTierId | 'ultra_pro'; displayName: string }
 > = {
@@ -539,7 +482,7 @@ export const FREEBUFF_EARLY_USER_PLAN_EQUIVALENT: Record<
   pro: { id: FREEBUFF_ULTRA_PRO_PLAN.id, displayName: FREEBUFF_ULTRA_PRO_PLAN.displayName },
 }
 
-export function isFreebuffClassicSubscriptionTier(
+function isFreebuffClassicSubscriptionTier(
   id: string | null | undefined,
 ): id is FreebuffClassicSubscriptionTierId {
   return (FREEBUFF_SUBSCRIPTION_TIER_IDS as readonly string[]).includes(id ?? '')
@@ -599,32 +542,11 @@ export function freebuffEarlyUserPlan(
 
 /** An early-user plan as an account on the unified slider is told of it: its
  *  usage as a multiple of a free day. */
-export function freebuffUnifiedEarlyUserPlan(plan: FreebuffEarlyUserPlan): FreebuffEarlyUserPlan {
-  if (plan.equivalentId === FREEBUFF_ULTRA_PRO_PLAN.id) return plan
-  const sold = FREEBUFF_LADDER_PLAN_COPY[plan.equivalentId as FreebuffLadderSubscriptionTierId].features[1]
-  return {
-    ...plan,
-    perks: plan.perks.map((perk) => (perk === sold ? freebuffUnifiedPlanUsage(plan.tierId) : perk)),
-  }
-}
 
 /** The line under the early-user card's name: what the plan is, then what
  *  keeps it. The price is on the card beside the name. */
-export function freebuffEarlyUserPlanMessage(plan: FreebuffEarlyUserPlan): string {
-  const lead =
-    plan.kind === 'secret'
-      ? 'More usage than Ultra, a plan no one else can buy.'
-      : plan.kind === 'discount'
-        ? 'Early-user price,'
-        : 'Exclusive early-user plan,'
-  return `${lead} ${plan.kind === 'secret' ? 'Yours' : 'yours'} while you stay subscribed. Cancel and it’s gone for good.`
-}
 
 /** Said before a cancel is confirmed. */
-export const FREEBUFF_EARLY_USER_PLAN_CANCEL_LOSS = {
-  title: 'You will lose your early-user plan for good.',
-  body: 'It can’t be bought again.',
-}
 
 /** Whether a plan opens Ultra (the reasoning level past Max) at any access
  *  tier: the ladder's Ultra plan. Premium opens Max alone. */
@@ -649,14 +571,13 @@ export function freebuffSubscriptionTier(
  * anything but `yearly` is monthly, its default for every row written before
  * annual billing, so an unknown value is never a crash or a year.
  */
-export function freebuffSubscriptionBillingInterval(
+function freebuffSubscriptionBillingInterval(
   value: string,
 ): FreebuffSubscriptionBillingInterval {
   return value === 'yearly' ? 'yearly' : 'monthly'
 }
 
 /** The longest calendar month. A longer grant needs monthly allowance windows. */
-const LONGEST_MONTH_MS = 31 * 24 * 60 * 60 * 1000
 
 /**
  * The cadence a grant is stored with. The allowance code splits only yearly
@@ -664,30 +585,12 @@ const LONGEST_MONTH_MS = 31 * 24 * 60 * 60 * 1000
  * year-long grant stored as monthly never resets its monthly session count or
  * wallet bonus. A grant of one month or less stays monthly.
  */
-export function freebuffGrantBillingInterval(
-  periodStart: Date,
-  periodEnd: Date,
-): FreebuffSubscriptionBillingInterval {
-  return periodEnd.getTime() - periodStart.getTime() > LONGEST_MONTH_MS
-    ? 'yearly'
-    : 'monthly'
-}
 
 /**
  * The cadence a subscription reports to clients. A grant is never billed: a
  * long one is stored 'yearly' only so its allowance resets monthly, and
  * clients read 'yearly' as a paid annual term that locks plan changes.
  */
-export function freebuffReportedBillingInterval(subscription: {
-  source: string
-  billingInterval?: string | null
-}): FreebuffSubscriptionBillingInterval {
-  return subscription.source === 'grant'
-    ? 'monthly'
-    : freebuffSubscriptionBillingInterval(
-        subscription.billingInterval ?? 'monthly',
-      )
-}
 
 /**
  * What one subscription adds to MRR, the unit every MRR figure sums: the list
@@ -767,45 +670,17 @@ export function freebuffSubscriptionTierRank(id: string | null | undefined) {
  * Built here rather than in each client so the CLI, the Web dropdown and the
  * settings page cannot describe the same plan three different ways.
  */
-export function freebuffSubscriptionTierDisclaimers(
-  tier: FreebuffSubscriptionTier,
-): string[] {
-  // Deliberately does NOT restate the day/5-day/month figures: every surface
-  // that shows these also shows those three numbers, and repeating them reads
-  // as three different rules rather than one.
-  const out = [
-    // The Luna/Pro sub-cap line is emitted only while a cap actually binds —
-    // with the cap lifted (dailyPremiumSessions === dailySessions) the
-    // sentence would describe a restriction that does not exist.
-    ...(tier.dailyPremiumSessions < tier.dailySessions
-      ? [
-          `${tier.dailyPremiumSessions} of your ${tier.dailySessions} daily sessions can be GPT-6 Luna or GLM 5.3 Flash; the rest use the standard models`,
-        ]
-      : []),
-    // Says "weekly" and takes the length from the constant: the window widened
-    // 5 -> 7 days on 2026-08-31 and only the `fiveDay*` WIRE fields were meant
-    // to keep the old name, but this sentence and two account-page labels were
-    // left describing a five-day rule that no longer exists.
-    `The weekly limit is a rolling ${FREEBUFF_SUBSCRIPTION_FIVE_DAY_WINDOW_DAYS}-day window — it frees up as your oldest sessions age out, rather than resetting on a fixed day`,
-    'Daily hours reset at midnight in your local timezone; unused ones do not carry over',
-    'Adds to your free sessions rather than replacing them',
-  ]
-  out.push('Limits are subject to change')
-  return out
-}
 
 /**
  * Subscription period reset zone. Deliberately the same Pacific day boundary
  * the free pools reset on: a subscriber must not see two different "resets at"
  * times in one picker.
  */
-export const FREEBUFF_SUBSCRIPTION_RESET_TIMEZONE = 'America/Los_Angeles'
 
 /** Length of the rolling mid-window, in days. */
 // 7 since 2026-08-31 (was 5): the marketed windows are per WEEK. The name and
 // every `fiveDay*` wire field survive so released clients keep parsing; only
 // the labels changed.
-export const FREEBUFF_SUBSCRIPTION_FIVE_DAY_WINDOW_DAYS = 7
 
 /**
  * Models that ONLY a paid session may open — the "Pro" rows.
@@ -891,7 +766,7 @@ const FREEBUFF_WEB_PEAK_CLOSED_PRO_MODEL_IDS: readonly string[] = Object.freeze(
   [FREEBUFF_DEEPSEEK_V4_PRO_MODEL_ID],
 )
 
-export function isFreebuffWebProClosedNow(
+function isFreebuffWebProClosedNow(
   id: string,
   now: Date = new Date(),
 ): boolean {
@@ -914,17 +789,11 @@ export function isFreebuffWebProClosedNow(
  * Flash both advertising `Open 3:00 AM - 5:00 PM PDT` — hours neither of them
  * has, taken from a third model's provider.
  */
-export function isFreebuffWebPeakClosedProModelId(id: string): boolean {
+function isFreebuffWebPeakClosedProModelId(id: string): boolean {
   return FREEBUFF_WEB_PEAK_CLOSED_PRO_MODEL_IDS.includes(id)
 }
 
 /** "3:00 AM – 5:00 PM" — when the Web Pro row is open, in the reader's zone. */
-export function freebuffWebProOpenWindowLabel(
-  now: Date = new Date(),
-  timeZone?: string,
-): string {
-  return formatDeepSeekOffPeakWindowLocal(now, timeZone)
-}
 
 /** Whether `model` may only be opened on a paid session. Suffix-tolerant, like
  *  the other model predicates, so a dated provider snapshot cannot dodge it. */
@@ -980,7 +849,7 @@ export const FREEBUFF_CANCELLATION_REASONS = [
   { id: 'other', label: 'Other' },
 ] as const
 
-export type FreebuffCancellationReasonId =
+type FreebuffCancellationReasonId =
   (typeof FREEBUFF_CANCELLATION_REASONS)[number]['id']
 
 export function isFreebuffCancellationReason(
@@ -1056,12 +925,9 @@ export const FREEBUFF_BETA_RATE_LOCK_MULTIPLIER = 3
  * list, the plans page, the welcome page and the dropdown were each spelling
  * it their own way.
  */
-export function freebuffPlanHours(count: number): string {
+function freebuffPlanHours(count: number): string {
   return `${count} ${count === 1 ? 'hour' : 'hours'}`
 }
 
 /** "24 hrs" — the abbreviated form for secondary lines (bullets, strips),
  *  where the full word crowds a card. Headlines keep `freebuffPlanHours`. */
-export function freebuffPlanHrs(count: number): string {
-  return `${count} ${count === 1 ? 'hr' : 'hrs'}`
-}

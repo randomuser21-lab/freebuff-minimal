@@ -137,7 +137,7 @@ function aiText(message: ChatMessage): string {
  * (`common/src/ads/sponsored-run-spec.ts`). A server that does not know the
  * field strips it.
  */
-export type SponsoredAgenticOfferRequest = AgenticOfferRequest & {
+type SponsoredAgenticOfferRequest = AgenticOfferRequest & {
   runSpecVersion: typeof SPONSORED_RUN_SPEC_VERSION
 }
 
@@ -185,7 +185,7 @@ export function buildAgenticOfferRequest(input: {
  * The same rule Desktop applies (`localAgenticTestCampaign`): development
  * runtime and loopback hosts only, so a released build can never send one.
  */
-export function cliLocalTestCampaign(): string | null {
+function cliLocalTestCampaign(): string | null {
   const cli = getCliEnv()
   if (cli.TEST_AGENTIC_ADS !== 'true') return null
   return localAgenticTestCampaign({

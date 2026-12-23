@@ -8,7 +8,7 @@ import { safeOpen } from '../utils/open-url'
 import type { FreebuffSessionResponse } from '../types/freebuff-session'
 
 /** The account page's subscription tab, where Pay now settles the open invoice. */
-export const FREEBUFF_SUBSCRIPTION_ACCOUNT_URL =
+const FREEBUFF_SUBSCRIPTION_ACCOUNT_URL =
   'https://freebuff.com/account?tab=subscription'
 
 /**

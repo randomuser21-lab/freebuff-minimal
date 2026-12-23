@@ -73,7 +73,7 @@ export function resolveMcpEnv(
  * @param agent - The agent definition to process
  * @throws Error if any referenced environment variable is missing
  */
-export function resolveAgentMcpEnv(agent: AgentDefinition): void {
+function resolveAgentMcpEnv(agent: AgentDefinition): void {
   if (!agent.mcpServers) return
 
   for (const [serverName, config] of Object.entries(agent.mcpServers)) {

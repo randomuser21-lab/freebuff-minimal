@@ -34,7 +34,7 @@ import {
 } from 'node:fs/promises'
 import { join } from 'node:path'
 
-export type SponsoredEnvFileOutcome =
+type SponsoredEnvFileOutcome =
   | { saved: true; file: string }
   | {
       saved: false
@@ -54,7 +54,7 @@ const BARE_VALUE = /^[A-Za-z0-9_\-./+=:@~%,]+$/
  * the `dotenv-expand` Next.js runs, so `$` and `#` survive; a value holding a
  * single quote has no safe spelling and is refused.
  */
-export function sponsoredEnvLine(name: string, value: string): string | null {
+function sponsoredEnvLine(name: string, value: string): string | null {
   if (!value || /[\s\u0000-\u001f\u007f]/.test(value)) return null
   if (BARE_VALUE.test(value)) return `${name}=${value}`
   if (value.includes("'")) return null
@@ -76,7 +76,7 @@ function savesValue(text: string, name: string): boolean {
 }
 
 /** Replaces each name's existing line, or appends it; every other line is kept. */
-export function upsertSponsoredEnvLines(
+function upsertSponsoredEnvLines(
   text: string,
   lines: Readonly<Record<string, string>>,
 ): string {
@@ -100,7 +100,7 @@ export function upsertSponsoredEnvLines(
  * The env file this project's server reads for local secrets: an existing
  * `.env.local`, else `.env.local` for Next.js and Vite, else `.env`.
  */
-export async function sponsoredEnvFileFor(
+async function sponsoredEnvFileFor(
   workspace: string,
 ): Promise<'.env.local' | '.env'> {
   if (await entry(join(workspace, '.env.local'))) return '.env.local'
@@ -244,27 +244,3 @@ export async function saveSponsoredCredentialsToEnvFile(input: {
 
 /** Private host check: only the names of connected credentials still saved in the
  * project's ignored env file escape. Never expose contents to the sponsored agent. */
-export async function availableSponsoredProjectCredentials(input: {
-  workspace: string
-  values: Readonly<Record<string, string>>
-  isIgnored: (workspace: string, relative: string) => Promise<boolean>
-}): Promise<string[]> {
-  try {
-    const file = await sponsoredEnvFileFor(input.workspace)
-    if (!(await input.isIgnored(input.workspace, file))) return []
-    const saved = await plainFile(join(input.workspace, file))
-    if (!saved || saved === 'not_a_file') return []
-    const rows = saved.text.split(/\r?\n/)
-    return Object.entries(input.values).flatMap(([name, value]) => {
-      const expected = sponsoredEnvLine(name, value)
-      const matches = rows.filter((row) =>
-        envLineOf(name).test(row),
-      )
-      return expected && matches.length === 1 && matches[0] === expected
-        ? [name]
-        : []
-    })
-  } catch {
-    return []
-  }
-}

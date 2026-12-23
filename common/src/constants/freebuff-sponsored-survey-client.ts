@@ -20,7 +20,7 @@ import { formatHoursWithUnit } from '../util/freebuff-hours'
 
 export const SPONSORED_SURVEY_PATH = '/api/sponsored-survey'
 
-export type SponsoredSurveyWireQuestion = {
+type SponsoredSurveyWireQuestion = {
   id: string
   position: number
   prompt: string
@@ -40,11 +40,11 @@ export type SponsoredSurveyOffer = {
   rewardFreebucks: number
 }
 
-export type SponsoredSurveyStateResponse =
+type SponsoredSurveyStateResponse =
   | { show: false }
   | { show: true; survey: SponsoredSurveyOffer }
 
-export type SponsoredSurveyRequest =
+type SponsoredSurveyRequest =
   | {
       action: 'answer'
       campaignId: string
@@ -56,12 +56,12 @@ export type SponsoredSurveyRequest =
     }
   | { action: 'dismiss'; campaignId: string; surface?: SponsoredSurveySurface }
 
-export type SponsoredSurveyAnswerResponse =
+type SponsoredSurveyAnswerResponse =
   | { ok: true; completed: false }
   | { ok: true; completed: true; billed: boolean; rewardedFreebucks: number }
   | { ok: false; error: string }
 
-export type SponsoredSurveyDismissResponse =
+type SponsoredSurveyDismissResponse =
   | { ok: true; dismissed: true }
   | { ok: false; error: string }
 
@@ -81,7 +81,7 @@ export interface SponsoredSurveyClient {
 
 /** GET and POST JSON, rejecting on a non-2xx with the server's message (the
  *  profile survey's `ProfileSurveyTransport` fits). */
-export interface SponsoredSurveyTransport {
+interface SponsoredSurveyTransport {
   get<T>(path: string): Promise<T>
   post<T>(path: string, body: unknown): Promise<T>
 }
@@ -185,7 +185,7 @@ export function sponsoredRewardLine(rewardFreebucks: number): string | null {
 
 // ---- in-memory fake ------------------------------------------------------
 
-export interface FakeSponsoredSurveyClient extends SponsoredSurveyClient {
+interface FakeSponsoredSurveyClient extends SponsoredSurveyClient {
   readonly requests: SponsoredSurveyRequest[]
 }
 

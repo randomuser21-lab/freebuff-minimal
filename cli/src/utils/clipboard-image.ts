@@ -5,7 +5,7 @@ import path from 'path'
 
 import { isImageFile, resolveFilePath } from './image-handler'
 
-export interface ClipboardImageResult {
+interface ClipboardImageResult {
   success: boolean
   imagePath?: string
   filename?: string

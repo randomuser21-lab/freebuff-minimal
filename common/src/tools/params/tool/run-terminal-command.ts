@@ -106,7 +106,7 @@ export const terminalCommandOutputSchema = z.union([
  * no way to turn the trailer off. There is no user-facing switch for it yet;
  * `suppressCommitAttribution` is an agent-definition field, not a setting.
  */
-export function buildGitCommitGuidePrompt(options: {
+function buildGitCommitGuidePrompt(options: {
   attribution: boolean
 }): string {
   return GIT_COMMIT_GUIDE_HEAD.concat(

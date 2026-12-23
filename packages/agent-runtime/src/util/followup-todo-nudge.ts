@@ -34,7 +34,7 @@ export const MAX_FOLLOWUP_TODO_NUDGES = 3
 const MAX_LISTED_TODOS = 3
 const MAX_TODO_CHARS = 100
 
-export type FollowupTodoNudgeDecision =
+type FollowupTodoNudgeDecision =
   | {
       action: 'nudge'
       openTodos: string[]

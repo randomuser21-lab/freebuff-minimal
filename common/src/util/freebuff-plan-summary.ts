@@ -11,14 +11,14 @@ import type {
   FreebuffSubscriptionInfo,
 } from '../types/freebuff-session'
 
-export interface FreebuffPlanWindow {
+interface FreebuffPlanWindow {
   /** 'today' | 'week' | 'month' — short, surface-agnostic label. */
   label: string
   used: number
   limit: number
 }
 
-export interface FreebuffPlanSummary {
+interface FreebuffPlanSummary {
   /** The tier's display name ("Starter"), falling back to the raw id. */
   tierName: string
   /** Day, week and month windows, in that order. */

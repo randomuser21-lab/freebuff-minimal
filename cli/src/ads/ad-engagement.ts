@@ -70,21 +70,21 @@ import {
   type CLICK_REGIONS,
 } from '@codebuff/common/types/ad-client-context'
 
-export type EngagementExit = NonNullable<AdEngagement['exit']>
-export type AdYieldReason = NonNullable<
+type EngagementExit = NonNullable<AdEngagement['exit']>
+type AdYieldReason = NonNullable<
   NonNullable<AdEngagement['yielded']>['reason']
 >
 export type ClickRegion = (typeof CLICK_REGIONS)[number]
-export type EngagementEndedBy = NonNullable<AdEngagement['endedBy']>
+type EngagementEndedBy = NonNullable<AdEngagement['endedBy']>
 
 /** A click followed by focus loss within this long means the browser took focus. */
 export const POST_CLICK_LEAVE_GRACE_MS = 3_000
 /** How long a click waits for the terminal to regain focus: the record's ms cap. */
-export const POST_CLICK_WATCH_MS = AD_MS_CAP
+const POST_CLICK_WATCH_MS = AD_MS_CAP
 /** How long an unowned impression waits for a remount of the same `impUrl`. */
 export const ENGAGEMENT_RELEASE_GRACE_MS = 1_000
 /** An unmount this soon after a send is attributed to the send. */
-export const NEW_MESSAGE_EXIT_WINDOW_MS = 1_000
+const NEW_MESSAGE_EXIT_WINDOW_MS = 1_000
 /** No input for this long is idle (the activity tracker's own threshold). */
 export const ENGAGEMENT_IDLE_AFTER_MS = 30_000
 /**
@@ -100,11 +100,11 @@ const MAX_SWAP_MEMO = 64
 /** Bounds the clicked-impression memo a late click merges into. */
 const MAX_CLICK_MEMO = 256
 
-export type EngagementClickBlock = NonNullable<AdEngagement['click']>
+type EngagementClickBlock = NonNullable<AdEngagement['click']>
 
 type TimerHandle = unknown
 
-export interface EngagementTimers {
+interface EngagementTimers {
   setTimer?: (fn: () => void, ms: number) => TimerHandle
   clearTimer?: (handle: TimerHandle) => void
 }
@@ -121,7 +121,7 @@ const defaultClearTimer = (handle: TimerHandle): void =>
 /** `pinned`: on screen while mounted. `measured`: the owner reports visibility. */
 export type OwnerPlacement = 'pinned' | 'measured'
 
-export interface EngagementClick {
+interface EngagementClick {
   /** shift/alt/ctrl held, or a middle click, when the mouse event says so */
   modifier?: boolean
   region?: ClickRegion
@@ -169,7 +169,7 @@ export interface EngagementTrackerOptions extends EngagementTimers {
   onRecordOut?: () => void
 }
 
-export interface EngagementTracker {
+interface EngagementTracker {
   readonly impUrl: string
   /** A place this impression is drawn. Owners are opaque tokens. */
   attach(owner: object, placement: OwnerPlacement): void
@@ -752,7 +752,7 @@ export function createEngagementTracker(
 
 // ------------------------------------------------------------------ registry
 
-export interface EngagementRegistryEnv extends EngagementTimers {
+interface EngagementRegistryEnv extends EngagementTimers {
   now: () => number
   send: (record: AdEngagement) => void
   focus: () => FocusState
@@ -1233,7 +1233,7 @@ export function lastRowOf(
  */
 export const TRANSCRIPT_IMPRESSION_DWELL_MS = 1_000
 
-export interface ViewDwellGate {
+interface ViewDwellGate {
   /**
    * Feed one measurement. Returns `true` exactly once: on the first update at
    * which the card has been continuously seen for the dwell.

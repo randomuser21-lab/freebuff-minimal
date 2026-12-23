@@ -28,7 +28,7 @@ const chatMetaSchema = z.object({
   messagesMtimeMs: z.number(),
 })
 
-export type ChatMeta = z.infer<typeof chatMetaSchema>
+type ChatMeta = z.infer<typeof chatMetaSchema>
 
 /**
  * Get the first user message from a list of chat messages

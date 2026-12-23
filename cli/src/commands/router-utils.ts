@@ -36,7 +36,7 @@ export function parseCommand(input: string): string {
 /**
  * Result of parsing a command-like input.
  */
-export type ParsedCommandInput = {
+type ParsedCommandInput = {
   command: string
   args: string
   implicitCommand: boolean

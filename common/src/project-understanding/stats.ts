@@ -182,7 +182,7 @@ export const projectStatsSchema = z.object({
 
 export type ProjectStats = z.infer<typeof projectStatsSchema>
 
-export type ProjectStatsFile = {
+type ProjectStatsFile = {
   path: string
   /** Lines in the file, when it was read; unread files count toward the file
    *  and language totals but not the line totals. */
@@ -232,7 +232,7 @@ export function computeProjectStats(params: {
 
 /** The budget a client reads files under to count lines. Past it, files still
  *  count toward the totals but their lines do not. */
-export const PROJECT_STATS_READ_LIMITS = {
+const PROJECT_STATS_READ_LIMITS = {
   maxFiles: 10_000,
   maxFileBytes: 1_000_000,
   maxTotalBytes: 100_000_000,
@@ -248,7 +248,7 @@ export function shouldCountLines(filePath: string): boolean {
 
 /** The `size` section of a stored profile: the client's stats, keyed like the
  *  template's fields. */
-export type ProjectUnderstandingSize = {
+type ProjectUnderstandingSize = {
   file_count: number
   file_count_is_lower_bound: boolean
   test_file_count: number
@@ -259,9 +259,9 @@ export type ProjectUnderstandingSize = {
 
 /** What `workspace_profile.profile` holds: the template's sections as the
  *  project-understanding agent answered them, plus the counted `size` section. */
-export type StoredProjectUnderstanding = Record<string, Record<string, unknown>>
+type StoredProjectUnderstanding = Record<string, Record<string, unknown>>
 
-export function toProjectUnderstandingSize(
+function toProjectUnderstandingSize(
   stats: ProjectStats,
 ): ProjectUnderstandingSize {
   return {

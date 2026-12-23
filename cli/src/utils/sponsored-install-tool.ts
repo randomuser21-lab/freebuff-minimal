@@ -21,7 +21,7 @@ export const SPONSORED_INSTALL_TOOL_EXEC: unique symbol = Symbol(
 )
 
 /** The slice of the run's `run_terminal_command` override the tool runs through. */
-export type SponsoredInstallTerminal = (input: {
+type SponsoredInstallTerminal = (input: {
   command: string
   process_type?: 'SYNC' | 'BACKGROUND'
   timeout_seconds?: number

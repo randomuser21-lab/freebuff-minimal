@@ -6,7 +6,7 @@
  * This never bills.
  */
 
-export type VerificationRollupRow = {
+type VerificationRollupRow = {
   proposalId: string
   campaignId?: string | null
   latestVerdict: string
@@ -17,7 +17,7 @@ export type VerificationRollupRow = {
   test: boolean
 }
 
-export type VerificationCoverage = {
+type VerificationCoverage = {
   acceptedRuns: number
   liveRuns: number
   success: number

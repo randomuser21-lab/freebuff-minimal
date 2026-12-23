@@ -223,9 +223,9 @@ export const getUserCredentials = (): User | null => {
   }
 }
 
-export type AuthTokenSource = 'credentials' | 'environment' | null
+type AuthTokenSource = 'credentials' | 'environment' | null
 
-export interface AuthTokenDetails {
+interface AuthTokenDetails {
   token?: string
   source: AuthTokenSource
 }

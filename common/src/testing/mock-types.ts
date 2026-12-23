@@ -26,7 +26,7 @@ import type { Logger } from '../types/contracts/logger'
  * Mock user info returned by API key lookup functions.
  * Contains the minimal user identification data needed for testing.
  */
-export interface MockUserInfo {
+interface MockUserInfo {
   id: string
 }
 
@@ -34,7 +34,7 @@ export interface MockUserInfo {
  * Mock result from credit consumption operations.
  * Used when testing billing-related functionality.
  */
-export interface MockCreditResult {
+interface MockCreditResult {
   success: boolean
   value: { chargedToOrganization: boolean }
 }

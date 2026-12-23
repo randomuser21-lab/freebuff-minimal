@@ -28,7 +28,7 @@ import type {
   FreebuffSessionRateLimitByModel,
 } from '../types/freebuff-session'
 
-export interface FreebuffSectionQuotas {
+interface FreebuffSectionQuotas {
   /** The quota the section HEADER should show, or undefined when the section
    *  has no metered rows at all. */
   header: FreebuffSessionRateLimit | undefined

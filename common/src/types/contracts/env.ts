@@ -40,7 +40,7 @@ export type { ClientEnv } from '../../env-schema'
  * Base CI environment variables.
  * Used in CI/CD pipelines across all packages.
  */
-export type BaseCiEnv = {
+type BaseCiEnv = {
   CI?: string
   GITHUB_ACTIONS?: string
   RENDER?: string

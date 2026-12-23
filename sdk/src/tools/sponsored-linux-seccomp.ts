@@ -29,9 +29,9 @@ export type SeccompInstruction = {
   k: number
 }
 
-export const SECCOMP_RET_KILL_PROCESS = 0x80000000
-export const SECCOMP_RET_ERRNO = 0x00050000
-export const SECCOMP_RET_ALLOW = 0x7fff0000
+const SECCOMP_RET_KILL_PROCESS = 0x80000000
+const SECCOMP_RET_ERRNO = 0x00050000
+const SECCOMP_RET_ALLOW = 0x7fff0000
 export const EPERM = 1
 
 export const AF_UNIX = 1
@@ -57,7 +57,7 @@ const BPF_RET_K = 0x06
  * Keyed by `process.arch`. Syscall numbers from the kernel's
  * `arch/x86/entry/syscalls/syscall_64.tbl` and asm-generic `unistd.h`.
  */
-export const SECCOMP_ARCHITECTURES: Readonly<
+const SECCOMP_ARCHITECTURES: Readonly<
   Record<
     string,
     {
@@ -171,7 +171,7 @@ export function sponsoredSeccompProgram(
  * `struct sock_filter[]` as the kernel reads it, in native byte order: both
  * encoded architectures are little-endian.
  */
-export function encodeSeccompProgram(
+function encodeSeccompProgram(
   program: readonly SeccompInstruction[],
 ): Uint8Array {
   const bytes = new Uint8Array(program.length * 8)

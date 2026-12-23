@@ -30,18 +30,37 @@ import { SPONSORED_RUN_SUMMARY_INSTRUCTION } from './sponsored-run-summary'
  * a sandbox or a disk.
  */
 
-import {
-  DEFAULT_SKILL_MAX_ATTEMPTS,
-  SPONSORED_SKILL_OS,
-  sponsoredSkillDirective,
-  sponsoredSkillMatchesProcedure,
-  sponsoredSkillPreflightChecks,
-  sponsoredSkillSha256,
-  type SponsoredSkill,
-  type SponsoredSkillCheck,
-  type SponsoredSkillOs,
-  type SponsoredSkillStep,
-} from './sponsored-skill'
+/**
+ * The step driver: the harness, not the model, decides when a sponsored
+ * skill's steps are done (piece 3 of COD-822; the format is
+ * `docs/ads/agentic/sponsored-skills.md`).
+ *
+ * After the run's turn has done its work, the driver walks the skill's steps
+ * in order and runs each step's checks through THE skill evaluator
+ * (`evaluateSponsoredSkillChecks`), the same one the sponsored eval scores
+ * with. A step with no failing check is done, whatever the model said. A
+ * failing `agent` or `check` step goes back to the agent with the failed
+ * checks (`sponsoredSkillCheckFeedback`), to fix and stop; the checks run
+ * again after each fix. The step's `maxAttempts` counts the first try (the
+ * turn's own work) plus fixes, and the run as a whole gets at most
+ * {@link SPONSORED_STEP_MAX_FIXES_PER_RUN}. Then the step is BLOCKED, and the
+ * walk ends there: later steps usually build on it, and prompting them would
+ * spend the run's compute on work that cannot pass. They are still checked
+ * once, so the result says what is true on disk.
+ *
+ * - A `user` step is never prompted or retried. It is done only once its
+ *   checks pass (the user handed over the credential), else it needs the user.
+ * - A step that passed before a later fix is checked again at the end: a fix
+ *   for step 4 can break step 2.
+ *
+ * DELIVERED means every `agent` and `check` step passed. That is the run's
+ * completion, not the model writing "Done:".
+ *
+ * Pure: the caller hands in the check context (its worktree, its sandbox) and
+ * how to prompt the agent, so the whole loop runs in tests without a model,
+ * a sandbox or a disk.
+ */
+import { DEFAULT_SKILL_MAX_ATTEMPTS, SPONSORED_SKILL_OS, sponsoredSkillDirective, sponsoredSkillMatchesProcedure, sponsoredSkillPreflightChecks, type SponsoredSkill, type SponsoredSkillCheck, type SponsoredSkillOs, type SponsoredSkillStep } from './sponsored-skill';
 import {
   deliveredSponsoredSkillForProcedure,
   deliveredSponsoredSkillForRef,
@@ -65,7 +84,7 @@ import {
   type SponsoredFrictionInput,
 } from './sponsored-run-friction'
 
-export type SponsoredStepStatus =
+type SponsoredStepStatus =
   /** No check failed. */
   | 'passed'
   /** A check still failed after the last fix the driver could ask for. */
@@ -75,7 +94,7 @@ export type SponsoredStepStatus =
   /** A user step whose checks do not pass yet. */
   | 'needs_user'
 
-export type SponsoredStepResult = {
+type SponsoredStepResult = {
   /** 1-based, as the rendered procedure numbers it. */
   number: number
   id: string
@@ -104,7 +123,7 @@ export type SponsoredStepDriveResult = {
   preflight?: SponsoredSkillCheckResult[]
 }
 
-export const SPONSORED_STEP_MAX_FIXES_PER_RUN = 6
+const SPONSORED_STEP_MAX_FIXES_PER_RUN = 6
 
 /**
  * Where the skill a run drives came from: this build's registry, the server
@@ -113,7 +132,7 @@ export const SPONSORED_STEP_MAX_FIXES_PER_RUN = 6
  */
 export type SponsoredSkillSource = 'bundled' | 'server' | 'none'
 
-export type SponsoredSkillSelection =
+type SponsoredSkillSelection =
   | { skill: SponsoredSkill; source: Exclude<SponsoredSkillSource, 'none'> }
   | { skill: null; source: 'none' }
 
@@ -151,7 +170,7 @@ export function sponsoredProcedureSkill(
   return selectSponsoredProcedureSkill(procedure, offered).skill
 }
 
-export type SponsoredRunSkillRef = {
+type SponsoredRunSkillRef = {
   id: string
   version: string
   sha256: string
@@ -164,17 +183,8 @@ export type SponsoredRunSkillRef = {
  * Null when neither matches, and then the caller may ask the server
  * (`deliveredSponsoredSkillForRef` on its answer) or run the text undriven.
  */
-export function sponsoredRunSkill(
-  ref: SponsoredRunSkillRef,
-  stored?: unknown,
-): SponsoredSkill | null {
-  const kept = deliveredSponsoredSkillForRef(stored, ref)
-  if (kept) return kept
-  const skill = resolveSponsoredSkill(`${ref.id}@${ref.version}`)
-  return skill && sponsoredSkillSha256(skill) === ref.sha256 ? skill : null
-}
 
-export type SponsoredStepDriverDeps = {
+type SponsoredStepDriverDeps = {
   skill: SponsoredSkill
   ctx: SponsoredSkillCheckContext
   /**
@@ -322,7 +332,7 @@ export async function driveSponsoredSkillSteps(
   }
 }
 
-export type SponsoredStepLoopDeps<State> = {
+type SponsoredStepLoopDeps<State> = {
   skill: SponsoredSkill
   ctx: SponsoredSkillCheckContext
   /** One more segment of the run's turn; resolves null when it did not complete. */
@@ -439,7 +449,7 @@ export function sponsoredSkillOs(
     : null
 }
 
-export type SponsoredSkillPreflightDeps = {
+type SponsoredSkillPreflightDeps = {
   skill: SponsoredSkill
   /** The same check context the steps are checked over. */
   ctx: SponsoredSkillCheckContext
@@ -455,7 +465,7 @@ export type SponsoredSkillPreflightDeps = {
   onFriction?: (input: SponsoredFrictionInput) => void
 }
 
-export type SponsoredSkillPreflightOutcome =
+type SponsoredSkillPreflightOutcome =
   | { passed: true; checks: SponsoredSkillCheckResult[] }
   | {
       passed: false
@@ -602,7 +612,6 @@ export function runSponsoredSkillPreflightOverFacts(input: {
 }
 
 /** The run error's opening, as {@link runSponsoredSkillPreflight} writes it. */
-export const SPONSORED_PREFLIGHT_FAILED_PREFIX = 'Preflight failed before any edit:'
 
 /**
  * What a preflight refusal was, read back from its run error (also its
@@ -613,30 +622,9 @@ export const SPONSORED_PREFLIGHT_FAILED_PREFIX = 'Preflight failed before any ed
  * toolchain). Null for anything that is not a preflight refusal. The phrases
  * are the evaluator's own details (`sponsored-skill-checks.ts`).
  */
-export function sponsoredPreflightRefusalKind(
-  text: string | null | undefined,
-): 'os' | 'fit' | 'command' | null {
-  if (!text) return null
-  const lower = text.toLowerCase()
-  const at = lower.indexOf(SPONSORED_PREFLIGHT_FAILED_PREFIX.toLowerCase())
-  if (at < 0) return null
-  const body = lower.slice(at)
-  if (/this skill supports [^;]*; this run is on/.test(body)) return 'os'
-  if (
-    /no file matches |no (?:changed )?file matching .*? contains |no (?:changed )?file matches |, which must not appear|package\.json is missing|package\.json does not declare|pins [^\s]+ below >=|declares [a-z0-9_]+=/.test(
-      body,
-    )
-  )
-    return 'fit'
-  if (/could not run |exited -?(?:\d+|n)\b|has no [a-z]+ script/.test(body))
-    return 'command'
-  // A preflight refusal whose detail was cut: the project did not pass a
-  // check before any edit, which is a fit question first.
-  return 'fit'
-}
 
 /** What the agent reads when a step's checks failed. */
-export function sponsoredStepFixPrompt(
+function sponsoredStepFixPrompt(
   step: SponsoredSkillStep,
   number: number,
   total: number,

@@ -16,7 +16,7 @@ const followupSchema = z.object({
   label: z.string().optional().describe('Short card label.'),
 })
 
-export type SuggestFollowup = z.infer<typeof followupSchema>
+type SuggestFollowup = z.infer<typeof followupSchema>
 
 const inputSchema = z.object({
   followups: z.preprocess(

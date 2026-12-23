@@ -68,7 +68,7 @@ export function formatFreebuffPrivacySignalList(
 
 /** "BR" → "Brazil". Falls back to the raw code when the runtime can't
  *  resolve it (malformed code, missing ICU data). */
-export function formatFreebuffCountryName(countryCode: string): string {
+function formatFreebuffCountryName(countryCode: string): string {
   try {
     return (
       new Intl.DisplayNames(['en'], { type: 'region' }).of(countryCode) ??
