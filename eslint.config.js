@@ -135,8 +135,6 @@ export default tseslint.config(
           args: 'none', // Don't check function arguments (common in callbacks with required signatures)
         },
       ],
-      'react-hooks/exhaustive-deps': 'off', // Disabled: plugin not configured for all packages
-      '@next/next/no-img-element': 'off', // Disabled: plugin not configured for all packages
     },
   },
 

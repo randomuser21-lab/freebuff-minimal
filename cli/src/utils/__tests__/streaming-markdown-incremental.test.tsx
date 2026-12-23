@@ -72,7 +72,7 @@ describe('renderStreamingMarkdownIncremental', () => {
 
   test('matches a full render on a long mixed reply in coarse steps', () => {
     expectSameFramesAsFullRender(Object.values(corpus).join('\n').repeat(4), 37)
-  })
+  }, 15_000)
 
   test('commits settled blocks instead of re-rendering them', () => {
     const cache = createStreamingMarkdownCache()

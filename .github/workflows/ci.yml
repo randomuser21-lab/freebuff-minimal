@@ -42,6 +42,21 @@ jobs:
       - name: Install dependencies
         run: bun install --frozen-lockfile
 
+      - name: Typecheck
+        run: bunx tsc -b
+
+      - name: Lint
+        run: bunx eslint cli/src common/src packages sdk/src evals --quiet
+
+      - name: Unit tests
+        run: |
+          (cd common && bun run test)
+          (cd packages/agent-runtime && bun run test)
+          (cd packages/code-map && bun run test)
+          (cd packages/llm-providers && bun run test)
+          (cd sdk && bun run test)
+          (cd cli && bun run test)
+
       - name: Build SDK
         run: bun run build:sdk
 
