@@ -149,20 +149,6 @@ export function freebucksHeaderLine(
 }
 
 /**
- * "$25", "$4.20", "$0" — whole dollars until the figure is small enough that
- * the cents are the story. Mirrors the Web panel's formatter: a ceiling shown
- * as "$25.00" reads as an invoice, and one shown as "$0" while 40 cents remain
- * is the kind of rounding a user discovers by being refused with money
- * apparently still on the counter.
- */
-export function formatAllowanceUsd(usd: number): string {
-  const safe = Math.max(0, usd)
-  if (safe >= 10) return `$${Math.round(safe)}`
-  if (safe >= 1) return `$${safe.toFixed(1).replace(/\.0$/, '')}`
-  return `$${safe.toFixed(2)}`
-}
-
-/**
  * A price that must say SOMETHING, such as the off-peak price a row returns
  * to: its multiplier, or "Free" / "1x" where a row's own label stays blank
  * (`freebuffModelMultiplierLabel`, never "0x").

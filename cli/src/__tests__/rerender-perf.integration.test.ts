@@ -74,7 +74,7 @@ function tmux(args: string[]): Promise<string> {
 
 /**
  * Send input to the CLI using bracketed paste mode.
- * Standard send-keys doesn't work with OpenTUI - see tmux.knowledge.md
+ * Standard send-keys doesn't work with OpenTUI - see cli/src/__tests__/README.md#tmux-testing
  */
 async function sendCliInput(sessionName: string, text: string): Promise<void> {
   await tmux([
