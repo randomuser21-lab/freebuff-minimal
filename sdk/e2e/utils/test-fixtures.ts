@@ -94,45 +94,6 @@ export function UserProfile({ userId }: Props) {
 `.trim(),
 }
 
-export const SAMPLE_DIFFS = {
-  simpleChange: `
-diff --git a/src/utils.ts b/src/utils.ts
-index 1234567..abcdefg 100644
---- a/src/utils.ts
-+++ b/src/utils.ts
-@@ -1,5 +1,6 @@
- export function greet(name: string): string {
--  return \`Hello, \${name}!\`;
-+  const greeting = \`Hello, \${name}!\`;
-+  console.log(greeting);
-+  return greeting;
- }
-`.trim(),
-
-  multiFileChange: `
-diff --git a/src/api.ts b/src/api.ts
-index 1234567..abcdefg 100644
---- a/src/api.ts
-+++ b/src/api.ts
-@@ -10,6 +10,7 @@ export async function fetchData(url: string) {
-   const response = await fetch(url);
-+  if (!response.ok) throw new Error('Request failed');
-   return response.json();
- }
-
-diff --git a/src/types.ts b/src/types.ts
-index 1234567..abcdefg 100644
---- a/src/types.ts
-+++ b/src/types.ts
-@@ -1,3 +1,8 @@
- export interface User {
-   id: string;
-   name: string;
-+  email: string;
-+  role: 'admin' | 'user';
- }
-`.trim(),
-}
 
 export const SAMPLE_PROJECT_FILES: Record<string, string> = {
   'src/index.ts': `
@@ -182,15 +143,6 @@ export const MOCK_DATABASE: Record<
   ],
 }
 
-export const TEST_PROMPTS = {
-  simple: 'Say hello',
-  codeReview: 'Review this code and identify any bugs or improvements',
-  generateReadme: 'Generate a README.md for this project',
-  generateTests: 'Generate unit tests for the Calculator class',
-  explainCode: 'Explain what this code does in simple terms',
-  refactor: 'Refactor this code to be more readable and maintainable',
-  commitMessage: 'Generate a commit message for these changes',
-}
 
 export const DEFAULT_AGENT = 'base2'
 export const DEFAULT_TIMEOUT = 120_000 // 2 minutes
