@@ -268,29 +268,43 @@ export async function processStream(
       ? Promise.resolve(result as PromiseLike<void>).then(() => undefined)
       : undefined
   }
-  const forwardTextEvents = async () => {
+  const forwardTextEvents = (): void | Promise<void> => {
+    let chain: Promise<void> | undefined
     while (pendingTextEvents.length > 0 && !thinkTagStream.holding) {
-      const pending = emitChunk(pendingTextEvents.shift()!)
-      if (pending) await pending
-    }
-  }
-  const emitThinkSegments = async (segments: ThinkStreamSegment[]) => {
-    for (const segment of segments) {
-      if (segment.type === 'text') {
-        const pending = emitChunk(segment.text)
-        if (pending) await pending
+      const chunk = pendingTextEvents.shift()!
+      if (chain) {
+        chain = chain.then(() => emitChunk(chunk))
       } else {
-        const pending = emitChunk({
-          type: 'reasoning_delta',
-          text: segment.text,
-          ancestorRunIds,
-          runId,
-          agentId: agentState.agentId,
-        })
-        if (pending) await pending
+        const pending = emitChunk(chunk)
+        if (pending) chain = pending
       }
     }
-    await forwardTextEvents()
+    return chain
+  }
+  const emitThinkSegments = (
+    segments: ThinkStreamSegment[],
+  ): void | Promise<void> => {
+    let chain: Promise<void> | undefined
+    for (const segment of segments) {
+      const chunk =
+        segment.type === 'text'
+          ? segment.text
+          : {
+              type: 'reasoning_delta' as const,
+              text: segment.text,
+              ancestorRunIds,
+              runId,
+              agentId: agentState.agentId,
+            }
+      if (chain) {
+        chain = chain.then(() => emitChunk(chunk))
+      } else {
+        const pending = emitChunk(chunk)
+        if (pending) chain = pending
+      }
+    }
+    if (chain) return chain.then(() => forwardTextEvents())
+    return forwardTextEvents()
   }
 
   // === MUTABLE STATE ===
@@ -677,7 +691,10 @@ export async function processStream(
           // A lane that populates the native reasoning field is by definition
           // not putting the thought in `content`, so this step is not leaking
           // and anything held on speculation is the answer.
-          await emitThinkSegments(thinkTagStream.disarmImplicitOpen())
+          const disarmPending = emitThinkSegments(
+            thinkTagStream.disarmImplicitOpen(),
+          )
+          if (disarmPending) await disarmPending
           const pending = emitChunk({
             type: 'reasoning_delta',
             text: chunk.text,
@@ -692,7 +709,8 @@ export async function processStream(
         // isThinkOnlyResponse reads it to keep a thinking-only step from ending
         // the turn, and historyLeaksThinkTags reads it to arm the next step.
         // Stripping it here would erase both signals.
-        await emitThinkSegments(thinkTagStream.push(chunk.text))
+        const pending = emitThinkSegments(thinkTagStream.push(chunk.text))
+        if (pending) await pending
         fullResponseChunks.push(chunk.text)
         if (chunk.text) toolInputs.text()
       } else if (chunk.type === 'tool-input') {
@@ -798,7 +816,7 @@ export async function processStream(
     // recovery, so it is checked here. A step that called a tool is not
     // replying yet, so its open block stays a thought.
     const finishReason = streamFinishReason?.()
-    await emitThinkSegments(
+    const flushPending = emitThinkSegments(
       thinkTagStream.flush({
         stepCompleted:
           !signal.aborted &&
@@ -809,6 +827,7 @@ export async function processStream(
           finishReason !== 'length',
       }),
     )
+    if (flushPending) await flushPending
 
     // Retry-outcome signal: this step streamed to completion (no new
     // recovery, no user abort) while the history tail still carries a
@@ -849,7 +868,8 @@ export async function processStream(
     // Release anything the think-tag split is still holding — a partial tag
     // that never completed, or a head held for an orphan `</think>` that never
     // came. Runs on the abort paths too, so speculation can never lose text.
-    await emitThinkSegments(thinkTagStream.flush())
+    const finalPending = emitThinkSegments(thinkTagStream.flush())
+    if (finalPending) await finalPending
 
     // Trigger cleanup of the processStreamWithTools generator so it flushes any
     // remaining buffered text to assistantMessages before we build the history.
