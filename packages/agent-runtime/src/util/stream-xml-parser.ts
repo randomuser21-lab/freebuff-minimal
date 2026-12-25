@@ -61,6 +61,12 @@ export function parseStreamChunk(
     return { filteredText: '', toolCalls: [] }
   }
 
+  // Fast path for plain text: neither tag can start without '<', so there is
+  // nothing to buffer or scan. This is the common case for streamed prose.
+  if (!state.insideToolCall && state.buffer === '' && !chunk.includes('<')) {
+    return { filteredText: chunk, toolCalls: [] }
+  }
+
   // Combine buffer with new chunk
   let text = state.buffer + chunk
   state.buffer = ''
