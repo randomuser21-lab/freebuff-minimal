@@ -21,10 +21,11 @@ import {
   useSponsoredProposal,
 } from './hooks/use-sponsored-proposal'
 import { askAgenticOffer } from './utils/sponsored-offer'
-import { SponsoredProposalBlock } from './components/blocks/sponsored-proposal-block'
 import { setPendingSponsoredBrief } from './utils/sponsored-brief'
 import { useSponsoredRunStore } from './state/sponsored-run-store'
 import {
+  Suspense,
+  lazy,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -34,7 +35,6 @@ import {
 } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 
-import { routeUserPrompt, addBashMessageToHistory } from './commands/router'
 import {
   AD_CARD_HEIGHT,
   DockBlankRows,
@@ -57,12 +57,24 @@ import {
   getDockPanelLayout,
 } from '@codebuff/common/ads/inline-ad-layout'
 import { ChatInputBar } from './components/chat-input-bar'
+
+// Deferred until needed: the message/tool rendering graph and the sponsored
+// card are not part of the empty-chat first screen.
+const MessageWithAgents = lazy(() =>
+  import('./components/message-with-agents').then((m) => ({
+    default: m.MessageWithAgents,
+  })),
+)
+const SponsoredProposalBlock = lazy(() =>
+  import('./components/blocks/sponsored-proposal-block').then((m) => ({
+    default: m.SponsoredProposalBlock,
+  })),
+)
 import { AdReportPrompt, useAdReportPrompt } from './components/ad-report-prompt'
 import { adReports } from './ads/ad-reports'
 import { FreebuffActiveSessionSummary } from './components/freebuff-active-session-summary'
 import { LoadPreviousButton } from './components/load-previous-button'
 import { QueuePanel } from './components/queue-panel'
-import { MessageWithAgents } from './components/message-with-agents'
 import { PendingBashMessage } from './components/pending-bash-message'
 import { StatusBar } from './components/status-bar'
 import { SuggestedPrompts } from './components/suggested-prompts'
@@ -859,28 +871,30 @@ export const Chat = ({
         (msg) => !msg.isRunning && !msg.addedToHistory,
       )
 
-      // Add ghost mode messages to UI history
-      for (const msg of ghostModeMessages) {
-        addBashMessageToHistory({
-          command: msg.command,
-          stdout: msg.stdout,
-          stderr: msg.stderr ?? null,
-          exitCode: msg.exitCode,
-          cwd: msg.cwd || process.cwd(),
-          setMessages,
-        })
-      }
+      void import('./commands/router').then(({ addBashMessageToHistory }) => {
+        // Add ghost mode messages to UI history
+        for (const msg of ghostModeMessages) {
+          addBashMessageToHistory({
+            command: msg.command,
+            stdout: msg.stdout,
+            stderr: msg.stderr ?? null,
+            exitCode: msg.exitCode,
+            cwd: msg.cwd || process.cwd(),
+            setMessages,
+          })
+        }
 
-      // Mark ghost mode messages as added to history (so they don't show as ghost UI)
-      // but keep them in pendingBashMessages so they get sent to LLM with next user message
-      if (ghostModeMessages.length > 0) {
-        const ghostIds = new Set(ghostModeMessages.map((m) => m.id))
-        useChatStore.setState((state) => ({
-          pendingBashMessages: state.pendingBashMessages.map((m) =>
-            ghostIds.has(m.id) ? { ...m, addedToHistory: true } : m,
-          ),
-        }))
-      }
+        // Mark ghost mode messages as added to history (so they don't show as ghost UI)
+        // but keep them in pendingBashMessages so they get sent to LLM with next user message
+        if (ghostModeMessages.length > 0) {
+          const ghostIds = new Set(ghostModeMessages.map((m) => m.id))
+          useChatStore.setState((state) => ({
+            pendingBashMessages: state.pendingBashMessages.map((m) =>
+              ghostIds.has(m.id) ? { ...m, addedToHistory: true } : m,
+            ),
+          }))
+        }
+      })
     }
   }, [isStreaming, pendingBashMessages, setMessages])
 
@@ -917,6 +931,7 @@ export const Chat = ({
         : null
 
       try {
+        const { routeUserPrompt } = await import('./commands/router')
         const result = await routeUserPrompt({
           agentMode: mode,
           inputRef,
@@ -1883,15 +1898,17 @@ export const Chat = ({
         {hiddenMessageCount > 0 && (
           <LoadPreviousButton onLoadMore={handleLoadPreviousMessages} />
         )}
-        {visibleTopLevelMessages.map((message, idx) => (
-          <MessageWithAgents
-            key={message.id}
-            message={message}
-            depth={0}
-            isLastMessage={idx === visibleTopLevelMessages.length - 1}
-            availableWidth={messageAvailableWidth}
-          />
-        ))}
+        <Suspense fallback={null}>
+          {visibleTopLevelMessages.map((message, idx) => (
+            <MessageWithAgents
+              key={message.id}
+              message={message}
+              depth={0}
+              isLastMessage={idx === visibleTopLevelMessages.length - 1}
+              availableWidth={messageAvailableWidth}
+            />
+          ))}
+        </Suspense>
         {/* Pending bash messages as ghost messages (only show those not already in history) */}
         {pendingBashMessages
           .filter((msg) => !msg.addedToHistory)
@@ -1916,12 +1933,14 @@ export const Chat = ({
         {/* ONE SLOT, ONE AD: a sponsored proposal replaces the display ad for
             as long as it holds the dock (`dockProposal`). */}
         {dockProposal && (
-          <SponsoredProposalBlock
-            key={`sponsored-dock-${dockProposal.target}`}
-            block={dockProposal}
-            availableWidth={separatorWidth}
-            run={dockRun}
-          />
+          <Suspense fallback={null}>
+            <SponsoredProposalBlock
+              key={`sponsored-dock-${dockProposal.target}`}
+              block={dockProposal}
+              availableWidth={separatorWidth}
+              run={dockRun}
+            />
+          </Suspense>
         )}
 
         {/* Giving way to an end-of-answer card in view: the dock's rows stay,
