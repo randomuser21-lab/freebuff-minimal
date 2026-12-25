@@ -38,6 +38,8 @@ export type ParseResult = {
 /**
  * Creates initial parser state
  */
+const NO_TOOL_CALLS: ParsedToolCall[] = []
+
 export function createStreamParserState(): StreamParserState {
   return {
     buffer: '',
@@ -58,13 +60,13 @@ export function parseStreamChunk(
   state: StreamParserState,
 ): ParseResult {
   if (!chunk) {
-    return { filteredText: '', toolCalls: [] }
+    return { filteredText: '', toolCalls: NO_TOOL_CALLS }
   }
 
   // Fast path for plain text: neither tag can start without '<', so there is
   // nothing to buffer or scan. This is the common case for streamed prose.
   if (!state.insideToolCall && state.buffer === '' && !chunk.includes('<')) {
-    return { filteredText: chunk, toolCalls: [] }
+    return { filteredText: chunk, toolCalls: NO_TOOL_CALLS }
   }
 
   // Combine buffer with new chunk

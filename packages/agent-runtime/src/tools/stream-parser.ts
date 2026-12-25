@@ -241,6 +241,10 @@ export async function processStream(
     userId,
   } = params
   const fullResponseChunks: string[] = [fullResponse]
+  // Keep an accumulating string for tool calls mid-stream instead of joining
+  // the whole chunk array again for every tool call (which copied the entire
+  // response each time).
+  let fullResponseText = fullResponse
 
   // === LEAKED-REASONING SPLIT ===
   // Reasoning that a lane failed to put in its native field arrives here as
@@ -520,7 +524,7 @@ export async function processStream(
             currentAssistantMessages: isSpawnCall
               ? structuredClone(currentAssistantMessages)
               : undefined,
-            fullResponse: fullResponseChunks.join(''),
+            fullResponse: fullResponseText,
             previousToolCallFinished: previousPromise,
             readyToRun: readGate ?? undefined,
             toolCallId,
@@ -540,7 +544,7 @@ export async function processStream(
             input,
 
             fileProcessingState,
-            fullResponse: fullResponseChunks.join(''),
+            fullResponse: fullResponseText,
             previousToolCallFinished: previousPromise,
             toolCallId,
             toolCalls,
@@ -712,6 +716,7 @@ export async function processStream(
         const pending = emitThinkSegments(thinkTagStream.push(chunk.text))
         if (pending) await pending
         fullResponseChunks.push(chunk.text)
+        fullResponseText += chunk.text
         if (chunk.text) toolInputs.text()
       } else if (chunk.type === 'tool-input') {
         await toolInputs.delta(chunk)
@@ -926,7 +931,7 @@ export async function processStream(
   }
 
   return {
-    fullResponse: fullResponseChunks.join(''),
+    fullResponse: fullResponseText,
     fullResponseChunks,
     hadToolCallError,
     messageId,

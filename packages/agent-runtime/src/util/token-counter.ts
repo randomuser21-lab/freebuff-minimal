@@ -31,10 +31,12 @@ function estimatedTextLength(text: string): number {
 // System prompts, tool schemas and message history are recounted on every
 // step. Keep the estimate for long strings in a small bounded cache so the
 // byte-length scan is not repeated over the same text.
-const COUNT_CACHE_MAX_ENTRIES = 256
+const COUNT_CACHE_MAX_ENTRIES = 64
 const COUNT_CACHE_MIN_LENGTH = 32
-const COUNT_CACHE_MAX_LENGTH = 100_000
+const COUNT_CACHE_MAX_LENGTH = 20_000
+const COUNT_CACHE_MAX_CHARS = 256_000
 const tokenCountCache = new Map<string, number>()
+let tokenCountCacheChars = 0
 
 export function countTokens(text: string): number {
   const cacheable =
@@ -46,8 +48,15 @@ export function countTokens(text: string): number {
   }
   const count = Math.ceil(estimatedTextLength(text) / CHARS_PER_TOKEN)
   if (cacheable) {
-    if (tokenCountCache.size >= COUNT_CACHE_MAX_ENTRIES) tokenCountCache.clear()
+    if (
+      tokenCountCache.size >= COUNT_CACHE_MAX_ENTRIES ||
+      tokenCountCacheChars + text.length > COUNT_CACHE_MAX_CHARS
+    ) {
+      tokenCountCache.clear()
+      tokenCountCacheChars = 0
+    }
     tokenCountCache.set(text, count)
+    tokenCountCacheChars += text.length
   }
   return count
 }
