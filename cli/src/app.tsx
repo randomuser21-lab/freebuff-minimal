@@ -1,12 +1,25 @@
 import { isRetryableStatusCode, getErrorStatusCode } from '@codebuff/sdk'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 
 import { Chat } from './chat'
-import { ChatHistoryScreen } from './components/chat-history-screen'
 import { ChatRuntimeProvider } from './contexts/chat-runtime-context'
-import { LoginModal } from './components/login-modal'
-import { ProjectPickerScreen } from './components/project-picker-screen'
+
+// Only evaluated when their screen is actually shown; keeps their screen graph
+// out of the CLI's resident memory on the common authenticated chat path.
+const ChatHistoryScreen = lazy(() =>
+  import('./components/chat-history-screen').then((m) => ({
+    default: m.ChatHistoryScreen,
+  })),
+)
+const LoginModal = lazy(() =>
+  import('./components/login-modal').then((m) => ({ default: m.LoginModal })),
+)
+const ProjectPickerScreen = lazy(() =>
+  import('./components/project-picker-screen').then((m) => ({
+    default: m.ProjectPickerScreen,
+  })),
+)
 import { useAuthQuery } from './hooks/use-auth-query'
 import { useAuthState } from './hooks/use-auth-state'
 import { useFreebuffModelCatalog } from './hooks/use-freebuff-model-catalog'
@@ -202,10 +215,12 @@ export const App = ({
   // picker mid-flash and look like being kicked out of the app.
   if (showProjectPicker) {
     return (
-      <ProjectPickerScreen
-        onSelectProject={onProjectChange}
-        initialPath={projectRoot}
-      />
+      <Suspense fallback={null}>
+        <ProjectPickerScreen
+          onSelectProject={onProjectChange}
+          initialPath={projectRoot}
+        />
+      </Suspense>
     )
   }
 
@@ -217,10 +232,12 @@ export const App = ({
     authStatus === 'ok'
   ) {
     return (
-      <LoginModal
-        onLoginSuccess={handleLoginSuccess}
-        hasInvalidCredentials={hasInvalidCredentials}
-      />
+      <Suspense fallback={null}>
+        <LoginModal
+          onLoginSuccess={handleLoginSuccess}
+          hasInvalidCredentials={hasInvalidCredentials}
+        />
+      </Suspense>
     )
   }
 
@@ -319,11 +336,13 @@ const AuthedSurfaceRoutes = ({
   // inside the runtime so browsing never tears down a running session.
   if (showChatHistory) {
     return (
-      <ChatHistoryScreen
-        onSelectChat={onSelectChat}
-        onCancel={onCancelChatHistory}
-        onNewChat={onNewChat}
-      />
+      <Suspense fallback={null}>
+        <ChatHistoryScreen
+          onSelectChat={onSelectChat}
+          onCancel={onCancelChatHistory}
+          onNewChat={onNewChat}
+        />
+      </Suspense>
     )
   }
 
