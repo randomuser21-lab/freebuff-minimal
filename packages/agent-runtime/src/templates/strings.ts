@@ -33,12 +33,14 @@ import type {
   ProjectFileContext,
 } from '@codebuff/common/util/file'
 
+const currentDateFormatter = new Intl.DateTimeFormat('en-US', {
+  year: 'numeric',
+  month: 'long',
+  day: 'numeric',
+})
+
 export function formatCurrentDate(date: Date): string {
-  return new Intl.DateTimeFormat('en-US', {
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-  }).format(date)
+  return currentDateFormatter.format(date)
 }
 
 async function formatPrompt(

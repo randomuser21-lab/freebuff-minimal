@@ -121,13 +121,17 @@ export function stripThinkScaffolding(text: string): string {
  *  and `"…done</thi"` are both a tag arriving one delta at a time. */
 function partialTagSuffixLength(text: string): number {
   const max = Math.min(text.length, CLOSE_TAG.length - 1)
-  for (let len = max; len > 0; len--) {
-    const suffix = text.slice(text.length - len)
-    if (OPEN_TAG.startsWith(suffix) || CLOSE_TAG.startsWith(suffix)) {
-      return len
-    }
-  }
-  return 0
+  if (max <= 0) return 0
+  // Both tags start with '<' and contain no other '<', so only the last '<'
+  // near the end of the chunk can begin a partial tag. One suffix check
+  // replaces the loop over every possible overlap length on every delta.
+  const start = text.length - max
+  const lt = text.lastIndexOf('<')
+  if (lt < start) return 0
+  const suffix = text.slice(lt)
+  return OPEN_TAG.startsWith(suffix) || CLOSE_TAG.startsWith(suffix)
+    ? text.length - lt
+    : 0
 }
 
 /**
