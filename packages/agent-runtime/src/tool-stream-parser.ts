@@ -95,10 +95,17 @@ export async function* processStreamWithTools(params: {
   // only once its think split has released those chunks (tools/stream-parser.ts).
   async function flush() {
     if (buffer) {
-      await onResponseChunk({
+      const result = onResponseChunk({
         type: 'text',
         text: buffer,
       })
+      if (
+        result !== null &&
+        typeof result === 'object' &&
+        typeof (result as { then?: unknown }).then === 'function'
+      ) {
+        await (result as PromiseLike<void>)
+      }
     }
     buffer = ''
   }
