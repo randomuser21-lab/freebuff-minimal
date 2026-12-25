@@ -49,6 +49,11 @@ jobs:
         run: bunx eslint cli/src common/src packages sdk/src evals --quiet
 
       - name: Unit tests
+        # Tests expect the test environment (IS_TEST gates device-key
+        # registration, ad reporting and logger files); the job-level `prod`
+        # is only needed for the binary build and smoke test below.
+        env:
+          NEXT_PUBLIC_CB_ENVIRONMENT: test
         run: |
           (cd common && bun run test)
           (cd packages/agent-runtime && bun run test)
