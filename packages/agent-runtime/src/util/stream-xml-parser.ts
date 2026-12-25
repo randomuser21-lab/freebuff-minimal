@@ -155,14 +155,15 @@ function parseToolCallContent(content: string): ParsedToolCall | null {
  */
 function findPartialTagMatch(text: string, tag: string): number {
   const maxOverlap = Math.min(text.length, tag.length - 1)
+  if (maxOverlap <= 0) return 0
 
-  for (let len = maxOverlap; len > 0; len--) {
-    const suffix = text.slice(-len)
-    const prefix = tag.slice(0, len)
-    if (suffix === prefix) {
-      return len
-    }
-  }
-
-  return 0
+  // A partial match must start with the tag's leading '<'. Both tags this
+  // parser handles contain no other '<', so only the last '<' near the end of
+  // the chunk can begin a suffix that matches the tag prefix. Checking it in
+  // one step avoids re-slicing every possible suffix on every stream chunk.
+  const start = text.length - maxOverlap
+  const lt = text.lastIndexOf('<')
+  if (lt < start) return 0
+  const overlap = text.length - lt
+  return tag.startsWith(text.slice(lt)) ? overlap : 0
 }
