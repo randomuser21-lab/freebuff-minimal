@@ -126,8 +126,7 @@ an objective selects relevant passages; omitting it reads the page in order.
 Search uses the index by default; Extract may refresh a page under its default
 policy. Set `live: true` when freshness matters:
 Parallel may reuse a page fetched within ten minutes; older cached pages cannot
-stand in for a failed refresh. Search and fetch share a per-user limit, and a
-direct BYOK run keeps the local public-URL reader.
+stand in for a failed refresh. Search and fetch share a per-user limit.
 
 ### Skill resource paths
 

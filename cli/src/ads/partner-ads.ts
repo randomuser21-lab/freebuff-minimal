@@ -2,7 +2,7 @@
  * PARTNER PLACEMENTS in the CLI: one advertiser's own chrome in a terminal.
  *
  * Two slots, both `cli_chat`: a row above the input while the draft is about
- * pull requests, and a row under `/review` in the slash menu. Desktop draws
+ * pull requests, and a row in the slash menu. Desktop draws
  * the same deal as a pill with the advertiser's logo in it; a terminal has no
  * images, so the row is their colour, their headline and the disclosure.
  *

@@ -592,7 +592,7 @@ function createSkillCommand(skillName: string): CommandDefinition {
         lastEditDueToNav: false,
       })
 
-      // Bare invocation: like /interview, drop into an input mode so the
+      // Bare invocation: drop into an input mode so the
       // user can add instructions before the skill is sent. Enter with an
       // empty composer still runs the skill as-is (the router's skill-mode
       // branch), so a no-args run costs one extra keystroke, not a feature.

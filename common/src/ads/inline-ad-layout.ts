@@ -527,7 +527,7 @@ export function getDockPanelLayout(
  * Partner line
  *
  * The CLI's rendering of a PARTNER placement: one row of the advertiser's
- * colour, above the input or under `/review`. Desktop draws the same deal as
+ * colour, above the input or in the slash menu. Desktop draws the same deal as
  * a pill with their logo in it; a terminal has no images, so the row carries
  * the title, the destination and the disclosure and nothing else.
  * ------------------------------------------------------------------------- */

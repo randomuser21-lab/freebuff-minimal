@@ -178,8 +178,8 @@ export function isSponsorBreakFormat(format: PlacementFormat): boolean {
  *
  * Every other format draws OUR card with THEIR copy in it. A partner slot
  * draws as a piece of the product -- a row in Desktop's skill picker, a pill
- * above its composer, a single coloured line above the CLI's input or under
- * its `/review` command -- in the advertiser's own colour, next to the
+ * above its composer, a single coloured line above the CLI's input or in
+ * its slash menu -- in the advertiser's own colour, next to the
  * feature it is about. That only reads as honest when exactly one advertiser
  * can ever
  * appear there, so the format carries an exclusivity fence the other four do
@@ -737,7 +737,7 @@ const PLACEMENT_FORMAT_LABELS: Record<string, string> = {
   'Desktop-Partner-Skill-Picker': 'Desktop — Skill picker',
   'Desktop-Partner-Composer-PR': 'Desktop — Composer (PR intent)',
   'CLI-Partner-Composer-PR': 'CLI — Composer (PR intent)',
-  'CLI-Partner-Slash-Review': 'CLI — Slash menu (/review)',
+  'CLI-Partner-Slash-Review': 'CLI — Slash menu',
   'Desktop-Partner-Composer-Launch': 'Desktop — Composer (launch intent)',
   'CLI-Partner-Composer-Launch': 'CLI — Composer (launch intent)',
   'Desktop-Billboard-Sidebar': 'Desktop — Sidebar billboard',

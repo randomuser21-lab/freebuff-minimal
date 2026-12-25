@@ -42,7 +42,7 @@ Then describe what you want. Freebuff finds the relevant files, makes changes, a
 | **Surfaces** | Desktop (Linux), terminal CLI, browser workspace, iOS & Android | IDE or terminal only | IDE extension or terminal only | Browser only |
 | **Full-stack hosting & deploy** | Built-in preview, production deploy, domains, auth, and database ([publish docs](https://freebuff.com/docs/publish)) | External hosting required | External hosting required | Built-in hosting behind paid tiers |
 | **Parallel agents & isolation** | Native git worktrees, cloud VMs, and cloud browsers | Varies by tool | Manual setup | Cloud workspace |
-| **Existing tools & accounts** | Run locally installed Claude Code & Codex tabs, connect ChatGPT subscription, or use MCP servers | Provider-locked | Multi-provider via your API keys | Platform-locked |
+| **Existing tools & accounts** | Run locally installed Claude Code & Codex tabs, or use MCP servers | Provider-locked | Multi-provider via your API keys | Platform-locked |
 
 ## Models
 
@@ -59,7 +59,7 @@ Freebuff includes a curated catalog of leading coding models for free unlimited 
 
 **Gemini 3.1 Flash Lite** powers specialist tasks such as file finding and research behind the scenes rather than appearing in the main picker. Models may serve from a quantized (`Q8_0`) build.
 
-Freebuff Desktop can also run locally installed Claude Code and Codex agents in tabs using your existing provider account, or connect your ChatGPT subscription or own API keys; those connected models are separate from Freebuff's included free catalog.
+Freebuff Desktop can also run locally installed Claude Code and Codex agents in tabs using your existing provider account; those connected models are separate from Freebuff's included free catalog.
 
 ## How Freebuff works
 
