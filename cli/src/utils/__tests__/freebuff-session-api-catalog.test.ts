@@ -26,7 +26,7 @@ const headersOf = (call: unknown[]) =>
 
 // Only session calls belong to these tests; in a prod environment the device
 // signer may additionally register its key through fetch.
-const sessionHeaders = () =>
+const sessionHeaders = (): Headers[] =>
   (fetchSpy?.mock.calls ?? [])
     .filter((call: unknown[]) =>
       String(call[0]).includes('/api/v1/freebuff/session'),
@@ -90,7 +90,7 @@ test('a stale handle refetches the catalog once and retries with the new handle'
   })
   expect(response.status).toBe('none')
   expect(refreshes).toBe(1)
-  expect(sessionHeaders().map((h) => h.get('x-freebuff-model'))).toEqual([
+  expect(sessionHeaders().map((h: Headers) => h.get('x-freebuff-model'))).toEqual([
     'fbm1.m-flash-h1',
     'fbm1.m-flash-h2',
   ])
