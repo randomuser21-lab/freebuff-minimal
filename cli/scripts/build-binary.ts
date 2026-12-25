@@ -165,6 +165,10 @@ async function main() {
     'src/entry.ts',
     '--compile',
     '--production', // Required so compiled binaries use the production JSX runtime (avoids jsxDEV crashes).
+    // Spend build time once: minified code is smaller and compiles to bytecode
+    // ahead of time, so the shipped binary starts faster and runs less work at
+    // startup.
+    '--minify',
     '--no-compile-autoload-bunfig', // User project bunfig.toml must not affect the standalone CLI.
     // Bun's standalone executables load `.env` / `.env.local` from the
     // working directory by default. The SDK resolves its API base URL from
