@@ -359,7 +359,7 @@ describe('copy and configuration', () => {
       'CLI — Composer (PR intent)',
     )
     expect(placementSlotLabel('CLI-Partner-Slash-Review')).toBe(
-      'CLI — Slash menu (/review)',
+      'CLI — Slash menu',
     )
   })
 

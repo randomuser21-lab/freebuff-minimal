@@ -48,7 +48,7 @@ Freebuff 在常规模型选择器中提供免费无限量使用的领先编程�
 
 **Gemini 3.1 Flash Lite** 在后台用于查找文件和研究等专业任务，不会出现在主模型选择器中。模型可能由量化（`Q8_0`）版本提供服务。
 
-Freebuff Desktop 还可以在标签页中通过你现有的提供商账户运行本地安装的 Claude Code 和 Codex 智能体，或连接你的 ChatGPT 订阅或自有 API 密钥；这些连接的模型与 Freebuff 内置的免费目录分开。
+Freebuff Desktop 还可以在标签页中通过你现有的提供商账户运行本地安装的 Claude Code 和 Codex 智能体；这些连接的模型与 Freebuff 内置的免费目录分开。
 
 ## Freebuff 的工作原理
 
