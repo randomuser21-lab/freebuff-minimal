@@ -237,6 +237,13 @@ export class ThinkTagStream {
     const segments: ThinkStreamSegment[] = []
     const buffer = this.partial + chunk
     this.partial = ''
+    // Both tags start with '<': a chunk without one needs no scanning and no
+    // partial-tag holdback. This is the common case for ordinary prose deltas.
+    if (!buffer.includes('<')) {
+      if (this.inThinkBlock) this.addThinkContent(segments, buffer)
+      else this.addText(segments, buffer)
+      return segments
+    }
     // A cursor into the chunk, and each tag's next position from it, found
     // again only once the cursor passes it. Re-searching the rest of the chunk
     // for both tags at every tag made a chunk of nothing but `</think>`

@@ -257,23 +257,37 @@ export async function processStream(
   // with no reasoning on an armed thread held its whole reply until the step's
   // end, after the event). They wait here until the split has let go.
   const pendingTextEvents: PrintModeText[] = []
+  // Callbacks are typed `=> void`, but some callers pass async functions that
+  // must still be awaited for ordering. Awaiting a synchronous return would
+  // yield a microtask per streamed chunk, so only await thenables.
+  const emitChunk = (chunk: any): void | Promise<void> => {
+    const result = onResponseChunk(chunk) as unknown
+    return result !== null &&
+      typeof result === 'object' &&
+      typeof (result as { then?: unknown }).then === 'function'
+      ? Promise.resolve(result as PromiseLike<void>).then(() => undefined)
+      : undefined
+  }
   const forwardTextEvents = async () => {
     while (pendingTextEvents.length > 0 && !thinkTagStream.holding) {
-      await onResponseChunk(pendingTextEvents.shift()!)
+      const pending = emitChunk(pendingTextEvents.shift()!)
+      if (pending) await pending
     }
   }
   const emitThinkSegments = async (segments: ThinkStreamSegment[]) => {
     for (const segment of segments) {
       if (segment.type === 'text') {
-        await onResponseChunk(segment.text)
+        const pending = emitChunk(segment.text)
+        if (pending) await pending
       } else {
-        await onResponseChunk({
+        const pending = emitChunk({
           type: 'reasoning_delta',
           text: segment.text,
           ancestorRunIds,
           runId,
           agentId: agentState.agentId,
         })
+        if (pending) await pending
       }
     }
     await forwardTextEvents()
@@ -664,13 +678,14 @@ export async function processStream(
           // not putting the thought in `content`, so this step is not leaking
           // and anything held on speculation is the answer.
           await emitThinkSegments(thinkTagStream.disarmImplicitOpen())
-          await onResponseChunk({
+          const pending = emitChunk({
             type: 'reasoning_delta',
             text: chunk.text,
             ancestorRunIds,
             runId,
             agentId: agentState.agentId,
           })
+          if (pending) await pending
         }
       } else if (chunk.type === 'text') {
         // Deliberately the RAW text into fullResponse and the message history:
@@ -683,7 +698,8 @@ export async function processStream(
       } else if (chunk.type === 'tool-input') {
         await toolInputs.delta(chunk)
       } else if (chunk.type === 'error') {
-        await onResponseChunk(chunk)
+        const pending = emitChunk(chunk)
+        if (pending) await pending
         if (chunk.source) {
           const recovery = RECOVERY_BY_SOURCE[chunk.source]
           sawStreamRecovery = true
