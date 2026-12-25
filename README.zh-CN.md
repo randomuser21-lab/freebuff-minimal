@@ -4,24 +4,11 @@
 
 **全球用户规模最大的免费 AI 编程智能体，已有超过 100 万名开发者使用。** 由广告资助，免费无限量使用强大编程模型，无需订阅、信用卡或 API 密钥。
 
-[Freebuff](https://freebuff.com) 将专业化编程智能体、全栈应用部署与前沿水准模型（包括基准测试达到 Claude Opus 5 水平的 DeepSeek V4.1 Flash）带到你的桌面、浏览器、终端和手机端，同时内置免费无限量个人 AI 助手 [Buffy](https://freebuff.com/buffy)。由 [Codebuff](https://codebuff.com) 团队打造，获 Y Combinator 支持。
-
-## 选择适合你的 Freebuff
-
-| 产品 | 功能 | 开始使用 |
-| --- | --- | --- |
-| **Freebuff Desktop** | 在 Linux 上本地并行运行多个编程智能体 | [下载 Freebuff Desktop](https://freebuff.com) |
-| **Freebuff Code 与 CLI** | 在桌面端、手机端或任意终端中配合编辑器编程（fork：`curl -fsSL https://raw.githubusercontent.com/randomuser21-lab/freebuff-minimal/main/install.sh \| sh`） | [了解 Freebuff Code](https://freebuff.com/code) |
-| **Freebuff 浏览器工作区** | 无需安装，在浏览器中编写代码、构建并部署应用、与 AI 对话 | [在浏览器中打开](https://freebuff.com/app) |
-| **Freebuff 网站与应用构建器** | 免费构建并托管全栈应用与网站，内置登录和数据库 | [构建网站](https://freebuff.com/website-builder) |
-| **Freebuff Chat** | 免费使用 AI 进行研究、规划，并生成可编辑文档、表格、看板与演示文稿 | [开始对话](https://freebuff.com/chat) |
-| **Buffy by Freebuff** | 免费无限量个人 AI 助手，跨 Gmail、Calendar、Slack、Notion 与 GitHub 自动处理任务、提醒与预订 | [了解 Buffy](https://freebuff.com/buffy) |
-
-Freebuff 的 iOS 和 Android 应用让你在手机上查看并继续对话，包括 Freebuff Desktop 打开时在你电脑上运行的对话：在 [App Store](https://apps.apple.com/us/app/freebuff/id6808416358) 或 [Google Play](https://play.google.com/store/apps/details?id=com.freebuff.app) 下载。
+[Freebuff](https://freebuff.com) 将专业化编程智能体与前沿水准模型（包括基准测试达到 Claude Opus 5 水平的 DeepSeek V4.1 Flash）带到你的终端。本仓库是一个极简 fork：仅提供 Linux 命令行工具，不含桌面端、网页端或遥测。由 [Codebuff](https://codebuff.com) 团队打造，获 Y Combinator 支持。
 
 ## 快速开始
 
-在任意项目中从终端运行 Freebuff：
+本 fork 提供单个 Linux 可执行文件（x64 或 arm64）。在任意项目中从终端运行 Freebuff：
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/randomuser21-lab/freebuff-minimal/main/install.sh | sh
@@ -41,14 +28,13 @@ Freebuff 在常规模型选择器中提供免费无限量使用的领先编程�
 | --- | --- | --- |
 | **DeepSeek V4.1 Flash Fast** | 免费无限量 | DeepSeek V4.1 Flash 全速版，100 万上下文；基准测试达到 Claude Opus 5 水平 |
 | **DeepSeek V4.1 Flash** | 免费无限量 | 同一 DeepSeek 模型，稳定速度运行，100 万上下文 |
-| **DeepSeek V4.1 Flash Efficient** | 免费无限量 | 同一 DeepSeek 模型的高效模式；Chat 模式下的默认模型 |
+| **DeepSeek V4.1 Flash Efficient** | 免费无限量 | 同一 DeepSeek 模型的高效模式 |
 | **Solar Pro 4** | 免费无限量 | Upstage 更大、更强的模型；50 万上下文，仅支持文本 |
 | **Solar Mini 4.5** | 免费无限量 | Upstage 的快速轻量模型；50 万上下文，仅支持文本 |
 | **Beam 1.0**、**Glyph Cluster** 和 **Nemotron 3.5 Lightning** | 免费无限量 | 免费实验性模型；25.6 万上下文 |
 
 **Gemini 3.1 Flash Lite** 在后台用于查找文件和研究等专业任务，不会出现在主模型选择器中。模型可能由量化（`Q8_0`）版本提供服务。
 
-Freebuff Desktop 还可以在标签页中通过你现有的提供商账户运行本地安装的 Claude Code 和 Codex 智能体；这些连接的模型与 Freebuff 内置的免费目录分开。
 
 ## Freebuff 的工作原理
 
@@ -56,9 +42,8 @@ Freebuff 使用 9 个专业化子智能体，而不是把所有任务都交给�
 
 - **代码库上下文** —— 文件查找智能体会在编辑前定位项目中的相关部分。
 - **实现与审查** —— 智能体拆分工作、修改文件、运行命令，并支持逐轮 diff 审查与撤销。
-- **研究与浏览器操作** —— 智能体查阅文档，并在真实浏览器中测试应用。
-- **本地并行工作** —— Desktop 将并发智能体隔离在各自的 git worktree 工作区中。
-- **内置托管** —— 浏览器工作区与网站构建器提供沙箱、实时预览、一键发布以及内置身份验证与数据库支持。
+- **研究与网页访问** —— 智能体查阅文档并读取网页内容。
+- **本地并行工作** —— 智能体可隔离在各自的 git worktree 工作区中。
 
 ## 免费无限量访问
 
@@ -82,12 +67,6 @@ Freebuff 是一个使用 Bun 构建的 TypeScript monorepo。欢迎为产品、�
 git clone https://github.com/randomuser21-lab/freebuff-minimal.git
 cd freebuff-minimal
 bun install
-bun up
-```
-
-单独启动 CLI：
-
-```bash
 bun dev
 ```
 
@@ -101,9 +80,6 @@ Freebuff 运行在本仓库中的开放多智能体框架之上。该框架负�
 
 - [官网](https://freebuff.com)
 - [文档](https://freebuff.com/docs)（[docs.freebuff.page](https://docs.freebuff.page/)）
-- [Freebuff Code](https://freebuff.com/code)
-- [Freebuff 网站构建器](https://freebuff.com/website-builder)
-- [Buffy 个人 AI 助手](https://freebuff.com/buffy)
 - [信任与安全](https://freebuff.com/trust)
 - [GitHub Fork](https://github.com/randomuser21-lab/freebuff-minimal)
 - [Discord](https://discord.gg/yXG3w7wxfs)
