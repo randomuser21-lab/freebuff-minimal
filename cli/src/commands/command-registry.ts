@@ -461,7 +461,7 @@ export const COMMAND_REGISTRY: CommandDefinition[] = [
       return { openChatHistory: true }
     },
   }),
-  defineCommand({
+  defineCommandWithArgs({
     // No `/q` alias: that one already quits the CLI, and a queue editor is not
     // worth the chance of a mis-fired exit.
     name: 'queue',
