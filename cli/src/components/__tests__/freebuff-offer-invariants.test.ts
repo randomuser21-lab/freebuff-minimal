@@ -1,8 +1,7 @@
-// The CLI can offer two kinds of freebuff row: the picker grid, and the referral banner's earned
-// GLM 5.2 action. Both end up as a POST the server gates, and as a free-mode root agent that has
-// to allow the model — so a row this surface can show must survive all of it. Desktop shipped the
-// mirror-image of this bug (an offered GLM row its own route answered 400 for), which is what
-// these lock down here.
+// Every freebuff row the CLI picker offers ends up as a POST the server gates, and as a
+// free-mode root agent that has to allow the model — so a row this surface can show must
+// survive all of it. Desktop shipped the mirror-image of this bug (an offered GLM row its
+// own route answered 400 for), which is what these lock down here.
 
 import { describe, expect, test } from 'bun:test'
 
@@ -75,7 +74,7 @@ describe('freebuff rows the CLI offers', () => {
     test(`are all usable or locked on the ${accessTier} tier`, () => {
       expect(
         freebuffOfferViolations({
-          surface: `cli picker + referral banner (${accessTier})`,
+          surface: `cli picker (${accessTier})`,
           accessTier,
           offered: freebuffCliOfferedModelIds(accessTier).filter(
             (model) =>
@@ -99,7 +98,7 @@ describe('freebuff rows the CLI offers', () => {
   test('are all usable on the limited tier for a subscriber', () => {
     expect(
       freebuffOfferViolations({
-        surface: 'cli picker + referral banner (limited, subscriber)',
+        surface: 'cli picker (limited, subscriber)',
         accessTier: 'limited',
         hasPaidSubscription: true,
         offered: freebuffCliOfferedModelIds('limited', true),

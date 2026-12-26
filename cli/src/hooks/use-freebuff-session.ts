@@ -2,7 +2,6 @@ import { nextFreebucksPriceChange } from '@codebuff/common/util/freebuff-price-c
 import {
   getLimitedModelOffers,
   getRateLimitsByModel,
-  getReferralInfo,
   getFreebucksInfo,
   getSubscriptionInfo,
 } from '@codebuff/common/types/freebuff-session'
@@ -43,11 +42,6 @@ import {
   newFreebuffCliInstanceId,
 } from '../utils/freebuff-session-identity'
 import { getSystemMessage } from '../utils/message-history'
-import {
-  clearReferralCache,
-  getCachedReferral,
-  rememberReferral,
-} from '../utils/freebuff-referral-cache'
 import {
   callFreebuffSession,
   classifyFreebuffSessionRequestFailure,
@@ -178,9 +172,6 @@ export function toLandingSession(
   const accessTier =
     current && 'accessTier' in current ? current.accessTier : undefined
   const rateLimitsByModel = getRateLimitsByModel(current)
-  const referral = accessTier
-    ? (getReferralInfo(current) ?? getCachedReferral(accessTier))
-    : undefined
   const countryCode =
     current && 'countryCode' in current ? current.countryCode : undefined
   const countryBlockReason =
@@ -209,7 +200,6 @@ export function toLandingSession(
     status: 'none',
     ...(accessTier ? { accessTier } : {}),
     ...(rateLimitsByModel ? { rateLimitsByModel } : {}),
-    ...(referral ? { referral } : {}),
     ...(subscription ? { subscription } : {}),
     ...(freebucks !== undefined ? { freebucks } : {}),
     ...(limitedModelOffers.length > 0 ? { limitedModelOffers } : {}),
@@ -671,7 +661,6 @@ export function useFreebuffSession({
     let nextMethod: 'GET' | 'POST' = 'GET'
 
     const apply = (next: FreebuffSessionResponse) => {
-      rememberReferral(next)
       // A new access tier or plan changes which rows the catalog lists.
       noteFreebuffCatalogViewer(next)
       const selectedModel = getSelectedFreebuffModel()
@@ -1312,10 +1301,6 @@ export function useFreebuffSession({
                   ...response,
                   status: 'none',
                   accessTier: response.accessTier ?? landingSession.accessTier,
-                  // A clean `none` response is authoritative for referral
-                  // state. Do not retain the cached landing value when the
-                  // server omits it (program disabled / identity removed).
-                  referral: response.referral,
                   freebucks: getFreebucksInfo(response),
                 })
               }
@@ -1376,7 +1361,6 @@ export function useFreebuffSession({
       clearTimer()
       const current = useFreebuffSessionStore.getState().session
       controller = null
-      clearReferralCache()
 
       // Release a confirmed session or cancel an unacknowledged POST. A probe
       // alone owns nothing and must never end another process's session.

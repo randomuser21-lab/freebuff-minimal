@@ -6,7 +6,6 @@ import {
 } from '../../hooks/use-freebuff-session'
 import { freebucksFixture } from '@codebuff/common/testing/freebuff'
 import { FREEBUCKS_SHARED_DEVICE_NOTE } from '@codebuff/common/util/freebuff-hours'
-import { FREEBUFF_EARN_PROMPT_SHORT } from '@codebuff/common/constants/freebuff-earn'
 import { afterEach, beforeAll, describe, expect, test, spyOn } from 'bun:test'
 import { createTestRenderer } from '@opentui/core/testing'
 import { createRoot, flushSync } from '@opentui/react'
@@ -318,69 +317,7 @@ test('the Freebucks picker waits after an expired reset and displays a confirmed
   expect(setup.captureCharFrame()).not.toContain('Updating balance')
 })
 
-describe('FreebuffModelSelector referral banner', () => {
-  // Rewards are hours now, never a model to unlock. A limited referral block
-  // from an older server may still carry a reward balance; it must not bring
-  // back the "<model> unlocked" card or its launch action.
-  test('draws no reward-model card for a limited balance', async () => {
-    useFreebuffSessionStore.getState().setSession({
-      status: 'none',
-      accessTier: 'limited',
-      referral: {
-        code: 'test-referral',
-        referrerName: null,
-        qualifiedCount: 1,
-        weeklySessionsRemaining: 1,
-        resetAt: new Date(FIXED_NOW_MS + 60_000).toISOString(),
-        githubLinked: true,
-      },
-    })
-    const frame = (await renderSelector(48)).captureCharFrame()
-    expect(frame).toContain('Copy invite link')
-    expect(frame).not.toContain('unlocked')
-    expect(frame).not.toContain('▶ ')
-  })
-})
-
 describe('FreebuffModelSelector tier layout', () => {
-  test('keeps the referral actions on one condensed row', async () => {
-    useFreebuffSessionStore.getState().setSession({
-      status: 'none',
-      accessTier: 'full',
-      referral: {
-        code: 'test-referral',
-        referrerName: null,
-        qualifiedCount: 0,
-        weeklySessionsRemaining: 0,
-        resetAt: new Date(FIXED_NOW_MS + 60_000).toISOString(),
-        githubLinked: true,
-      },
-    })
-    useFreebuffModelStore
-      .getState()
-      .setSelectedModel(FREEBUFF_MINIMAX_M3_MODEL_ID)
-
-    // 48 rows since 2026-09-23: Solar Mini 4 and Space Bunny Alpha made the
-    // full catalog one row taller than a 40-row frame holds with the referral
-    // actions beneath it.
-    // 52 rows: GPT-6.1 Sol (2026-09-29) made the catalog one row taller again.
-    // 53 rows once FREEBUFF_ENABLE_FAST_MODE_IN_UI lists DeepSeek V4.1 Flash Fast.
-    // Five more for the three section headers and the gaps between them, and
-    // four for GPT-6.1 Terra's card (2026-10-26).
-    const frame = (await renderSelector(FREEBUFF_ENABLE_FAST_MODE_IN_UI ? 62 : 61)).captureCharFrame()
-    const actionRow =
-      frame.split('\n').find((line) => line.includes('Copy invite link')) ?? ''
-
-    // The label is shared with Desktop and the browser
-    // (FREEBUFF_EARN_PROMPT_SHORT), so asserting the constant rather than the
-    // string keeps the three surfaces free to be re-worded together — which is
-    // the whole reason it is shared. What this test is really pinning is that
-    // it sits on the SAME row as the copy control.
-    expect(actionRow).toContain(FREEBUFF_EARN_PROMPT_SHORT)
-    expect(frame).not.toContain('Or earn')
-    expect(frame).not.toContain('for small tasks')
-  })
-
   test('focuses the saved pick, not the hero', async () => {
     useFreebuffSessionStore.getState().setSession({
       status: 'none',
