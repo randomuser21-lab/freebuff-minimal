@@ -36,7 +36,6 @@ import {
  *  screen's upgrade line, so the two cannot point at different pages. */
 const FREEBUCKS_PLANS_URL = 'https://freebuff.com/plans'
 
-import { FreebuffReferralBanner } from './freebuff-referral-banner'
 import {
   FREEBUFF_DEEPSEEK_V4_FLASH_MODEL_ID,
   getFreebuffDeploymentAvailabilityLabel,
@@ -56,8 +55,6 @@ import {
 import {
   getLimitedModelOffers,
   getRateLimitsByModel,
-  getGlmPromo,
-  getReferralInfo,
   getFreeWindowsInfo,
   getSubscriptionInfo,
 } from '@codebuff/common/types/freebuff-session'
@@ -90,7 +87,6 @@ import type {
   FreebuffAccessTier,
   FreebuffModelOption,
 } from '@codebuff/common/constants/freebuff-models'
-import type { FreebuffReferralFocusTarget } from './freebuff-referral-banner'
 import type { FreebuffCatalogBadge } from '@codebuff/common/types/freebuff-model-catalog'
 import type { FreebuffFreebucksInfo } from '@codebuff/common/types/freebuff-session'
 import type {
@@ -173,10 +169,10 @@ const badgeSuffix = (badge: FreebuffCatalogBadge): string =>
  * keeping a row with a warning from stretching into one very long line. On
  * terminals too narrow for the name column, line 1 compacts to "name · tagline".
  *
- * On short terminals the parent passes `maxHeight`: the model rows and the
- * referral controls live in one scrollbox capped at that many rows. A
- * scrollbar appears when the whole menu doesn't fit, and Tab/arrow navigation
- * keeps the focused control scrolled into view.
+ * On short terminals the parent passes `maxHeight`: the rows and controls
+ * live in one scrollbox capped at that many rows. A scrollbar appears when
+ * the whole menu doesn't fit, and Tab/arrow navigation keeps the focused
+ * control scrolled into view.
  */
 interface FreebuffModelSelectorProps {
   /** Selection only; admission and any spending consent happen on send. */
@@ -195,11 +191,10 @@ interface FreebuffModelSelectorProps {
    *  screen uses it to promote the wordmark to the full ASCII logo while the
    *  picker is collapsed (the freed rows make room). */
   onExpandedChange?: (expanded: boolean) => void
-  /** Rendered between the expand/collapse toggle and the referral banner. The
-   *  landing screen passes its session counter here so the quota sits with the
-   *  models it describes, leaving the referral pitch and its copy control
-   *  adjacent as one unit. Lives inside the scrollbox, so it scrolls with the
-   *  rest of the content rather than being pinned below it. */
+  /** Rendered below the expand/collapse toggle. The landing screen passes its
+   *  session counter here so the quota sits with the models it describes.
+   *  Lives inside the scrollbox, so it scrolls with the rest of the content
+   *  rather than being pinned below it. */
   belowToggle?: React.ReactNode
   /** Freezes the picker's clock at this instant (epoch ms) instead of reading
    *  real time. Tests pass it because row availability is time-of-day
@@ -427,7 +422,6 @@ export const FreebuffModelSelector: React.FC<FreebuffModelSelectorProps> = ({
         : (freebucks?.priceNotices?.[model.id] ?? model.tagline),
     [freebucks, directory],
   )
-  const referral = getReferralInfo(session)
   const meterFor = useCallback(
     (model: string) =>
       getFreebuffModelMeter({
@@ -437,10 +431,6 @@ export const FreebuffModelSelector: React.FC<FreebuffModelSelectorProps> = ({
       }),
     [freebucks, rateLimitsByModel],
   )
-  // Present only while a promo runs; absent renders the banner exactly as it
-  // rendered before promos existed.
-  const glmPromo = getGlmPromo(session)
-
   // Only applicable legacy quotas belong in section headings. Currency-priced
   // rows describe their price and balance instead of a pool they do not use.
   const premiumSectionQuotas = getFreebuffSectionQuotas(
@@ -900,16 +890,6 @@ export const FreebuffModelSelector: React.FC<FreebuffModelSelectorProps> = ({
     [catalog, directory, focusedId, freebucks],
   )
 
-  // The referral banner contributes its copy/dashboard actions to the selector's
-  // navigation order. Keeping them local avoids a global focus bridge now that
-  // the banner renders inside this selector.
-  const [extraTargets, setExtraTargets] = useState<
-    FreebuffReferralFocusTarget[]
-  >([])
-  const extraTargetIds = useMemo(
-    () => extraTargets.map((t) => t.id),
-    [extraTargets],
-  )
   const contentRef = useRef<BoxRenderable | null>(null)
   const [measuredContentHeight, setMeasuredContentHeight] = useState<
     number | null
@@ -971,16 +951,13 @@ export const FreebuffModelSelector: React.FC<FreebuffModelSelectorProps> = ({
     ],
     [recommendedModel, renderedSections, showStandaloneRecommended],
   )
-  // Keyboard-navigable ids: the model rows, then the toggle, then any focus
-  // targets the referral banner registered (so arrowing down past "see all
-  // models" reaches its buttons; nextFreebuffModelId wraps back to the top).
+  // Keyboard-navigable ids: the model rows, then the toggle.
   const navIds = useMemo(
     () => [
       ...renderedModelIds,
       ...(canCollapse ? [TOGGLE_ID] : []),
-      ...extraTargetIds,
     ],
-    [canCollapse, renderedModelIds, extraTargetIds],
+    [canCollapse, renderedModelIds],
   )
 
   // Keep focus valid as the list expands/collapses or the selection changes
@@ -1193,8 +1170,8 @@ export const FreebuffModelSelector: React.FC<FreebuffModelSelectorProps> = ({
   )
 
   // Initial model-only height estimate. The content wrapper below reports its
-  // actual laid-out height, including wrapped referral copy and responsive
-  // action rows; this estimate only avoids a zero-height first frame.
+  // actual laid-out height, including responsive action rows; this estimate
+  // only avoids a zero-height first frame.
   // Headers add 1 row; sections after the first add 1 row of marginTop; the
   // toggle adds its marginTop + 1.
   const SECTION_GAP = 1
@@ -1260,14 +1237,13 @@ export const FreebuffModelSelector: React.FC<FreebuffModelSelectorProps> = ({
     buttonInnerWidth,
   ])
 
-  // When a referral exists, start at the parent's full allowance until the
-  // wrapper reports its intrinsic height. The model estimate remains a lower
-  // bound after measurement: expansion and an asynchronously arriving access
-  // tier can grow the list before OpenTUI reports the wrapper's new height, and
-  // reusing the smaller collapsed measurement would clip the newly added rows.
+  // The model estimate remains a lower bound after measurement: expansion and
+  // an asynchronously arriving access tier can grow the list before OpenTUI
+  // reports the wrapper's new height, and reusing the smaller collapsed
+  // measurement would clip the newly added rows.
   const contentHeight = Math.max(
     estimatedModelHeight,
-    measuredContentHeight ?? (referral ? maxHeight : 0),
+    measuredContentHeight ?? 0,
   )
 
   const needsScroll = contentHeight > maxHeight
@@ -1287,18 +1263,11 @@ export const FreebuffModelSelector: React.FC<FreebuffModelSelectorProps> = ({
       return
     }
     sb.scrollChildIntoView(focusedId)
-    // The final referral action has explanatory/footer content after it. When
-    // it is focused, reveal the real bottom of the measured content as well as
-    // the button itself so the card does not look cut off.
-    if (focusedId === extraTargetIds.at(-1)) {
-      sb.scrollTop = Math.max(0, sb.scrollHeight - sb.viewport.height)
-    }
   }, [
     focusedId,
     contentHeight,
     measuredContentHeight,
     needsScroll,
-    extraTargetIds,
     reasoningModel,
   ])
 
@@ -1420,15 +1389,6 @@ export const FreebuffModelSelector: React.FC<FreebuffModelSelectorProps> = ({
             toggleExpanded()
             return
           }
-          // A referral-banner button (copy invite link / use GLM) is focused —
-          // fire its registered action instead of joining a queue.
-          const extraTarget = extraTargets.find((t) => t.id === focusedId)
-          if (extraTarget) {
-            key.preventDefault?.()
-            key.stopPropagation?.()
-            extraTarget.activate()
-            return
-          }
           if (isPressable(focusedId) && focusedId !== committedModelId) {
             key.preventDefault?.()
             key.stopPropagation?.()
@@ -1462,7 +1422,6 @@ export const FreebuffModelSelector: React.FC<FreebuffModelSelectorProps> = ({
         committedModelId,
         isPressable,
         navIds,
-        extraTargets,
         directory,
       ],
     ),
@@ -1741,9 +1700,8 @@ export const FreebuffModelSelector: React.FC<FreebuffModelSelectorProps> = ({
   // single-card view.
   const toggleFocused = focusedId === TOGGLE_ID
   const toggleHovered = hoveredId === TOGGLE_ID
-  // Same treatment as the referral banner's inline copy control, the other
-  // borderless action on this screen: white at rest so it reads as a control
-  // rather than body copy, accent green once focused or hovered.
+  // Borderless action: white at rest so it reads as a control rather than
+  // body copy, accent green once focused or hovered.
   const toggleColor =
     toggleFocused || toggleHovered ? theme.primary : theme.foreground
   const toggleLabel = expanded
@@ -1900,17 +1858,6 @@ export const FreebuffModelSelector: React.FC<FreebuffModelSelectorProps> = ({
         )}
         {toggleContent}
         {belowToggle}
-        {referral && !onSelectModel && (
-          <FreebuffReferralBanner
-            width={buttonOuterWidth}
-            referral={referral}
-            glmPromo={glmPromo}
-            accessTier={accessTier}
-            metered={freebucks !== undefined}
-            focusedId={focusedId}
-            onFocusTargetsChange={setExtraTargets}
-          />
-        )}
       </box>
     </scrollbox>
   )
